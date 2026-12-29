@@ -8,7 +8,7 @@
 
 1. Включаем флаг на странице «Feature flags» в dev. Агент говорит, что проверить.
 2. Владелец проверяет в браузере и поправляет, если что-то не так.
-3. После «ок» флаг закрывается: убираем его из [features.ts](../../packages/schemas/src/features.ts), `feature-places.ts`, из `sflFeature` и [page-flags.ts](../../client/src/shared/config/page-flags.ts); функционал остаётся включённым навсегда.
+3. После «ок» флаг закрывается: убираем его из [features.ts](../../packages/schemas/src/features.ts), `feature-places.ts`, из `sflFeature` и [page-flags.ts](../../packages/schemas/src/page-flags.ts); функционал остаётся включённым навсегда.
 4. Прогон тестов и `pnpm check`, отметка здесь, коммит.
 5. Следующий флаг.
 

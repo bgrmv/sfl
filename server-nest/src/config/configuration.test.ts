@@ -1,6 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { Logger } from '@nestjs/common';
-import { vi } from 'vitest';
 
 import configuration from './configuration';
 
@@ -10,11 +8,11 @@ const ENV = {
   DATABASE_DB: 'sfl',
   CLIENT_HOSTNAME: 'http://localhost',
   CLIENT_PORT: '4200',
-  ACCESS_TOKEN_SECRET: 'a'.repeat(32),
-  REFRESH_TOKEN_SECRET: 'b'.repeat(32),
+  ACCESS_TOKEN_SECRET: 'a'.repeat(64),
+  REFRESH_TOKEN_SECRET: 'b'.repeat(64),
 };
 
-describe('configuration: JWT secrets (S8.12)', () => {
+describe('configuration: JWT secrets (S8.12, S13.3)', () => {
   const before = { ...process.env };
   afterEach(() => {
     process.env = { ...before };
@@ -25,27 +23,35 @@ describe('configuration: JWT secrets (S8.12)', () => {
     return configuration();
   };
 
-  it('accepts two different secrets of 32 characters', () => {
+  it('accepts two different secrets of 64 characters', () => {
     expect(load().ACCESS_TOKEN_SECRET).toBe(ENV.ACCESS_TOKEN_SECRET);
   });
 
+  it('takes an address of the site, not a page or a bare name (S10.78)', () => {
+    const PUBLIC_URL = 'https://sfl.example';
+    expect(load({ PUBLIC_URL }).PUBLIC_URL).toBe(PUBLIC_URL);
+    for (const wrong of ['sfl.example', `${PUBLIC_URL}/home`, 'ftp://x']) {
+      expect(() => load({ PUBLIC_URL: wrong })).toThrow(/PUBLIC_URL/);
+    }
+  });
+
   it('refuses a short access secret', () => {
-    expect(() => load({ ACCESS_TOKEN_SECRET: 'a'.repeat(31) })).toThrow(
-      /at least 32/,
+    expect(() => load({ ACCESS_TOKEN_SECRET: 'a'.repeat(63) })).toThrow(
+      /at least 64/,
     );
   });
 
   it('refuses a short refresh secret', () => {
-    expect(() => load({ REFRESH_TOKEN_SECRET: 'short' })).toThrow(
-      /at least 32/,
+    expect(() => load({ REFRESH_TOKEN_SECRET: 'b'.repeat(63) })).toThrow(
+      /at least 64/,
     );
   });
 
   it('refuses the same secret for both tokens', () => {
     expect(() =>
       load({
-        ACCESS_TOKEN_SECRET: 'c'.repeat(40),
-        REFRESH_TOKEN_SECRET: 'c'.repeat(40),
+        ACCESS_TOKEN_SECRET: 'c'.repeat(64),
+        REFRESH_TOKEN_SECRET: 'c'.repeat(64),
       }),
     ).toThrow(/different/);
   });
@@ -56,47 +62,6 @@ describe('configuration: JWT secrets (S8.12)', () => {
         message: expect.not.stringContaining('sEcReT'),
       }),
     );
-  });
-});
-
-describe('configuration: secrets as long as the hash of HS512 (S13.3)', () => {
-  const before = { ...process.env };
-  afterEach(() => {
-    process.env = { ...before };
-    vi.restoreAllMocks();
-  });
-
-  const warnings = (access: string, refresh: string) => {
-    const warn = vi
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
-    warn.mockClear();
-    process.env = {
-      ...before,
-      ...ENV,
-      ACCESS_TOKEN_SECRET: access,
-      REFRESH_TOKEN_SECRET: refresh,
-    };
-    configuration();
-    return warn.mock.calls.map(([message]) => String(message));
-  };
-
-  it('says nothing about two secrets of 64 characters', () => {
-    expect(warnings('a'.repeat(64), 'b'.repeat(64))).toEqual([]);
-  });
-
-  it('names the secret of 63 characters, and only it', () => {
-    expect(warnings('a'.repeat(63), 'b'.repeat(64))).toEqual([
-      expect.stringMatching(/^ACCESS_TOKEN_SECRET is shorter than 64/),
-    ]);
-    expect(warnings('a'.repeat(64), 'b'.repeat(63))).toEqual([
-      expect.stringMatching(/^REFRESH_TOKEN_SECRET is shorter than 64/),
-    ]);
-  });
-
-  it('does not put the secret into the warning', () => {
-    const [message] = warnings('sEcReT'.repeat(8), 'b'.repeat(64));
-    expect(message).not.toContain('sEcReT');
   });
 });
 

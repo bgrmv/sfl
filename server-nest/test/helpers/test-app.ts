@@ -80,6 +80,7 @@ export async function createTestApp(
     PORT: '0',
     CLIENT_HOSTNAME: 'http://localhost',
     CLIENT_PORT: '4200',
+    PUBLIC_URL: '',
     ACCESS_TOKEN_SECRET: TEST_ACCESS_SECRET,
     REFRESH_TOKEN_SECRET: TEST_REFRESH_SECRET,
     // The limits stay out of the way of the tests; a test of the limit lowers them

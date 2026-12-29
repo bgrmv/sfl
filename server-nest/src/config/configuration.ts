@@ -1,9 +1,5 @@
-import { Logger } from '@nestjs/common';
 import { bool, cleanEnv, num, str } from 'envalid';
-import {
-  HS512_SECRET_LENGTH,
-  MIN_SECRET_LENGTH,
-} from '../entities/auth/auth.constants';
+import { MIN_SECRET_LENGTH } from '../entities/auth/auth.constants';
 import { assertLocalDatabase } from '../shared/utils/local-database';
 
 const BACKUP_AGE_RECIPIENT =
@@ -19,6 +15,8 @@ export default () => {
     PORT: num({ default: 3001 }), // Server PORT
     CLIENT_HOSTNAME: str(),
     CLIENT_PORT: num(),
+    // The address in the previews of links, sitemap.xml and the calendar (S10.78); empty: CLIENT_HOSTNAME
+    PUBLIC_URL: str({ default: '' }),
 
     // Where the uploaded photos are kept (S10.19); a volume in production
     MEDIA_DIR: str({ default: './_media' }),
@@ -81,6 +79,10 @@ export default () => {
     }
   }
 
+  if (env.PUBLIC_URL && !/^https?:\/\/[^/?#\s]+\/?$/.test(env.PUBLIC_URL)) {
+    throw new Error('PUBLIC_URL must be an address like https://example.com');
+  }
+
   // A dev or test run never gets a remote (production) database
   assertLocalDatabase(env.DATABASE_URL, process.env.NODE_ENV);
 
@@ -95,13 +97,6 @@ export default () => {
     throw new Error(
       'ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET must be different',
     );
-  }
-  for (const name of ['ACCESS_TOKEN_SECRET', 'REFRESH_TOKEN_SECRET'] as const) {
-    if (env[name].length < HS512_SECRET_LENGTH) {
-      new Logger('Configuration').warn(
-        `${name} is shorter than ${HS512_SECRET_LENGTH} characters: change it (S13.3)`,
-      );
-    }
   }
 
   return { ...env };

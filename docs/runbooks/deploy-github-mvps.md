@@ -118,7 +118,7 @@ ssh -i ~/.ssh/sfl-deploy deploy@<IP-сервера> 'docker ps && ls -ld /opt/ed
 - `DATABASE_URL`, `DATABASE_DB` — строка подключения Atlas и имя базы, см. «[База в Atlas](#база-в-atlas)»;
 - `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` — разные, каждый из своего `openssl rand -base64 64 | tr -d '\n'` (не короче 64 символов, [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518#section-3.2)); замена — «[Ротация секретов JWT](#ротация-секретов-jwt)»;
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — см. «[Вход через Google](#вход-через-google)»; без них вход отвечает `503`;
-- `CLIENT_HOSTNAME` — полный адрес сайта со схемой, `https://prod.example.com`, без `/` в конце; `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`. То же с `BACKUP_DIR`;
+- `CLIENT_HOSTNAME` — полный адрес сайта со схемой, `https://prod.example.com`, без `/` в конце, из него же берутся адреса в превью ссылок и `sitemap.xml` (`PUBLIC_URL` нужен, только если они должны быть другими); `MEDIA_DIR` не задавайте: путь `/data/media` прописан в `docker-compose.yml` и важнее `.env`. То же с `BACKUP_DIR`;
 - `BACKUP_ENABLED` не нужен: дампы базы включает `docker-compose.yml` ([mongo-backup.md](mongo-backup.md#дампы-на-сервере)). Перед новой версией деплой делает проверенный дамп; не удался — выкат останавливается.
 
 ### Записать значения без nano
@@ -171,9 +171,9 @@ docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --w
 1. На сервере дважды выполните `openssl rand -base64 64 | tr -d '\n'; echo` — по одному значению на секрет. Значения никуда не пересылайте.
 2. Впишите их в `/opt/sfl/prod/.env` вместо старых `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`, одной строкой каждое, без пробелов (или функцией `set_env` выше).
 3. `cd /opt/sfl/prod && docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app` — `restart` не перечитывает `.env`.
-4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет строк `is shorter than 64 characters`, `/rest/version` отвечает. Войдите на сайт.
+4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет ошибки `must be at least 64 characters`, `/rest/version` отвечает. Войдите на сайт.
 
-Ошибка старта `must be at least` или `must be different`: проверьте, что значение вставлено целиком и секреты разные.
+Ошибка старта `must be at least` или `must be different`: проверьте, что значение вставлено целиком и секреты разные. При выкате короткий секрет ловит дамп перед новой версией: выкат останавливается, старая версия работает дальше.
 
 ## Шаг 6. Edge-прокси (один раз)
 

@@ -16,6 +16,7 @@ import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TeamsService } from '@entities/team';
 import { GameNoteStore } from '@features/game-note';
 import { GameLease, NewGameStore } from '@features/game-edit';
+import { FeatureService } from '@shared/ui/kit';
 import { differenceInCalendarMonths, parse, parseISO } from 'date-fns';
 import {
   gameWeek,
@@ -1281,6 +1282,26 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.field('Who scored?')!.value).toBe('P-a');
       expect(chosen(w, 'Who passed?')).toEqual(['P-b']);
       expect(order(w)).toMatchObject([{ authorId: 'a', assistIds: ['b'] }]);
+    });
+
+    it('without its flag there is no "Live scorer"; the saved goals open as "From totals" (S10.224)', () => {
+      vi.spyOn(FeatureService.prototype, 'isOn').mockImplementation(
+        key => key !== 'FF_ADMIN_WIZARD_LIVE_SCORER',
+      );
+      const w = setup();
+      totals(w);
+      w.click('Place P-c · goal');
+      const modes = w.state.orderModes();
+      expect(modes).toEqual(['From totals', 'Skip, order unknown']);
+      expect(w.el.textContent).not.toContain('Live scorer');
+      expect(order(w)).toHaveLength(1);
+
+      // From S26/27 one way is left: there is nothing to choose
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      expect(w.state.orderModes()).toEqual(['From totals']);
+      expect(w.el.querySelector('sfl-segmented[data-order-mode]')).toBeNull();
+      vi.restoreAllMocks();
     });
 
     it('"Skip, order unknown" clears the order and hides the list', () => {

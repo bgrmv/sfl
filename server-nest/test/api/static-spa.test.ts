@@ -67,7 +67,7 @@ describe('SPA static files', { timeout: 30_000 }, () => {
   });
 
   it('answers a client route with index.html', async () => {
-    const res = await request(app.getHttpServer()).get('/players/1');
+    const res = await request(app.getHttpServer()).get('/players');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/html/);
   });
