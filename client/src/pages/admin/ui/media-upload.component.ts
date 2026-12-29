@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   output,
@@ -21,15 +22,39 @@ import {
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { FeatureService, KIT } from '@shared/ui/kit';
-import { firstValueFrom } from 'rxjs';
+import {
+  filter,
+  lastValueFrom,
+  type Observable,
+  Subject,
+  takeUntil,
+  tap,
+} from 'rxjs';
+import type {
+  Compressed,
+  CompressProblem,
+  FromWorker,
+} from '../lib/video-compress/messages';
+import { VideoCompressor } from '../lib/video-compress/video-compressor';
 
-type State = 'waiting' | 'sending' | 'added' | 'known' | 'failed';
-interface Sent {
+type State =
+  | 'waiting'
+  | 'compressing'
+  | 'sending'
+  | 'added'
+  | 'known'
+  | 'cancelled'
+  | 'failed';
+/** Not over yet: can be cancelled. */
+const OPEN: readonly State[] = ['waiting', 'compressing', 'sending'];
+interface Files {
   file: File;
   /** The picture of a video and its moving preview: files of the same name (S15.20, S15.22). */
   cover: File | null;
   motion: File | null;
-  /** The sent part of a video, in percent. */
+}
+interface Sent extends Files {
+  /** The compressed, then the sent part of a video, in percent. */
   percent: number;
   state: State;
   reason: string;
@@ -37,10 +62,20 @@ interface Sent {
 
 const WORDS: Record<State, string> = {
   waiting: 'waits',
+  compressing: 'compressing…',
   sending: 'uploading…',
   added: 'added',
   known: 'already in the album',
+  cancelled: 'cancelled',
   failed: 'not added',
+};
+const PROBLEMS: Record<CompressProblem, string> = {
+  unreadable: 'it is damaged or not a video',
+  codec:
+    'this browser cannot read it: try another browser, or compress it with the script',
+  encoder: 'this browser cannot compress it: try Chrome or Edge',
+  absent: 'this browser cannot compress videos: try Chrome or Edge',
+  broken: 'compressing broke off: try again, or compress it with the script',
 };
 const MB = 1024 * 1024;
 
@@ -58,6 +93,7 @@ let uploads = 0;
   imports: [...KIT],
   providers: [MediaService],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'busy() && $event.preventDefault()' },
   styles: `
     :host {
       display: flex;
@@ -129,8 +165,14 @@ let uploads = 0;
       </span>
       @if (withVideo()) {
         <span class="k-hint">
-          A video must be compressed first, to WebM or MP4: add all the files
-          the script made at once, the video and its pictures.
+          @if (compresses()) {
+            A video straight from a phone is compressed here, in this browser:
+            keep the page open. Files the script made go as they are, the video
+            and its pictures at once.
+          } @else {
+            A video must be compressed first, to WebM or MP4: add all the files
+            the script made at once, the video and its pictures.
+          }
           <a
             target="_blank"
             rel="noopener"
@@ -152,11 +194,22 @@ let uploads = 0;
         @for (s of sent(); track $index) {
           <li [class.failed]="s.state === 'failed'">
             {{ s.file.name }}: {{ words[s.state] }}
-            @if (s.state === 'sending' && s.percent) {
+            @if (isOpen(s) && s.percent) {
               {{ s.percent }}%
             }
             @if (s.reason) {
               — {{ s.reason }}
+            }
+            @if (isOpen(s)) {
+              <button
+                sflBtn
+                variant="ghost"
+                type="button"
+                [attr.aria-label]="'Cancel ' + s.file.name"
+                (click)="cancel($index)"
+              >
+                Cancel
+              </button>
             }
           </li>
         }
@@ -217,13 +270,21 @@ export class MediaUploadComponent {
 
   protected readonly id = `media-upload-${++uploads}`;
   private readonly features = inject(FeatureService);
+  private readonly compressor = inject(VideoCompressor);
+  /** The number of a cancelled file in the list. */
+  private readonly cancelled = new Subject<number>();
   protected readonly withVideo = computed(() =>
     this.features.isOn('FF_ADMIN_MEDIA_VIDEO'),
+  );
+  protected readonly compresses = computed(
+    () => this.withVideo() && this.features.isOn('FF_ADMIN_MEDIA_COMPRESS'),
   );
   protected readonly accept = computed(() =>
     [
       ...MEDIA_MIME_TYPES,
       ...(this.withVideo() ? ['video/mp4', 'video/webm'] : []),
+      // The type of an MOV is not known to every system
+      ...(this.compresses() ? ['video/*', '.mov'] : []),
     ].join(','),
   );
   protected readonly help = HELP;
@@ -237,15 +298,29 @@ export class MediaUploadComponent {
     this.sent().filter(s => s.state === 'failed'),
   );
   protected readonly finished = computed(
-    () =>
-      this.sent().filter(s => s.state !== 'waiting' && s.state !== 'sending')
-        .length,
+    () => this.sent().filter(s => !this.isOpen(s)).length,
   );
 
   protected readonly link = signal('');
   protected readonly adding = signal(false);
   protected readonly videoError = signal('');
   protected readonly videoReady = computed(() => !!youtubeId(this.link()));
+
+  constructor() {
+    // Without the page nobody waits for a video: the computer is not kept busy
+    inject(DestroyRef).onDestroy(() =>
+      this.sent().forEach((s, i) => this.isOpen(s) && this.cancel(i)),
+    );
+  }
+
+  protected isOpen(sent: Sent): boolean {
+    return OPEN.includes(sent.state);
+  }
+
+  protected cancel(at: number) {
+    this.mark(at, 'cancelled');
+    this.cancelled.next(at);
+  }
 
   protected pick(box: HTMLInputElement) {
     const files = [...(box.files ?? [])];
@@ -285,29 +360,110 @@ export class MediaUploadComponent {
     );
     // The choice of the moment they were sent: a change meanwhile is for the next ones
     const fields = this.fields();
-    for (const [i, { file, cover, motion }] of list.entries()) {
-      const reason = refusal(file, this.withVideo(), motion);
+    for (const [i, one] of list.entries()) {
+      if (this.stopped(i)) continue;
+      const reason = refusal(one, this.withVideo(), this.compresses());
       if (reason) {
         this.mark(i, 'failed', reason);
         continue;
       }
-      this.mark(i, 'sending');
-      const result = await firstValueFrom(
-        (isVideo(file)
-          ? this.media.uploadVideo(file, { cover, motion }, fields, share =>
-              this.progress(i, share),
-            )
-          : this.media.upload(file, fields)
-        ).pipe(toResult()),
-      );
-      if (!result.ok) {
-        this.mark(i, 'failed', apiErrorMessage(result.error));
+      if (!isVideo(one.file)) {
+        await this.upload(i, this.media.upload(one.file, fields));
         continue;
       }
-      this.mark(i, result.value.duplicate ? 'known' : 'added');
-      this.added.emit(result.value);
+      // Its pictures beside it: the script has made it ready
+      if (!this.compresses() || one.cover || one.motion) {
+        await this.uploadVideo(i, one, fields);
+        continue;
+      }
+      const ready = await this.compress(i, one.file);
+      if (!ready) continue;
+      const refused = await this.uploadVideo(i, ready.files, fields);
+      // A light file went as it was and the site wants another: compress it after all
+      if (refused === 400 && !ready.compressed) {
+        const again = await this.compress(i, one.file, true);
+        if (again) await this.uploadVideo(i, again.files, fields);
+      }
     }
     this.busy.set(false);
+  }
+
+  /** `null`: it did not work out or was cancelled, and the list says so. */
+  private async compress(at: number, file: File, force = false) {
+    this.start(at, 'compressing');
+    const last = await lastValueFrom(
+      this.compressor.run(file, force).pipe(
+        tap(message => {
+          if ('share' in message) this.progress(at, message.share);
+        }),
+        filter(
+          (m): m is Exclude<FromWorker, { share: number }> => !('share' in m),
+        ),
+        takeUntil(this.cancelled.pipe(filter(i => i === at))),
+      ),
+      { defaultValue: null },
+    );
+    if (!last || this.stopped(at)) return null;
+    if ('problem' in last) {
+      this.mark(at, 'failed', PROBLEMS[last.problem]);
+      return null;
+    }
+    if (last.done.about.sound === 'lost') {
+      this.mark(
+        at,
+        'failed',
+        'this browser cannot read its sound: try another browser, or compress it with the script',
+      );
+      return null;
+    }
+    const files = filesOf(file, last.done);
+    if (files.file.size > VIDEO_MAX_BYTES) {
+      this.mark(at, 'failed', `over ${VIDEO_MAX_BYTES / MB} MB: cut it first`);
+      return null;
+    }
+    return { files, compressed: !!last.done.video };
+  }
+
+  private uploadVideo(
+    at: number,
+    { file, cover, motion }: Files,
+    fields: MediaInput,
+  ) {
+    return this.upload(
+      at,
+      this.media.uploadVideo(file, { cover, motion }, fields, share =>
+        this.progress(at, share),
+      ),
+    );
+  }
+
+  /** Gives the status of a refusal. */
+  private async upload(at: number, request: Observable<MediaDTO>) {
+    this.start(at, 'sending');
+    const result = await lastValueFrom(
+      request.pipe(
+        toResult(),
+        takeUntil(this.cancelled.pipe(filter(i => i === at))),
+      ),
+      { defaultValue: null },
+    );
+    if (!result || this.stopped(at)) return null;
+    if (!result.ok) {
+      this.mark(at, 'failed', apiErrorMessage(result.error));
+      return result.error.status;
+    }
+    this.mark(at, result.value.duplicate ? 'known' : 'added');
+    this.added.emit(result.value);
+    return null;
+  }
+
+  private stopped(at: number): boolean {
+    return this.sent()[at]?.state === 'cancelled';
+  }
+
+  private start(at: number, state: State) {
+    this.mark(at, state);
+    this.progress(at, 0);
   }
 
   private mark(at: number, state: State, reason = '') {
@@ -342,7 +498,25 @@ export class MediaUploadComponent {
   }
 }
 
-const isVideo = (file: File) => /\.(mp4|webm)$/i.test(file.name);
+const isReady = (file: File) => /\.(mp4|webm)$/i.test(file.name);
+const isVideo = (file: File) =>
+  isReady(file) ||
+  /^video\//.test(file.type) ||
+  /\.(mov|m4v|avi|mkv|3gp)$/i.test(file.name);
+
+/** The name stays: the site reads the date from it when the video has none. */
+function filesOf(file: File, { video, cover, motion }: Compressed): Files {
+  const base = file.name.replace(/\.[^.]*$/, '');
+  const named = (blob: Blob, kind: string) =>
+    new File([blob], `${base}.${kind}`, { type: blob.type });
+  return {
+    file: video ? named(video, 'webm') : file,
+    cover: named(cover, 'jpg'),
+    motion:
+      motion && motion.size <= MOTION_MAX_BYTES ? named(motion, 'webp') : null,
+  };
+}
+
 /** `video-<date>.webm` and `preview-<date>.webp` are one: so the script of the league calls them. */
 const nameOf = (file: File) =>
   file.name
@@ -371,20 +545,19 @@ function pairs(files: readonly File[]) {
 }
 
 /** What is known without the server. */
-function refusal(file: File, withVideo: boolean, motion: File | null): string {
+function refusal(
+  { file, motion }: Files,
+  withVideo: boolean,
+  compresses: boolean,
+): string {
   if (motion && motion.size > MOTION_MAX_BYTES) {
     return `${motion.name} is over ${MOTION_MAX_BYTES / MB} MB: add the video without it`;
   }
-  if (isVideo(file) && withVideo) {
+  if (isVideo(file)) {
+    if (!withVideo) return 'videos as files are switched off';
+    if (compresses) return '';
+    if (!isReady(file)) return 'compress it to WebM or MP4 first';
     return file.size > VIDEO_MAX_BYTES ? `over ${VIDEO_MAX_BYTES / MB} MB` : '';
-  }
-  if (
-    /^video\//.test(file.type) ||
-    /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(file.name)
-  ) {
-    return withVideo
-      ? 'compress it to WebM or MP4 first'
-      : 'videos as files are switched off';
   }
   if (/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type)) {
     return 'HEIC of an iPhone cannot be read: save it as JPEG';

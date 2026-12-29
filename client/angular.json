@@ -64,6 +64,7 @@
             },
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
+            "webWorkerTsConfig": "tsconfig.worker.json",
             "allowedCommonJsDependencies": ["highcharts"],
             "assets": ["src/favicon.ico", "src/assets"],
             "styles": [
