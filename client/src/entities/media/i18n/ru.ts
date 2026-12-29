@@ -15,6 +15,7 @@ export const RU: MediaTexts = {
   previous: 'Назад',
   next: 'Дальше',
   at: (place, all) => `${place} из ${all}`,
+  ofGame: number => `матч ${number}`,
   onYouTube: 'Открыть на YouTube',
   download: 'Скачать',
   copy: 'Скопировать ссылку',

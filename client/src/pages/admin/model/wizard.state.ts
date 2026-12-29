@@ -470,6 +470,18 @@ export class WizardState {
   readonly teams = this.store.teamsEntities;
   readonly players = this.store.playersEntities;
   readonly rows = this.store.statisticsEntities;
+  /** Who can be marked on a photo of the game (S15.24); a dual player has two rows. */
+  readonly squadToMark = computed(() => {
+    const players = new Map(this.players().map(p => [p.id, p]));
+    return [...new Set(this.rows().map(r => r.playerId))].map(id => {
+      const player = players.get(id);
+      return {
+        id,
+        label: this.nameOf(id),
+        nickname: player ? adminNickname(player) : '',
+      };
+    });
+  });
   readonly events = computed<GameEvent[]>(() => this.game().events ?? []);
 
   readonly summary = computed(() =>

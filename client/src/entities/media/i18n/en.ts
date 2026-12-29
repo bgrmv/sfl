@@ -17,6 +17,8 @@ export const EN = {
   previous: 'Previous',
   next: 'Next',
   at: (place: number, all: number) => `${place} of ${all}`,
+  /** In the words that tell a photo to who does not see it (S15.24) */
+  ofGame: (number: number) => `game ${number}`,
   onYouTube: 'Open on YouTube',
   download: 'Download',
   copy: 'Copy link',

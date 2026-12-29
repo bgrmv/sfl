@@ -24,6 +24,7 @@ import { GameStoryComponent } from './game-story';
 import { GameCommentsComponent } from '@entities/comment';
 import {
   GameAlbumComponent,
+  type GameNumbers,
   type MediaNames,
   MediaService,
 } from '@entities/media';
@@ -489,6 +490,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <sfl-game-album
               [media]="photos()"
               [people]="people()"
+              [tags]="tagNames()"
+              [games]="gameNumbers()"
             />
             <a
               *sflPage="'/media'"
@@ -991,6 +994,19 @@ export class GameBoardPageComponent {
           text: t.notFoundText,
         };
   });
+  protected readonly gameNumbers = computed<GameNumbers>(() => {
+    const game = this.game();
+    return new Map(game ? [[game.id, game.number]] : []);
+  });
+  protected readonly tagNames = computed<MediaNames>(
+    () =>
+      new Map(
+        this.allTags().map(t => [
+          t.id,
+          { label: t.label, link: ['/tags', t.slug] },
+        ]),
+      ),
+  );
   protected readonly people = computed<MediaNames>(
     () =>
       new Map(

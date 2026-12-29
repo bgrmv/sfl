@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MediaService } from '@entities/media';
 import type { MediaDTO } from '@sfl/schemas';
-import { type Observable, of, Subject } from 'rxjs';
+import { type Observable, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { WizardState } from '../../model/wizard.state';
 import { WizardMediaStepComponent } from './wizard-media-step';
@@ -36,8 +36,11 @@ function setup(
     store: { gameId: signal(gameId), updateGame },
     mediaLocked: signal(locked),
     mediaCount,
-    rows: signal([{ playerId: 'p1' }, { playerId: 'p2' }]),
-    nameOf: (id: string) => ({ p1: 'Falcon', p2: 'Viper' })[id] ?? '',
+    squadToMark: signal([
+      { id: 'p1', label: 'Falcon', nickname: '' },
+      { id: 'p2', label: 'Viper', nickname: '' },
+    ]),
+    nameOf: () => '',
   };
   const media = {
     find: vi.fn(() =>
@@ -101,55 +104,38 @@ describe('the step Media of the wizard', () => {
 
   it('only who played is offered, a mark is saved at once and can be taken off', () => {
     const w = setup('g1');
-    const box = w.el.querySelector<HTMLInputElement>('[role=combobox]')!;
-    box.click();
-    w.fixture.detectChanges();
-    const options = [...w.el.querySelectorAll<HTMLElement>('[role=option]')];
-    expect(options.map(o => o.textContent?.trim())).toEqual(['Viper']);
-    options[0].click();
+    expect(
+      [...w.el.querySelectorAll('[data-player]')].map(b =>
+        b.textContent?.trim(),
+      ),
+    ).toEqual(['Falcon', 'Viper']);
+    w.click('Viper');
     expect(w.media.update).toHaveBeenCalledWith('a', {
       playerIds: ['p1', 'p2'],
     });
-    w.fixture.detectChanges();
-    w.click('Take Falcon off');
+    w.click('Falcon');
     expect(w.media.update).toHaveBeenLastCalledWith('a', { playerIds: ['p2'] });
   });
 
   it('taking out leaves the photo in the album without the game', () => {
     const w = setup('g1');
-    w.click('Take out of the game, photo 1');
+    w.click('Take out of the game');
     expect(w.media.update).toHaveBeenCalledWith('a', { gameId: null });
     expect(w.mediaCount()).toBe(0);
   });
 
-  it('one preview: the first photo until another is chosen; a refusal puts the mark back', () => {
-    const w = setup('g1');
-    w.fixture.componentInstance['items'].set([
-      photo('a', { gameId: 'g1' }),
-      photo('b', { gameId: 'g1' }),
-      photo('c', { gameId: 'g1', status: 'hidden' }),
-    ]);
-    w.fixture.detectChanges();
-    const marks = () =>
-      [...w.el.querySelectorAll<HTMLInputElement>('[type=radio]')].map(
-        r => r.checked,
-      );
-    // A hidden photo cannot be the preview
-    expect(marks()).toEqual([true, false]);
-    const press = () => {
-      w.el.querySelectorAll<HTMLInputElement>('[type=radio]')[1].click();
-      w.fixture.detectChanges();
-    };
-    const answer = new Subject<MediaDTO>();
-    w.media.update.mockReturnValueOnce(answer);
-    press();
-    expect(w.media.update).toHaveBeenCalledWith('b', { cover: true });
-    answer.error(new Error('offline'));
-    w.fixture.detectChanges();
-    expect(marks()).toEqual([true, false]);
-    expect(w.el.querySelector('[role=alert]')).not.toBeNull();
-    press();
-    expect(marks()).toEqual([false, true]);
+  it('a new photo stands where the server puts it: after the numbered ones, else by time', () => {
+    const w = setup('g1', false, { takenAt: '2026-12-27T19:00:00.000Z' });
+    const step = w.fixture.componentInstance;
+    step['add'](
+      photo('b', { gameId: 'g1', takenAt: '2026-12-27T18:00:00.000Z' }),
+    );
+    expect(step['items']().map(m => m.id)).toEqual(['b', 'a']);
+    step['items'].update(list => list.map((m, i) => ({ ...m, place: i + 1 })));
+    step['add'](
+      photo('c', { gameId: 'g1', takenAt: '2026-12-27T17:00:00.000Z' }),
+    );
+    expect(step['items']().map(m => m.id)).toEqual(['b', 'a', 'c']);
   });
 
   it('while somebody else edits the game nothing can be added', () => {

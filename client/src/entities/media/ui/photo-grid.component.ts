@@ -12,10 +12,13 @@ import {
   mediaUrl,
 } from '../lib/media-url';
 import {
+  type GameNumbers,
+  mediaAlt,
   type MediaNames,
-  MediaViewerComponent,
+  NO_GAMES,
   NO_NAMES,
-} from './media-viewer.component';
+} from '../lib/media-alt';
+import { MediaViewerComponent } from './media-viewer.component';
 import { MEDIA_TEXTS } from '../i18n';
 
 /**
@@ -83,7 +86,7 @@ import { MEDIA_TEXTS } from '../i18n';
           <figure>
             <button
               type="button"
-              [attr.aria-label]="t().open(title(photo))"
+              [attr.aria-label]="t().open(alt(i))"
               (click)="opened.set(i)"
             >
               <img
@@ -94,7 +97,7 @@ import { MEDIA_TEXTS } from '../i18n';
                 [srcset]="srcset(photo)"
                 [width]="box(photo).width"
                 [height]="box(photo).height"
-                [alt]="title(photo)"
+                [alt]="alt(i)"
               />
               @if (photo.kind === 'video') {
                 <span class="video">▶ {{ length(photo) || t().video }}</span>
@@ -114,6 +117,7 @@ import { MEDIA_TEXTS } from '../i18n';
           [start]="opened()!"
           [people]="people()"
           [tags]="tags()"
+          [games]="games()"
           (closed)="opened.set(null)"
         />
       }
@@ -128,6 +132,8 @@ export class PhotoGridComponent {
   readonly empty = input('');
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
+  /** The numbers of the games, for the words that tell a photo. */
+  readonly games = input<GameNumbers>(NO_GAMES);
   /** The id of the photo to open at once: a link to one photo. */
   readonly open = input<string | null>(null);
 
@@ -143,10 +149,11 @@ export class PhotoGridComponent {
   protected readonly length = durationText;
   protected readonly box = mediaBox;
 
-  protected title(photo: MediaDTO) {
-    return (
-      photo.caption ||
-      (photo.kind === 'video' ? this.t().video : this.t().photo)
-    );
+  protected alt(i: number) {
+    return mediaAlt(this.t(), this.photos(), i, {
+      people: this.people(),
+      tags: this.tags(),
+      games: this.games(),
+    });
   }
 }
