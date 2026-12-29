@@ -721,6 +721,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'MediaCovers',
       'MediaFolders',
       'MediaInput',
+      'MediaOrder',
       'MediaPatch',
       'MediaSummary',
       'MissingGames',

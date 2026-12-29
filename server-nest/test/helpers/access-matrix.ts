@@ -35,6 +35,8 @@ export interface Target {
   /** A draft with an open item: it would stop the confirmation of the game of the matrix. */
   asked: { gameId: string; todoId: string };
   mediaId: string;
+  /** The only photo of the game: an order needs it (S15.24). */
+  gameMediaId: string;
   /** A tag nobody uses, and another to merge it into (S14.2). */
   tagId: string;
   otherTagId: string;
@@ -586,8 +588,11 @@ export const CLOSED: Case[] = [
     min: 'MODERATOR',
     method: 'put',
     path: () => '/media/order',
-    // The photo is not of this game: who may come in gets a 409
-    body: t => ({ gameId: t.gameId, was: [t.mediaId], ids: [t.mediaId] }),
+    body: t => ({
+      gameId: t.gameId,
+      was: [t.gameMediaId],
+      ids: [t.gameMediaId],
+    }),
   },
   {
     name: 'POST /players/:id/photo',
@@ -1201,6 +1206,9 @@ export function useMatrix() {
       seasons(),
     ]);
     const [tagId, otherTagId] = await Promise.all([newTag(), newTag()]);
+    const ofGame = await t
+      .model('Media')
+      .create({ file: 'none.png', gameId: new Types.ObjectId(made.gameId) });
 
     return {
       ...made,
@@ -1210,6 +1218,7 @@ export function useMatrix() {
       accessRequestId: String(request._id),
       invitationId: invitation.body.data.id,
       mediaId: media.body.data.id,
+      gameMediaId: String(ofGame._id),
       tagId,
       otherTagId,
       playerId: a.id,
