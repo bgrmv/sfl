@@ -1,4 +1,4 @@
-import type { GameEvent, GameEventKind } from '@sfl/schemas';
+import { goalHelpers, type GameEvent, type GameEventKind } from '@sfl/schemas';
 
 // The order of the goals places the totals of the players (S10.27): the statistics say who
 // scored and passed, the order says when. These helpers tell what is still to be placed.
@@ -66,8 +66,7 @@ export function freeAssists(
 ): Map<string, number> {
   const given = new Map<string, number>();
   for (const e of events) {
-    if (e.kind === 'own') continue;
-    for (const id of e.assistIds) {
+    for (const id of goalHelpers(e)) {
       const key = `${e.teamId}|${id}`;
       given.set(key, (given.get(key) ?? 0) + 1);
     }

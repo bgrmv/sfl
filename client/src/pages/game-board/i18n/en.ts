@@ -96,16 +96,23 @@ export const EN = {
   assist: 'assist',
   assists: 'assists',
   with: 'with',
+  afterHeader: (kind: string) => `${kind} after a header`,
+  lastTouch: 'last touch',
+  fouled: 'fouled',
   legend: {
     goal: 'Goal',
     head: 'Header ×2',
     headText: 'counts double everywhere',
     penalty: 'Penalty',
     assist: 'Assist',
-    assistText: '+1 for the assister, ×2 before a header',
+    penaltyText: '+1, after a header +2',
+    assistText:
+      '+1 for the assister, ×2 before a header; also for the last touch before an own goal and for the fouled player',
     own: 'Own goal',
-    ownText: 'counts for the opponent, −1 for the author',
-    ownTextAncient: 'counts for the opponent, no points for the author',
+    ownText:
+      'counts for the opponent, −1 for the author; after a header both double',
+    ownTextAncient:
+      'counts for the opponent, no points for the author; after a header it counts double',
   },
   scoredWinning: 'scored the winning goal',
   leader: {

@@ -50,7 +50,7 @@ export function fiveNumbers(system: RatingSystemName): PointsNumber[] {
       id: 'foot',
       value: count({ goalsByFoot: 1 }, 0),
       title: 'Goal by foot',
-      note: 'A penalty counts the same',
+      note: `So does a penalty; after a header it is ${points(count({ goalsByPenalty: 1 }, 0, { penalties: 1 }))}`,
     },
     {
       id: 'head',
@@ -62,13 +62,13 @@ export function fiveNumbers(system: RatingSystemName): PointsNumber[] {
       id: 'assist',
       value: count({ assists: 1 }, 0),
       title: 'Assist',
-      note: 'For everyone who assisted',
+      note: 'Also the last touch before an own goal, and the fouled player before a penalty',
     },
     {
       id: 'assist-head',
       value: count({ assists: 1 }, 1),
       title: 'Assist to a header',
-      note: 'Twice, like the goal',
+      note: 'Twice, like the goal; also when a penalty or an own goal follows the header',
     },
     {
       id: 'own',
@@ -76,7 +76,7 @@ export function fiveNumbers(system: RatingSystemName): PointsNumber[] {
       title: 'Own goal',
       note:
         system === 'Positional'
-          ? `${points(ancientGamePoints({ goalsByOwn: 1 }, 0))} in Ancient`
+          ? `After a header ${points(count({ goalsByOwn: 1 }, 0, { own: 1 }))}, and 2 in the score; ${points(ancientGamePoints({ goalsByOwn: 1 }, 0))} in Ancient`
           : `${points(playerGamePoints({ goalsByOwn: 1 }, 0))} in Positional`,
     },
   ];
@@ -147,6 +147,8 @@ const times = (count: number, one: string, many = `${one}s`) =>
 /** Goals and assists by kind; own goals are not here, the example has none. */
 function actionTerms(line: GoalsLine) {
   const plain = line.assists - line.assistsForHead;
+  const headed = line.penaltiesAfterHeader ?? 0;
+  const penalties = line.goalsByPenalty - headed;
   return [
     {
       count: line.goalsByFoot,
@@ -159,9 +161,20 @@ function actionTerms(line: GoalsLine) {
       value: playerGamePoints({ goalsByHead: line.goalsByHead }, 0),
     },
     {
-      count: line.goalsByPenalty,
-      label: times(line.goalsByPenalty, 'penalty', 'penalties'),
-      value: playerGamePoints({ goalsByPenalty: line.goalsByPenalty }, 0),
+      count: penalties,
+      label: times(penalties, 'penalty', 'penalties'),
+      value: playerGamePoints({ goalsByPenalty: penalties }, 0),
+    },
+    {
+      count: headed,
+      label: times(
+        headed,
+        'penalty after a header',
+        'penalties after a header',
+      ),
+      value: playerGamePoints({ goalsByPenalty: headed }, 0, {
+        penalties: headed,
+      }),
     },
     {
       count: plain,

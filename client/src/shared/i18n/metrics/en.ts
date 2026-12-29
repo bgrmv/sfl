@@ -18,7 +18,7 @@ export const EN: Record<MetricKey, MetricTexts> = {
     short: 'Points',
     name: 'Points',
     description:
-      'What goes into the rating: +1 an assist (+2 before a header), +1 a goal by foot or a penalty, +2 a header; −1 an own goal in Positional.',
+      'What goes into the rating: +1 an assist (+2 before a header), +1 a goal by foot or a penalty, +2 a header; −1 an own goal in Positional. A penalty or an own goal after a header counts double.',
     example: 'A header and an assist: 2 + 1 = 3 points.',
     bySystem: {
       Ancient:
@@ -154,20 +154,21 @@ export const EN: Record<MetricKey, MetricTexts> = {
     short: 'Pen',
     name: 'Penalties',
     description:
-      'Goals from the penalty spot: +1 point each, like a goal by foot. Recorded from S26/27.',
+      'Goals from the penalty spot: +1 point each, like a goal by foot, +2 when the foul stopped a header. Recorded from S26/27.',
     example: '2 penalties: 2 points.',
   },
   assists: {
     short: 'Assists',
     name: 'Assists',
     description:
-      'Passes before a goal of his team: +1 point, +2 before a header.',
+      'Passes before a goal of his team: +1 point, +2 before a header. The last touch before an own goal and a foul on him before a penalty count too.',
     example: 'A cross for a header: 1 assist, 2 points.',
   },
   ownGoals: {
     short: 'OG',
     name: 'Own goals',
-    description: 'Goals into his own net: −1 point each. Recorded from S26/27.',
+    description:
+      'Goals into his own net: −1 point each, −2 after a header. Recorded from S26/27.',
     example: '1 own goal: −1.',
   },
   mvp: {

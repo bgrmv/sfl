@@ -144,8 +144,16 @@ export function changeLine(c: GameChangeDTO, names: HistoryNames): ChangeLine {
       if (v === null) return 'none';
       const goal = v as GoalValue;
       return [
-        GOAL_KIND[goal.kind],
+        GOAL_KIND[goal.kind] +
+          (goal.attack
+            ? ` after ${goal.attack === 'head' ? 'a header' : 'a shot by foot'}`
+            : ''),
         player(goal.authorId),
+        ...(goal.attackerId
+          ? [
+              `${goal.kind === 'own' ? 'last touch' : 'fouled'} ${player(goal.attackerId)}`,
+            ]
+          : []),
         ...(goal.assistIds.length
           ? [`assist ${goal.assistIds.map(player).join(', ')}`]
           : []),

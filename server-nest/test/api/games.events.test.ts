@@ -126,6 +126,92 @@ describe('API: the order of the goals', () => {
     expect(report.body.data.differences).toEqual([]);
   });
 
+  /** Red puts one into its own net after a header of b, c passed; red scores a penalty (S10.222). */
+  const attacked = (attack: Record<string, unknown>, assists = 1) => ({
+    ...body(),
+    statistics: [
+      stat(p[0], TEAM_WHITE.id, { isCaptain: true, position: 'GK' }),
+      stat(p[1], TEAM_WHITE.id, { assists, position: 'MID' }),
+      stat(p[2], TEAM_WHITE.id, { assists, position: 'DEF' }),
+      stat(p[3], TEAM_RED.id, {
+        isCaptain: true,
+        goalsByOwn: 1,
+        position: 'GK',
+      }),
+    ],
+    events: [
+      {
+        n: 1,
+        kind: 'own',
+        teamId: TEAM_WHITE.id,
+        authorId: p[3],
+        assistIds: [p[2]],
+        ...attack,
+      },
+    ],
+  });
+
+  it('an own goal after a header weighs 2 and its attack is kept, in the history too', async () => {
+    const attack = { attack: 'head', attackerId: p[1] };
+    const game = await published(attacked(attack) as never);
+
+    expect(game.events[0]).toMatchObject(attack);
+    expect(game.metadata.score).toEqual([2, 0]);
+    expect(game.metadata.players[p[1]].totalPoints).toBe(2);
+    expect(game.metadata.players[p[2]].totalPoints).toBe(2);
+    expect(game.metadata.players[p[3]].totalPoints).toBe(-2);
+
+    const read = await t.api().get(`/rest/games/${game.id}`);
+    expect(read.body.data.events[0]).toMatchObject(attack);
+  });
+
+  it('a change of the attack alone counts again and is kept in the history', async () => {
+    const draft = attacked({ attack: 'foot', attackerId: p[1] });
+    const id = await create(draft as never);
+    // The vote closes the version: the change goes into the next one
+    await t.api().post(`/rest/games/${id}/confirm`).set(admin());
+    await lockGame(t, id);
+    const changed = await t
+      .api()
+      .put(`/rest/games/${id}`)
+      .set(admin())
+      .send({
+        ...draft,
+        events: [{ ...draft.events[0], attack: 'head' }],
+      });
+    expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+    expect(changed.body.data.metadata.score).toEqual([2, 0]);
+    const history = await t.api().get(`/rest/games/${id}/history`).set(admin());
+    expect(history.body.data.since).toMatchObject([
+      {
+        field: 'goal',
+        before: { attack: 'foot', attackerId: p[1] },
+        after: { attack: 'head', attackerId: p[1] },
+      },
+    ]);
+  });
+
+  it('an own goal without the attack is saved as before: 1 in the score, no assists', async () => {
+    const game = await published(attacked({}, 0) as never);
+
+    expect(game.metadata.score).toEqual([1, 0]);
+    expect(game.metadata.players[p[2]].totalPoints).toBe(0);
+    expect(game.metadata.players[p[3]].totalPoints).toBe(-1);
+  });
+
+  it('the last touch of a player of the wrong team is refused with the place', async () => {
+    const res = await t
+      .api()
+      .post('/rest/games')
+      .set(admin())
+      .send(attacked({ attack: 'head', attackerId: p[3] }));
+
+    expect(res.status).toBe(400);
+    expect(
+      res.body.error.issues.map((i: { path: string }) => i.path),
+    ).toContain('events.0.attackerId');
+  });
+
   it('events that do not match the totals are refused with the place', async () => {
     const bad = body();
     (bad.events as { assistIds: string[] }[])[0].assistIds = [p[0]];

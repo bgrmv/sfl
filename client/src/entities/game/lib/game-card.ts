@@ -1,4 +1,5 @@
 import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
+import type { GameEventKind } from '@sfl/schemas';
 import type { MvpPlace } from '@sfl/schemas';
 import { teamColorVar } from '@entities/team/@x/game';
 import { dayText } from '@shared/lib/dates';
@@ -151,18 +152,14 @@ export function gameCard(
   // An old game may have only a part of its goals in order: half a course would lie
   const whole = !!last && last.a === score[0] && last.b === score[1];
   const words = t.scorers;
-  const markOf = (kind: string) =>
-    kind === 'head'
-      ? `${words.head}, +2`
-      : kind === 'penalty' || kind === 'own'
-        ? words[kind]
-        : '';
+  const markOf = (kind: GameEventKind, weight: number) =>
+    kind === 'goal' ? '' : words[kind] + (weight === 2 ? ', +2' : '');
   const course = whole
     ? steps.map((step, i) => ({
         ...step,
         id: events[i].authorId,
         name: nameOf(events[i].authorId),
-        mark: markOf(events[i].kind),
+        mark: markOf(events[i].kind, step.weight),
         lead: step.a - step.b,
       }))
     : [];

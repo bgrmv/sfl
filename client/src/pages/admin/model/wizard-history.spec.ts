@@ -71,6 +71,18 @@ describe('changeLine: a change of a game in words (S10.158)', () => {
     expect(line({ field: 'goal', goal: 1, after: goal('p2') }).text).toBe(
       'none → Header, Sidorov',
     );
+    // How the attack before an own goal ended, and who was the last on the ball (S10.222)
+    const own = { ...goal('p1'), kind: 'own' as const };
+    expect(
+      line({
+        field: 'goal',
+        goal: 1,
+        before: own,
+        after: { ...own, attack: 'head', attackerId: 'p2' },
+      }).text,
+    ).toBe(
+      'Own goal, Petrov → Own goal after a header, Petrov, last touch Sidorov',
+    );
     // Only the team differs: it is named
     expect(
       line({

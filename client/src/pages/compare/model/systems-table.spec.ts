@@ -20,6 +20,9 @@ describe('table of the two systems (S10.70)', () => {
     expect(row('assist')).toEqual(['+1', '+1', true]);
     expect(row('assist-head')).toEqual(['+2', '+2', true]);
     expect(row('own-goal')).toEqual(['0', '−1', false]);
+    // After a header both are double (S10.222)
+    expect(row('goal-penalty-head')).toEqual(['+2', '+2', true]);
+    expect(row('own-goal-head')).toEqual(['0', '−2', false]);
   });
 
   it('the result: nothing in the ancient system, the bonus of the role in the positional', () => {

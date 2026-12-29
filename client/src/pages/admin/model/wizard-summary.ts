@@ -1,5 +1,6 @@
 import { teamColorVar } from '@entities/team';
-import type { GameEvent, GameEventKind } from '@sfl/schemas';
+import { goalWeight } from '@sfl/domain';
+import { goalHelpers, type GameEvent, type GameEventKind } from '@sfl/schemas';
 
 interface TeamLike {
   id: string;
@@ -34,16 +35,22 @@ const n = (x: number | null | undefined) => x ?? 0;
 
 /**
  * The numbers of the bar on top of the wizard (board SummaryBar): per team the players, the goals,
- * the headers and the assists, and the score. An own goal counts for the rivals of its author.
+ * the headers and the assists, and the score. An own goal counts for the rivals of its author; the
+ * order says which penalties and own goals came after a header and weigh 2 (S10.222).
  */
 export function summarySides(
   teams: readonly TeamLike[],
   rows: readonly RowLike[],
+  events: readonly GameEvent[] = [],
 ): { sides: SummarySide[]; score: [number, number] } {
   const own = (teamId: string) =>
     rows
       .filter(r => r.teamId !== teamId)
       .reduce((s, r) => s + n(r.goalsByOwn), 0);
+  const afterHeader = (teamId: string) =>
+    events.filter(
+      e => e.teamId === teamId && e.kind !== 'head' && goalWeight(e) === 2,
+    ).length;
   const sides = teams.slice(0, 2).map((t, place) => {
     const mine = rows.filter(r => r.teamId === t.id);
     const sum = (k: keyof RowLike) =>
@@ -59,7 +66,8 @@ export function summarySides(
         sum('goalsByFoot') +
         sum('goalsByHead') * 2 +
         sum('goalsByPenalty') +
-        own(t.id),
+        own(t.id) +
+        afterHeader(t.id),
       heads: sum('goalsByHead'),
       assists: sum('assists'),
     };
@@ -89,9 +97,7 @@ export function totalsOfOrder(events: readonly GameEvent[]): KindTotals {
     head: count('head'),
     penalty: count('penalty'),
     own: count('own'),
-    assist: events
-      .filter(e => e.kind !== 'own')
-      .reduce((s, e) => s + e.assistIds.length, 0),
+    assist: events.reduce((s, e) => s + goalHelpers(e).length, 0),
   };
 }
 
@@ -140,7 +146,7 @@ export function orderChecks(input: {
     },
   );
   const people = input.violations.find(v =>
-    /^events\.\d+\.(authorId|assistIds|teamId)/.test(v.path),
+    /^events\.\d+\.(authorId|assistIds|attackerId|teamId)/.test(v.path),
   );
   return [
     ...kinds,

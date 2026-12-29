@@ -932,11 +932,22 @@ export const commentsQueueSchema = z.array(commentInQueueSchema);
 export const GAME_EVENT_KINDS = ['goal', 'head', 'penalty', 'own'] as const;
 export type GameEventKind = (typeof GAME_EVENT_KINDS)[number];
 
+/** How the attack before a penalty or an own goal ended (S10.222). */
+export const GOAL_ATTACKS = ['foot', 'head'] as const;
+export type GoalAttack = (typeof GOAL_ATTACKS)[number];
+/** The goals that do not tell by their kind how the attack ended. */
+export const hasAttack = (kind: GameEventKind) =>
+  kind === 'penalty' || kind === 'own';
+
 /**
  * One goal in the order it was scored: `n` from 1; `teamId` is the team the goal
  * counts for (for an own goal the team of the rivals of the author); `assistIds`
  * are the assisters (up to 3), for an own goal the participants (up to 4). An assist
  * before a goal by head weighs 2 (GLOSSARY).
+ *
+ * A penalty and an own goal also say how the attack ended, `attack`, and who touched the ball
+ * last or was fouled, `attackerId` (S10.222). One saved without `attack` weighs 1, and the
+ * people of such an own goal have no assists.
  */
 export const gameEventSchema = z.object({
   n: z.int().check(z.gte(1)),
@@ -944,8 +955,34 @@ export const gameEventSchema = z.object({
   teamId: text,
   authorId: text,
   assistIds: z.array(text).check(z.maxLength(4)),
+  attack: z.optional(z.enum(GOAL_ATTACKS)),
+  attackerId: z.optional(text),
 });
 export type GameEvent = z.infer<typeof gameEventSchema>;
+
+type IdLike = string | { toString(): string };
+
+/**
+ * Everyone who gets an assist for a goal (GLOSSARY: «Передача»): the assisters, and with a known
+ * attack also who touched the ball last before an own goal or was fouled before a penalty. The
+ * fouled player who takes the penalty himself is its scorer only.
+ */
+export function goalHelpers(event: {
+  kind: GameEventKind;
+  authorId: IdLike;
+  assistIds: readonly IdLike[];
+  attack?: GoalAttack;
+  attackerId?: IdLike;
+}): string[] {
+  const { kind, attack, attackerId } = event;
+  if (kind === 'own' && !attack) return [];
+  const passers = event.assistIds.map(String);
+  const attacker =
+    hasAttack(kind) && attack && attackerId ? String(attackerId) : null;
+  return attacker && attacker !== String(event.authorId)
+    ? [attacker, ...passers]
+    : passers;
+}
 
 /** A confirmation of a draft: who and when. The public answer has no confirmations. */
 export const gameConfirmationShape = z.object({
@@ -1276,6 +1313,8 @@ const gameChangeValueSchema = z.union([
     teamId: z.string(),
     authorId: z.string(),
     assistIds: z.array(z.string()),
+    attack: z.optional(z.enum(GOAL_ATTACKS)),
+    attackerId: z.optional(z.string()),
   }),
   z.null(),
 ]);
@@ -1732,8 +1771,7 @@ const KIND_FIELD = {
 /**
  * Every place where the order of the goals disagrees with the totals of the
  * players (S10.27): the goals of each kind of each scorer and the assists of each
- * player must be exactly those of the events. The participants of an own goal are
- * not assists. A game without events has no violations.
+ * player must be exactly those of the events (`goalHelpers`). A game without events has no violations.
  */
 export function gameEventViolations(
   game: GameEventsToCheck,
@@ -1793,7 +1831,7 @@ export function gameEventViolations(
       );
     }
 
-    const max = event.kind === 'own' ? 4 : 3;
+    const max = event.kind === 'own' && !event.attack ? 4 : 3;
     if (event.assistIds.length > max) {
       add(
         `events.${i}.assistIds`,
@@ -1813,8 +1851,30 @@ export function gameEventViolations(
         );
       }
       inGoal.add(id);
-      if (event.kind !== 'own') assists.set(id, (assists.get(id) ?? 0) + 1);
     });
+    if (event.attack && !hasAttack(event.kind)) {
+      add(
+        `events.${i}.attack`,
+        'Only a penalty and an own goal say how the attack ended',
+      );
+    }
+    if (event.attackerId !== undefined) {
+      const refuse = (message: string) =>
+        add(`events.${i}.attackerId`, message);
+      if (!event.attack || !hasAttack(event.kind)) {
+        refuse('The player of the attack needs to know how the attack ended');
+      } else if (inGoal.has(event.attackerId)) {
+        refuse('A player is named once in a goal');
+      } else if (
+        (event.kind === 'own' && event.attackerId === event.authorId) ||
+        !teamsOf.get(event.attackerId)?.has(event.teamId)
+      ) {
+        refuse('The player of the attack plays for the team of the goal');
+      }
+    }
+    for (const id of goalHelpers(event)) {
+      assists.set(id, (assists.get(id) ?? 0) + 1);
+    }
   });
 
   // The totals of the players

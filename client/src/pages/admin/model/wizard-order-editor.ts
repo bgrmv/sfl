@@ -8,7 +8,14 @@ import {
 import { isEqual } from 'lodash-es';
 import { playerFace } from '@entities/player';
 import { renumber } from '@features/game-edit';
-import type { GameEvent, GameEventKind } from '@sfl/schemas';
+import { goalWeight, isAfterHeader } from '@sfl/domain';
+import {
+  goalHelpers,
+  hasAttack,
+  type GameEvent,
+  type GameEventKind,
+  type GoalAttack,
+} from '@sfl/schemas';
 import type { SelectOption } from '@shared/ui/kit';
 import { freeAssists, goalsToPlace, type GoalToPlace } from './goal-pool';
 import {
@@ -39,20 +46,36 @@ const FIELD = {
   own: 'goalsByOwn',
 } as const;
 
-/** The icon and the weight of the kinds a scorer can have. */
-const KIND_OPTIONS = [
-  { id: 'goal', icon: 'goal', meta: '+1 on the score' },
-  { id: 'head', icon: 'goal-head', meta: '+2 on the score' },
-  { id: 'penalty', icon: 'penalty', meta: '+1 on the score' },
-] as const;
+/** How the ball went in (S10.222): straight from the attack, or by a penalty or an own goal. */
+export const GOAL_WAYS = ['Straight', 'Penalty', 'Own goal'] as const;
+export type GoalWay = (typeof GOAL_WAYS)[number];
+export const ATTACK_ENDS = ['Foot', 'Header'] as const;
+export type AttackEnd = (typeof ATTACK_ENDS)[number];
 
-/** The choices of a goal without its number and without what the server may add. */
-const formOf = (e: GoalForm): GoalForm => ({
-  kind: e.kind,
-  teamId: e.teamId,
-  authorId: e.authorId,
-  assistIds: [...e.assistIds],
-});
+/**
+ * The choices of a goal without its number and without what the server may add; a kind that has
+ * no attack loses it, and the scorer is never among those who passed.
+ */
+const formOf = (e: GoalForm): GoalForm => {
+  const attack = hasAttack(e.kind) ? e.attack : undefined;
+  const attackerId = attack && e.attackerId;
+  return {
+    kind: e.kind,
+    teamId: e.teamId,
+    authorId: e.authorId,
+    assistIds: e.assistIds.filter(id => id !== e.authorId && id !== attackerId),
+    ...(attack ? { attack } : {}),
+    ...(attackerId ? { attackerId } : {}),
+  };
+};
+
+/** One number of the totals the editor changed. */
+interface TotalChange {
+  playerId: string;
+  teamId: string;
+  key: (typeof FIELD)[GameEventKind] | 'assists';
+  by: 1 | -1;
+}
 
 /** An option of the scorer: what the goal gets when it is chosen. */
 interface ScorerOption extends SelectOption {
@@ -121,6 +144,36 @@ export class WizardOrderEditor {
   readonly goalKind = computed(() => this.form().kind);
   readonly goalAuthor = computed(() => this.form().authorId);
   readonly goalAssists = computed(() => this.form().assistIds);
+  /** Who touched it last before the own goal, or who was fouled before the penalty. */
+  readonly goalAttacker = computed(() => this.form().attackerId ?? null);
+  readonly goalWay = computed<GoalWay>(() => {
+    const kind = this.goalKind();
+    return kind === 'own'
+      ? 'Own goal'
+      : kind === 'penalty'
+        ? 'Penalty'
+        : 'Straight';
+  });
+  /** Empty in a penalty or an own goal saved before the question was asked. */
+  readonly attackEnd = computed<AttackEnd | ''>(() => {
+    const form = this.form();
+    if (hasAttack(form.kind) && !form.attack) return '';
+    return isAfterHeader(form) ? 'Header' : 'Foot';
+  });
+  /** The title of the third question; empty when the goal has none. */
+  readonly attackerQuestion = computed(() =>
+    !this.form().attack
+      ? ''
+      : this.goalKind() === 'own'
+        ? 'Last touch'
+        : 'Who was fouled?',
+  );
+  /** The way changed and the scorer is not known yet: the team is, so anybody on his side may be. */
+  private readonly pending = computed(
+    () => !!this.goalTeam() && !this.goalAuthor(),
+  );
+  /** What the open goal changed in the totals: "Undo" gives it back. */
+  private shifted: TotalChange[] = [];
   /** Something of the open goal differs from what it was when it was opened. */
   readonly canUndo = computed(() => {
     const before = this.before();
@@ -201,9 +254,7 @@ export class WizardOrderEditor {
     this.w
       .events()
       .flatMap(e =>
-        e.kind === 'own'
-          ? []
-          : e.assistIds.map(id => ({ id, name: this.w.nameOf(id), goal: e.n })),
+        goalHelpers(e).map(id => ({ id, name: this.w.nameOf(id), goal: e.n })),
       ),
   );
   readonly assistsTotal = computed(() => totalsOfRows(this.w.rows()).assist);
@@ -238,29 +289,31 @@ export class WizardOrderEditor {
    * They stand under the team the goal counts for, the own goals last (S10.85).
    */
   readonly scorerOptions = computed<ScorerOption[]>(() => {
-    const goals = this.live()
-      ? this.w.teams().flatMap(t =>
-          this.w.rowsOf(t.id).flatMap(r => [
-            {
-              authorId: r.playerId,
-              kind: 'live' as const,
-              teamId: t.id,
-              meta: '',
-            },
-            {
-              authorId: r.playerId,
-              kind: 'own' as const,
-              teamId: this.w.rivalOf(t.id),
-              meta: 'own goal',
-            },
-          ]),
-        )
-      : this.goalsOffered().map(g => ({
-          authorId: g.authorId,
-          kind: g.kind,
-          teamId: g.teamId,
-          meta: `${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left ? `${g.left} left` : 'not in the totals'}`,
-        }));
+    const goals = this.pending()
+      ? this.pendingScorers()
+      : this.live()
+        ? this.w.teams().flatMap(t =>
+            this.w.rowsOf(t.id).flatMap(r => [
+              {
+                authorId: r.playerId,
+                kind: 'live' as const,
+                teamId: t.id,
+                meta: '',
+              },
+              {
+                authorId: r.playerId,
+                kind: 'own' as const,
+                teamId: this.w.rivalOf(t.id),
+                meta: 'own goal',
+              },
+            ]),
+          )
+        : this.goalsOffered().map(g => ({
+            authorId: g.authorId,
+            kind: g.kind,
+            teamId: g.teamId,
+            meta: `${this.w.kindLabel[g.kind].toLowerCase()} · ${g.left ? `${g.left} left` : 'not in the totals'}`,
+          }));
     const options = this.w.teams().flatMap(t =>
       goals
         .filter(g => g.teamId === t.id)
@@ -280,6 +333,27 @@ export class WizardOrderEditor {
       ...options.filter(o => o.kind === 'own'),
     ];
   });
+  /**
+   * After "How did the ball go in?" was changed: everybody who could have done it. A goal that is
+   * not in the totals yet is added to them.
+   */
+  private pendingScorers() {
+    const kind = this.goalKind();
+    const teamId = this.goalTeam();
+    const left = this.goalsOffered();
+    const side = kind === 'own' ? this.w.rivalOf(teamId) : teamId;
+    return this.w.rowsOf(side).map(({ playerId: authorId }) => {
+      const free = left.find(
+        g => g.authorId === authorId && g.kind === kind && g.teamId === teamId,
+      )?.left;
+      return {
+        authorId,
+        kind,
+        teamId,
+        meta: this.live() ? '' : free ? `${free} left` : 'new in totals',
+      };
+    });
+  }
   /** The goals left in the totals, and always the one of the open goal. */
   private readonly goalsOffered = computed<GoalToPlace[]>(() => {
     const left = goalsToPlace(this.w.rows(), this.others(), this.w.teamIds());
@@ -299,27 +373,51 @@ export class WizardOrderEditor {
           { authorId: e.authorId, kind: e.kind, teamId: e.teamId, left: 0 },
         ];
   });
-  /** Live: the kinds of a goal of a teammate. */
-  readonly kindOptions: readonly SelectOption[] = KIND_OPTIONS.map(k => ({
-    ...k,
-    label: this.w.kindLabel[k.id],
-  }));
-  /** How many players a goal names besides its scorer. */
-  readonly passMax = computed(() => (this.goalKind() === 'own' ? 4 : 3));
+  /** An own goal saved before the question about the attack: its people have no assists. */
+  readonly oldOwn = computed(
+    () => this.goalKind() === 'own' && !this.form().attack,
+  );
+  /** How many players a goal names besides its scorer and the player of the attack. */
+  readonly passMax = computed(() => (this.oldOwn() ? 4 : 3));
   /**
-   * Assisters (or the people of an own goal): teammates of the team of the goal, not the scorer.
+   * Assisters: teammates of the team of the goal, not the scorer and not the player of the attack.
    * Who has no free assist is not in the list (S10.213); a chosen one always is, so he can be
    * taken back. With all the places taken the others are grey with the reason.
    */
   readonly passOptions = computed<SelectOption[]>(() => {
-    const team = this.goalTeam();
-    const free = freeAssists(this.w.rows(), this.others());
-    const counted = this.goalKind() !== 'own' && !this.live();
     const chosen = this.goalAssists();
     const full = chosen.length >= this.passMax();
+    return this.helpers(chosen)
+      .filter(p => p.id !== this.goalAuthor() && p.id !== this.goalAttacker())
+      .map(({ option, ...p }) => ({
+        ...option,
+        ...(full && !p.taken
+          ? { disabled: `${this.passMax()} is the most` }
+          : null),
+      }));
+  });
+  /**
+   * The third question: the last touch before an own goal, or the fouled player. He gets an assist
+   * too, so the totals need a free one; the scorer of the penalty may be the fouled player himself.
+   */
+  readonly attackerOptions = computed<SelectOption[]>(() => {
+    const author = this.goalKind() === 'penalty' ? this.goalAuthor() : '';
+    return [
+      ...(author
+        ? [{ id: author, ...this.face(author), meta: 'took it himself' }]
+        : []),
+      ...this.helpers([this.goalAttacker() ?? ''])
+        .filter(p => p.id !== this.goalAuthor())
+        .map(p => p.option),
+    ];
+  });
+  /** The team of the goal; from totals only those with a free assist, and the ones chosen. */
+  private helpers(chosen: readonly string[]) {
+    const team = this.goalTeam();
+    const free = freeAssists(this.w.rows(), this.others());
+    const counted = !this.oldOwn() && !this.live();
     return this.w
-      .rows()
-      .filter(r => r.teamId === team && r.playerId !== this.goalAuthor())
+      .rowsOf(team)
       .map(r => ({
         id: r.playerId,
         left: free.get(`${team}|${r.playerId}`) ?? 0,
@@ -327,20 +425,20 @@ export class WizardOrderEditor {
       }))
       .filter(p => !counted || p.taken || p.left > 0)
       .map(p => ({
-        id: p.id,
-        ...this.face(p.id),
-        ...(counted
-          ? { meta: p.left > 0 ? `${p.left} free` : 'not in the totals' }
-          : null),
-        ...(full && !p.taken
-          ? { disabled: `${this.passMax()} is the most` }
-          : null),
+        ...p,
+        option: {
+          id: p.id,
+          ...this.face(p.id),
+          ...(counted
+            ? { meta: p.left > 0 ? `${p.left} free` : 'not in the totals' }
+            : null),
+        },
       }));
-  });
+  }
   /** Why "Who passed?" offers nobody; empty while there is somebody. */
   readonly nobodyPassed = computed(() =>
     this.goalTeam() && !this.passOptions().length
-      ? this.live() || this.goalKind() === 'own'
+      ? this.live() || this.oldOwn()
         ? 'The team has nobody else.'
         : 'Nobody in the team has a free assist left. Add one on the statistics step.'
       : '',
@@ -353,16 +451,22 @@ export class WizardOrderEditor {
     const kind = this.goalKind();
     const own = kind === 'own';
     const people = this.goalAssists().map(id => this.w.nameOf(id));
+    const attacker = this.goalAttacker();
+    const weight = goalWeight(this.form()) === 2 ? ' ×2' : '';
     const who = own
-      ? `Own goal by ${this.w.nameOf(author)} (${this.w.teamName(this.w.rivalOf(team))}) · counts for ${this.w.teamName(team)}`
-      : `${this.w.nameOf(author)} (${this.w.teamName(team)}) · ${this.w.kindLabel[kind].toLowerCase()}${kind === 'head' ? ' ×2' : ''}`;
+      ? `Own goal${weight} by ${this.w.nameOf(author)} (${this.w.teamName(this.w.rivalOf(team))}) · counts for ${this.w.teamName(team)}`
+      : `${this.w.nameOf(author)} (${this.w.teamName(team)}) · ${this.w.kindLabel[kind].toLowerCase()}${weight}`;
+    const first = attacker
+      ? ` · ${own ? 'last touch' : 'fouled'} ${this.w.nameOf(attacker)}`
+      : '';
     const others = people.length
-      ? ` · ${own ? 'involved' : 'assists'} ${people.join(', ')}`
-      : own
+      ? ` · ${this.oldOwn() ? 'involved' : 'assists'} ${people.join(', ')}`
+      : own || attacker
         ? ''
         : ' · no assist';
-    const count = people.length + 1;
-    return `${who}${others} · ${count} ${count === 1 ? 'person' : 'people'}`;
+    const count = new Set([author, ...this.goalAssists(), attacker ?? author])
+      .size;
+    return `${who}${first}${others} · ${count} ${count === 1 ? 'person' : 'people'}`;
   });
 
   /** "Skip, order unknown" drops the order; the other modes keep it. */
@@ -384,10 +488,15 @@ export class WizardOrderEditor {
     const option = this.scorerOptions().find(o => o.id === id);
     // Nobody scored it: not a goal, so the order keeps the one it has
     if (!option) {
-      const { kind } = this.form();
-      this.draft.set({ ...EMPTY_GOAL, kind });
+      this.draft.set({
+        ...EMPTY_GOAL,
+        ...this.wayFields(
+          this.goalWay() === 'Own goal' ? 'Straight' : this.goalWay(),
+        ),
+      });
       return;
     }
+    if (this.pending()) return this.setPendingScorer(option.authorId);
     const kind =
       option.kind !== 'live'
         ? option.kind
@@ -405,19 +514,104 @@ export class WizardOrderEditor {
       kind,
       teamId: option.teamId,
       authorId: option.authorId,
-      assistIds: keep ? old.assistIds.filter(x => x !== option.authorId) : [],
+      assistIds: keep ? old.assistIds : [],
+      // A goal saved without the attack stays so until somebody answers
+      attack:
+        keep && old.kind === kind ? old.attack : (this.form().attack ?? 'foot'),
+      attackerId: keep ? old.attackerId : undefined,
     });
   }
-  /** Live: the kind of the goal of a teammate (an own goal is chosen as the scorer). */
-  setKind(kind: GameEventKind) {
-    this.write({ ...this.form(), kind });
+  /** The kind and the attack of a goal that went in this way after the attack it has now. */
+  private wayFields(way: GoalWay): Pick<GoalForm, 'kind' | 'attack'> {
+    const attack: GoalAttack = isAfterHeader(this.form()) ? 'head' : 'foot';
+    if (way === 'Straight')
+      return { kind: attack === 'head' ? 'head' : 'goal' };
+    return { kind: way === 'Penalty' ? 'penalty' : 'own', attack };
+  }
+  /**
+   * "How did the ball go in?" (S10.222). The attack stays: the scorer of a goal becomes the last
+   * touch of an own goal, and back. Who put it into his own net is then to be chosen.
+   */
+  setWay(way: GoalWay) {
+    if (way === this.goalWay()) return;
+    const now = this.form();
+    const fields = this.wayFields(way);
+    if (!now.teamId) {
+      this.draft.set({ ...EMPTY_GOAL, ...fields });
+      return;
+    }
+    const wasOwn = now.kind === 'own';
+    this.convert({
+      ...now,
+      ...fields,
+      authorId:
+        way === 'Own goal'
+          ? ''
+          : wasOwn
+            ? (now.attackerId ?? '')
+            : now.authorId,
+      attackerId:
+        way === 'Own goal' ? now.attackerId || now.authorId : undefined,
+    });
+  }
+  /** "How did the attack end?": the header weighs 2 whatever the way. */
+  setAttackEnd(end: AttackEnd) {
+    const now = this.form();
+    const attack: GoalAttack = end === 'Header' ? 'head' : 'foot';
+    if (!hasAttack(now.kind))
+      return this.convert({
+        ...now,
+        kind: attack === 'head' ? 'head' : 'goal',
+      });
+    // An old own goal named up to 4 people at once: the first of them was the last on the ball
+    const [first, ...rest] = now.assistIds;
+    this.convert(
+      now.assistIds.length > 3
+        ? { ...now, attack, attackerId: first, assistIds: rest }
+        : { ...now, attack },
+    );
+  }
+  /** The last touch or the fouled player; one who passed before is not named twice. */
+  setAttacker(id: string | null) {
+    this.write({ ...this.form(), attackerId: id ?? undefined });
   }
   setAssists(assistIds: readonly string[]) {
     this.write({ ...this.form(), assistIds: [...assistIds] });
   }
+  /**
+   * The scorer after a change of the way. A goal of the totals that waits for its place is taken as
+   * it is and the old one goes back to the list; else the old goal becomes the new one in the totals.
+   */
+  private setPendingScorer(authorId: string) {
+    const next: GoalForm = { ...this.form(), authorId };
+    const waits = goalsToPlace(
+      this.w.rows(),
+      this.others(),
+      this.w.teamIds(),
+    ).some(
+      g =>
+        g.authorId === authorId &&
+        g.kind === next.kind &&
+        g.teamId === next.teamId,
+    );
+    if (this.live() || !waits) return this.convert(next);
+    const free = freeAssists(this.w.rows(), this.others());
+    const has = (id: string | undefined) =>
+      (free.get(`${next.teamId}|${id}`) ?? 0) > 0;
+    this.write({
+      ...next,
+      attackerId: has(next.attackerId) ? next.attackerId : undefined,
+      assistIds: next.assistIds.filter(has),
+    });
+  }
+  /** A change of what the goal is: the totals follow it, from totals too. */
+  private convert(next: GoalForm) {
+    this.write(next, true);
+  }
   /** Live: a new goal opens at the end of the order. */
   startNew() {
     this.at.set(this.w.events().length);
+    this.shifted = [];
     this.draft.set(EMPTY_GOAL);
     this.before.set(null);
   }
@@ -429,26 +623,38 @@ export class WizardOrderEditor {
       teamId: g.teamId,
       authorId: g.authorId,
       assistIds: [],
+      attack: 'foot',
     });
   }
   openGoal(i: number) {
     if (this.editing() === i) return this.closeGoal();
     this.at.set(i);
+    this.shifted = [];
     this.draft.set(null);
     this.before.set(formOf(this.w.events()[i]));
   }
   closeGoal() {
     this.at.set(null);
+    this.shifted = [];
     this.draft.set(null);
     this.before.set(null);
   }
-  /** The open goal gets back what it was when it was opened. */
+  /** The open goal and the totals it changed get back what they were when it was opened. */
   undo() {
     const before = this.before();
-    if (before) this.write(before);
+    if (!before) return;
+    const back = this.shifted;
+    this.write(before);
+    // Live, the totals have followed the goal back already
+    if (!this.live())
+      this.change(back.map(c => ({ ...c, by: c.by === 1 ? -1 : 1 })));
+    this.shifted = [];
   }
-  /** A choice of the editor: a goal with a scorer goes to the order, live its totals follow. */
-  private write(next: GoalForm) {
+  /**
+   * A choice of the editor: a goal with a scorer goes to the order; live, and when the goal became
+   * another one (`follow`), its totals go with it.
+   */
+  private write(next: GoalForm, follow = this.live()) {
     const at = this.editing();
     if (at === null) return;
     if (!next.authorId) return this.draft.set(next);
@@ -456,13 +662,16 @@ export class WizardOrderEditor {
     const old = events[at] ?? null;
     const event: GameEvent = { n: at + 1, ...formOf(next) };
     if (!old || !isEqual(formOf(old), formOf(next))) {
-      if (this.live()) this.shiftTotals(old, event);
+      if (follow) this.shiftTotals(old, event);
       this.w.store.setEvents(
         old ? events.map((e, i) => (i === at ? event : e)) : [...events, event],
       );
     }
     this.draft.set(null);
-    if (!old) this.before.set(formOf(next));
+    if (!old) {
+      this.before.set(formOf(next));
+      this.shifted = [];
+    }
   }
   /** The goal leaves the order (from totals: to place again; live: its totals go too). */
   removeGoal(i: number) {
@@ -477,34 +686,39 @@ export class WizardOrderEditor {
     const next = halfTimeAfterRemoval(half, i);
     if (next !== half) this.w.store.updateGameFields({ halfTimeAfter: next });
   }
-  /** Live: the totals lose what the old goal gave and get what the new one gives. */
+  /** The totals lose what the old goal gave and get what the new one gives. */
   private shiftTotals(old: GameEvent | null, next: GameEvent | null) {
-    const parts = (e: GameEvent, by: 1 | -1) => [
+    const parts = (e: GameEvent, by: 1 | -1): TotalChange[] => [
       {
         playerId: e.authorId,
         teamId: e.kind === 'own' ? this.w.rivalOf(e.teamId) : e.teamId,
         key: FIELD[e.kind],
         by,
       },
-      ...(e.kind === 'own'
-        ? []
-        : e.assistIds.map(id => ({
-            playerId: id,
-            teamId: e.teamId,
-            key: 'assists' as const,
-            by,
-          }))),
+      ...goalHelpers(e).map(id => ({
+        playerId: id,
+        teamId: e.teamId,
+        key: 'assists' as const,
+        by,
+      })),
     ];
-    const changes = [
-      ...(old ? parts(old, -1) : []),
-      ...(next ? parts(next, 1) : []),
-    ];
-    for (const c of changes) {
+    this.shifted.push(
+      ...this.change([
+        ...(old ? parts(old, -1) : []),
+        ...(next ? parts(next, 1) : []),
+      ]),
+    );
+  }
+  /** Writes the changes and returns those that were made: a number never goes below zero. */
+  private change(changes: readonly TotalChange[]): TotalChange[] {
+    return changes.filter(c => {
       const row = this.w
         .rows()
         .find(r => r.playerId === c.playerId && r.teamId === c.teamId);
-      if (row) this.w.stepStat(row, c.key, c.by);
-    }
+      if (!row || (row[c.key] ?? 0) + c.by < 0) return false;
+      this.w.stepStat(row, c.key, c.by);
+      return true;
+    });
   }
   /** The lines of the order: the goals and, when the game has halves, the half-time between them. */
   readonly sequence = computed(() =>

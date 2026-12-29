@@ -321,6 +321,40 @@ describe('gameView: the feed of the goals and the MVP (S10.150)', () => {
     ).toBe('0');
   });
 
+  it('after a header an own goal and a penalty weigh 2, and the feed names the player of the attack (S10.222)', () => {
+    const headed = [
+      {
+        ...goal(1, 'Y', 'x', 'own'),
+        assistIds: ['t'],
+        attack: 'head',
+        attackerId: 'a',
+      },
+      {
+        ...goal(2, 'Y', 'a', 'penalty'),
+        assistIds: [],
+        attack: 'foot',
+        attackerId: 'a',
+      },
+    ] as never[];
+    const v = gameView(game({ events: headed }), names, 'Positional');
+    expect(v.timeline[0]).toMatchObject({
+      kind: 'own goal after a header',
+      attacker: { id: 'a', name: 'Anna' },
+      attackerLabel: 'last touch',
+      assistLabel: 'assist',
+      assistDouble: true,
+      delta: '−2',
+      score: '2 : 0',
+    });
+    expect(v.timeline[1]).toMatchObject({
+      kind: 'penalty',
+      attackerLabel: 'fouled',
+      assistDouble: false,
+      delta: '+1',
+      score: '3 : 0',
+    });
+  });
+
   it('the legend names penalties and own goals only where they exist', () => {
     const terms = (over: Record<string, unknown>) =>
       gameView(game(over), names).legend.map(l => l.term);

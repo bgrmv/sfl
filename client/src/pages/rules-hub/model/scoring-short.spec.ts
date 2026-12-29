@@ -80,6 +80,14 @@ describe('the five numbers (S10.196, GLOSSARY: Очки игрока)', () => {
     expect(values('Positional')).toEqual({ ...same, own: -1 });
   });
 
+  it('a penalty and an own goal after a header are double (S10.222)', () => {
+    const note = (system: 'Ancient' | 'Positional', id: string) =>
+      fiveNumbers(system).find(n => n.id === id)!.note;
+    expect(note('Positional', 'foot')).toContain('after a header it is +2');
+    expect(note('Positional', 'own')).toContain('After a header −2');
+    expect(note('Ancient', 'own')).toBe('−1 in Positional');
+  });
+
   it('writes points with a real minus and an English decimal point', () => {
     expect([1, -1, 0, 0.5, -0.75].map(points)).toEqual([
       '+1',

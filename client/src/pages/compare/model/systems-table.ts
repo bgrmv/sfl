@@ -84,11 +84,12 @@ const action = (
   metric: string,
   stat: PointsStatistic,
   headAssists = 0,
+  extras: Parameters<typeof playerGamePoints>[2] = {},
 ) =>
   row(id, metric, [
     {
-      ancient: ancientGamePoints(stat, headAssists),
-      positional: playerGamePoints(stat, headAssists),
+      ancient: ancientGamePoints(stat, headAssists, extras),
+      positional: playerGamePoints(stat, headAssists, extras),
     },
   ]);
 
@@ -100,9 +101,13 @@ export function systemsTable(): SystemsRow[] {
     action('goal-foot', t.foot, { goalsByFoot: 1 }),
     action('goal-head', t.head, { goalsByHead: 1 }),
     action('goal-penalty', t.penalty, { goalsByPenalty: 1 }),
+    action('goal-penalty-head', t.penaltyHead, { goalsByPenalty: 1 }, 0, {
+      penalties: 1,
+    }),
     action('assist', t.assist, { assists: 1 }),
     action('assist-head', t.assistHead, { assists: 1 }, 1),
     action('own-goal', t.own, { goalsByOwn: 1 }),
+    action('own-goal-head', t.ownHead, { goalsByOwn: 1 }, 0, { own: 1 }),
     ...ROLES.map(([role, name]) =>
       row(`result-${role}`, t.result(positions[name].toLowerCase()), [
         pointsInGame(role, 'won'),

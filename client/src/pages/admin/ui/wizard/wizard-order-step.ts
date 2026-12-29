@@ -10,16 +10,21 @@ import {
   Injector,
   untracked,
 } from '@angular/core';
+import { goalWeight } from '@sfl/domain';
 import { KIT } from '@shared/ui/kit';
 import type { SequenceItem } from '../../model/goal-sequence';
-import { WizardOrderEditor } from '../../model/wizard-order-editor';
+import {
+  ATTACK_ENDS,
+  GOAL_WAYS,
+  WizardOrderEditor,
+} from '../../model/wizard-order-editor';
 import { WizardState } from '../../model/wizard.state';
 import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 /**
  * Step 5 (board Order): the totals of the statistics are placed in time. The list on the right
- * holds the goals still to place; a placed goal opens as three choices: the team, the scorer,
- * the assists. A choice goes to the order at once, there is no button to save a goal (S10.213);
+ * holds the goals still to place; a placed goal opens as its choices: how the ball went in and how
+ * the attack ended (S10.222), the scorer, the player of the attack, the assists. A choice goes to the order at once, there is no button to save a goal (S10.213);
  * the server gets the order only when every goal and assist is placed (S10.27).
  */
 @Component({
@@ -751,13 +756,28 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       &ngsp;
                       <span [class.own]="e.kind === 'own'">
                         {{ w.kindLabel[e.kind].toLowerCase() }}
-                        @if (e.kind === 'head') {
+                        @if (weightOf(e) === 2) {
                           ×2
                         }
                       </span>
+                      @if (e.attackerId; as id) {
+                        <span class="k-muted">
+                          {{ e.kind === 'own' ? 'last touch:' : 'fouled:' }}
+                        </span>
+                        <span class="wz-assist">
+                          <sfl-person-name
+                            [of]="id"
+                            [text]="w.nameOf(id)"
+                          />
+                        </span>
+                      }
                       @if (e.assistIds.length) {
                         <span class="k-muted">
-                          {{ e.kind === 'own' ? 'involved:' : 'assists:' }}
+                          {{
+                            e.kind === 'own' && !e.attack
+                              ? 'involved:'
+                              : 'assists:'
+                          }}
                         </span>
                         @for (id of e.assistIds; track id) {
                           <span class="wz-assist">
@@ -879,7 +899,14 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                         [name]="w.teamName(g.teamId)"
                         [person]="w.captainOf(g.teamId)"
                       />
-                      · +{{ g.kind === 'head' ? 2 : 1 }}
+                      ·
+                      {{
+                        g.kind === 'head'
+                          ? '+2'
+                          : g.kind === 'goal'
+                            ? '+1'
+                            : '+1, or +2 after a header,'
+                      }}
                       on the score
                     </small>
                   </span>
@@ -956,13 +983,17 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                 them the scorer.
               </li>
               <li>
-                Own goal: its author plays for the other team; up to 4 involved
-                players of the team it counts for.
+                Own goal: its author plays for the other team; the last touch
+                and the passers get an assist each.
+              </li>
+              <li>
+                Penalty: the fouled player gets an assist, unless he takes it
+                himself.
               </li>
               <li>Each assist of the totals belongs to exactly one goal.</li>
               <li>
-                A header moves the score by 2, an own goal counts for the
-                opponent.
+                A header moves the score by 2, and so does a penalty or an own
+                goal after one; an own goal counts for the opponent.
               </li>
               <li>
                 The order is saved when every goal and assist is placed, or not
@@ -1019,6 +1050,43 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       >
         <div class="wz-choices">
           <div class="wz-choice">
+            <span
+              class="wz-choice-title"
+              aria-hidden="true"
+            >
+              How did the ball go in?
+            </span>
+            <sfl-segmented
+              label="How did the ball go in?"
+              [options]="ways"
+              [value]="ed.goalWay()"
+              (changed)="ed.setWay($any($event))"
+            />
+          </div>
+          <div class="wz-choice">
+            <span
+              class="wz-choice-title"
+              aria-hidden="true"
+            >
+              How did the attack end?
+            </span>
+            <sfl-segmented
+              label="How did the attack end?"
+              [options]="ends"
+              [value]="ed.attackEnd()"
+              (changed)="ed.setAttackEnd($any($event))"
+            />
+            <span class="k-hint">
+              {{
+                ed.attackEnd()
+                  ? 'After a header the goal weighs 2, for everybody in it.'
+                  : 'Not said when the goal was saved: it weighs 1.'
+              }}
+            </span>
+          </div>
+        </div>
+        <div class="wz-choices">
+          <div class="wz-choice">
             <p class="wz-choice-title">
               <span class="wz-step-no">1</span>
               Team of the goal
@@ -1064,50 +1132,66 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
               [value]="ed.scorerValue()"
               (valueChange)="pickScorer($event)"
             />
-            @if (ed.live() && ed.goalKind() !== 'own') {
-              <span
-                class="wz-choice-title"
-                aria-hidden="true"
-              >
-                Kind of goal
-              </span>
-              <sfl-select
-                label="Kind of goal"
-                [options]="ed.kindOptions"
-                [value]="ed.goalKind()"
-                [clearable]="false"
-                (valueChange)="ed.setKind($any($event))"
-              />
-            }
             <span class="k-hint">
               {{
                 ed.live()
                   ? 'Any player of the team; the goal adds to his totals.'
-                  : 'Only players with goals left in the totals; the kind comes from the totals.'
+                  : 'Players with goals left in the totals. Another way or end of the attack changes the totals too.'
               }}
             </span>
           </div>
 
+          @if (ed.attackerQuestion(); as question) {
+            <div class="wz-choice">
+              <span
+                class="wz-choice-title"
+                aria-hidden="true"
+              >
+                <span class="wz-step-no">3</span>
+                {{ question }}
+              </span>
+              <sfl-select
+                [label]="question"
+                [placeholder]="
+                  ed.goalTeam() ? 'Not known' : 'Choose the scorer first'
+                "
+                [options]="ed.attackerOptions()"
+                [value]="ed.goalAttacker()"
+                [disabled]="!ed.goalTeam()"
+                emptyText="Nobody in the team has a free assist left. Add one on the statistics step."
+                (valueChange)="ed.setAttacker($event)"
+              />
+              <span class="k-hint">
+                {{
+                  ed.goalKind() === 'own'
+                    ? 'The attacker who shot or headed the ball. Counts as an assist.'
+                    : 'Counts as an assist, unless he takes the penalty himself.'
+                }}
+              </span>
+            </div>
+          }
+
           <div class="wz-choice">
-            <span class="wz-choice-title">
-              <span class="wz-step-no">3</span>
-              {{
-                ed.goalKind() === 'own' ? 'Own goal or assist' : 'Who passed?'
-              }}
+            <span
+              class="wz-choice-title"
+              aria-hidden="true"
+            >
+              <span class="wz-step-no">
+                {{ ed.attackerQuestion() ? 4 : 3 }}
+              </span>
+              {{ ed.oldOwn() ? 'Players involved' : 'Who passed?' }}
             </span>
-            @if (ed.goalKind() === 'own') {
+            @if (ed.oldOwn()) {
               <span class="wz-own-note">
                 <sfl-icon
                   name="own-goal"
                   [size]="16"
                 />
-                Own goal · no assist
+                No points for them until the end of the attack is chosen
               </span>
             }
             <sfl-select
-              [label]="
-                ed.goalKind() === 'own' ? 'Players involved' : 'Who passed?'
-              "
+              [label]="ed.oldOwn() ? 'Players involved' : 'Who passed?'"
               [placeholder]="
                 ed.goalTeam() ? 'No one' : 'Choose the scorer first'
               "
@@ -1122,7 +1206,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
               {{
                 ed.nobodyPassed()
                   ? ed.nobodyPassed()
-                  : ed.goalKind() === 'own'
+                  : ed.oldOwn()
                     ? 'Up to 4 involved players of the team the goal counts for, optional.'
                     : 'Up to 3 teammates with a free assist, not the scorer.'
               }}
@@ -1178,6 +1262,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
 export class WizardOrderStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly ed = inject(WizardOrderEditor);
+  protected readonly ways = GOAL_WAYS;
+  protected readonly ends = ATTACK_ENDS;
+  protected readonly weightOf = goalWeight;
 
   constructor() {
     // The half-time is there at once, no button to add it (owner 2026-12-21)

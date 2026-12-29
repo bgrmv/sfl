@@ -189,6 +189,11 @@ describe('seed:dev', { timeout: 180_000 }, () => {
     const after = kinds(false);
     expect(after.pen).toBeGreaterThan(0);
     expect(after.own).toBeGreaterThan(0);
+    const attacks = games
+      .flatMap(g => g.events ?? [])
+      .filter(e => e.kind === 'penalty' || e.kind === 'own')
+      .map(e => e.attack);
+    expect(new Set(attacks)).toEqual(new Set(['foot', 'head']));
   });
 
   it('has drafts of two authors: Games on review shows my pending and to confirm', async () => {
@@ -279,6 +284,10 @@ describe('seed:dev', { timeout: 180_000 }, () => {
         const side = s.teamId === teams[0].id ? 0 : 1;
         score[side] += s.goalsByFoot + 2 * s.goalsByHead + s.goalsByPenalty;
         score[1 - side] += s.goalsByOwn;
+      }
+      // A penalty or an own goal after a header weighs 2 (S10.222)
+      for (const e of game.events ?? []) {
+        if (e.attack === 'head') score[e.teamId === teams[0].id ? 0 : 1]++;
       }
       expect(game.metadata.score, label).toEqual(score);
       expect(game.metadata.totalGoals, label).toBe(score[0] + score[1]);

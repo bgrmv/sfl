@@ -1,3 +1,4 @@
+import { goalWeight } from '@sfl/domain';
 import type { GameEvent } from '@sfl/schemas';
 
 // The order of the goals of a game (S10.27, S10.67): it places the totals of the
@@ -9,7 +10,7 @@ export const renumber = (events: readonly GameEvent[]): GameEvent[] =>
 
 /**
  * The score `[first, second]` after every goal; the goal counts for `event.teamId`,
- * a header weighs 2 (GLOSSARY: score).
+ * a goal after a header weighs 2 (GLOSSARY: score).
  */
 export function scoreAfter(
   events: readonly GameEvent[],
@@ -18,7 +19,7 @@ export function scoreAfter(
   const score: [number, number] = [0, 0];
   return events.map(event => {
     const side = teamIds.indexOf(event.teamId);
-    if (side >= 0) score[side] += event.kind === 'head' ? 2 : 1;
+    if (side >= 0) score[side] += goalWeight(event);
     return [score[0], score[1]];
   });
 }

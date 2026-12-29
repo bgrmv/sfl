@@ -66,7 +66,7 @@ export const LV: PlayerPageTexts = {
     head: 'Vārti ar galvu (katri 2 punkti)',
     penalties: 'Vārti no pendeles',
     assists: 'Rezultatīvas piespēles',
-    own: 'Autogoli (katrs −1)',
+    own: 'Autogoli (katrs −1, pēc sitiena ar galvu −2)',
   },
   draft: {
     title: 'Pirmais un otrais drafts',

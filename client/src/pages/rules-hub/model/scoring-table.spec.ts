@@ -92,11 +92,16 @@ describe('scoring table (docs/specs/halves.md)', () => {
     expect(fresh.special).toBe('NEW');
     expect(fresh.rows.map(r => r.id)).toEqual([
       'own-goal',
+      'own-goal-head',
       'goal-penalty',
+      'goal-penalty-head',
       'injury',
     ]);
     expect(row('Positional', 'own-goal')).toEqual([-1, -1, -1]);
     expect(row('Positional', 'goal-penalty')).toEqual([1, 1, 1]);
+    // After a header both weigh 2 (S10.222)
+    expect(row('Positional', 'own-goal-head')).toEqual([-2, -2, -2]);
+    expect(row('Positional', 'goal-penalty-head')).toEqual([2, 2, 2]);
     const ancient = scoringTable('Ancient').flatMap(g => g.rows.map(r => r.id));
     expect(ancient).not.toContain('own-goal');
     expect(ancient).not.toContain('goal-penalty');

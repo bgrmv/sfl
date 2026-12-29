@@ -72,7 +72,7 @@ export const EN = {
     head: 'Goals by head (×2 points)',
     penalties: 'Penalties',
     assists: 'Assists',
-    own: 'Own goals (−1 each)',
+    own: 'Own goals (−1 each, −2 after a header)',
   },
   draft: {
     title: 'First and second draft',

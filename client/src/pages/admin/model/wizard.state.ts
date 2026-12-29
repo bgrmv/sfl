@@ -69,11 +69,9 @@ import {
   scoreMismatches,
   statusAfterConfirmation,
   gameAuthor,
-  ancientGamePoints,
   gameWeek,
-  headAssistsOf,
   isGameDay,
-  playerGamePoints,
+  rowGamePoints,
   playerPointsBreakdown,
   halfScores,
   leagueActivity,
@@ -482,6 +480,7 @@ export class WizardState {
         captainId: this.captainOf(t.id),
       })),
       this.rows(),
+      this.events(),
     ),
   );
   /**
@@ -514,10 +513,7 @@ export class WizardState {
     let game = 0;
     for (const r of this.rows()) {
       // ANCIENT knows no own goals (owner 2026-12-22)
-      const base = (positional ? playerGamePoints : ancientGamePoints)(
-        r,
-        headAssistsOf(r.playerId, events, r.teamId),
-      );
+      const base = rowGamePoints(r, input, positional);
       let bonus = 0;
       if (positional) {
         if (!breakdowns.has(r.playerId)) {
@@ -1068,6 +1064,7 @@ export class WizardState {
     scoreMismatches({
       teams: this.teams(),
       statistics: this.rows(),
+      events: this.events(),
       finalScore: this.game().finalScore,
     }),
   );
@@ -1841,10 +1838,6 @@ export class WizardState {
       this.players().find(p => p.id === row.playerId) ?? row.playerData ?? {},
     );
   }
-  /** An assist before a goal by head is worth 2 (GLOSSARY: Передача). */
-  isHeadAssist(e: GameEvent) {
-    return e.kind === 'head';
-  }
   /**
    * The numbers of every player in the period of the captains (S10.127): they stand under the
    * names of the select, each behind the icon of its metric.
@@ -2079,6 +2072,7 @@ export class WizardState {
       const named = this.events().some(
         e =>
           e.authorId === former.playerId ||
+          e.attackerId === former.playerId ||
           e.assistIds.includes(former.playerId),
       );
       if (named) this.store.toggleIsCaptain({ id: '', teamId } as never);

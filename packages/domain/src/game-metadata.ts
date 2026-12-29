@@ -1,9 +1,11 @@
 // Rules of the league for one Game: score, result, captains, MVP and what a
 // player gets out of it (GLOSSARY.md). Pure: plain objects in, metadata out.
 import {
+  goalHelpers,
   halvesOf,
   hasPositionalSystem,
   isHalvesSeason,
+  type GoalAttack,
   type HalfPosition,
   type InjuredInHalf,
   type MvpPlace,
@@ -20,6 +22,7 @@ import {
   METADATA_COMMON_TOTALS_GAME_DEFAULT,
 } from './metadata.js';
 import { goalMoments } from './goal-moments.js';
+import { goalWeight, isAfterHeader } from './goal-weight.js';
 import { getPointsByPosition } from './player-season-metadata.js';
 import { HALF_SHARE, halfBonus, type HalfOutcome } from './halves.js';
 
@@ -48,14 +51,18 @@ export interface GamePlayerStatistic {
 }
 
 /**
- * One goal of the game in the order it was scored (S10.27). Only the assists matter
- * to the calculation: an assist before a goal by head is worth 2.
+ * One goal of the game in the order it was scored (S10.27). The totals of the players do not
+ * know that a goal came after a header: what it adds is taken from here.
  */
 export interface GameEvent {
   kind: 'goal' | 'head' | 'penalty' | 'own';
   teamId: IdLike;
   authorId: IdLike;
   assistIds: IdLike[];
+  /** How the attack before a penalty or an own goal ended (S10.222); an old goal has none. */
+  attack?: GoalAttack;
+  /** Who touched it last before the own goal, or who was fouled before the penalty. */
+  attackerId?: IdLike;
 }
 
 export interface GameInput {
@@ -70,8 +77,8 @@ export interface GameInput {
 }
 
 /**
- * How many assists of the player were assists before a goal by head; with a team,
- * only the goals of that team (a dual player has a row in each).
+ * How many assists of the player came before a goal after a header; with a team, only the
+ * goals of that team (a dual player has a row in each).
  */
 export function headAssistsOf(
   playerId: string,
@@ -81,11 +88,35 @@ export function headAssistsOf(
   return (events ?? [])
     .filter(
       event =>
-        event.kind === 'head' &&
+        isAfterHeader(event) &&
         (teamId === undefined || String(event.teamId) === teamId),
     )
-    .flatMap(event => event.assistIds)
-    .filter(id => String(id) === playerId).length;
+    .flatMap(event => goalHelpers(event))
+    .filter(id => id === playerId).length;
+}
+
+/** The penalties and the own goals of a player that came after a header: each weighs 2. */
+export interface HeaderExtras {
+  penalties: number;
+  own: number;
+}
+
+/** With a team, only the goals of the row of that team; an own goal is on the row of the rivals. */
+export function headerExtrasOf(
+  playerId: string,
+  events: readonly GameEvent[] | undefined,
+  teamId?: string,
+): HeaderExtras {
+  const count = (kind: 'penalty' | 'own') =>
+    (events ?? []).filter(
+      event =>
+        event.kind === kind &&
+        isAfterHeader(event) &&
+        String(event.authorId) === playerId &&
+        (teamId === undefined ||
+          (String(event.teamId) === teamId) === (kind === 'penalty')),
+    ).length;
+  return { penalties: count('penalty'), own: count('own') };
 }
 
 type PointsStatistic = Pick<
@@ -93,15 +124,24 @@ type PointsStatistic = Pick<
   'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn' | 'assists'
 >;
 
-/** Points of a player for a game (GLOSSARY: Очки игрока); headAssists from headAssistsOf. */
-export function playerGamePoints(stat: PointsStatistic, headAssists: number) {
+/**
+ * Points of a player for a game (GLOSSARY: Очки игрока); headAssists from headAssistsOf,
+ * extras from headerExtrasOf.
+ */
+export function playerGamePoints(
+  stat: PointsStatistic,
+  headAssists: number,
+  extras: Partial<HeaderExtras> = {},
+) {
   return (
     (stat.goalsByFoot ?? 0) +
     (stat.goalsByHead ?? 0) * 2 +
     (stat.goalsByPenalty ?? 0) +
     (stat.assists ?? 0) +
-    headAssists -
-    (stat.goalsByOwn ?? 0)
+    headAssists +
+    (extras.penalties ?? 0) -
+    (stat.goalsByOwn ?? 0) -
+    (extras.own ?? 0)
   );
 }
 
@@ -109,8 +149,26 @@ export function playerGamePoints(stat: PointsStatistic, headAssists: number) {
  * Points of the old system: the same actions without own goals. ANCIENT has no such notion,
  * own goals are recorded from S26/27 for the new system only (owner 2026-12-22).
  */
-export function ancientGamePoints(stat: PointsStatistic, headAssists: number) {
-  return playerGamePoints({ ...stat, goalsByOwn: 0 }, headAssists);
+export function ancientGamePoints(
+  stat: PointsStatistic,
+  headAssists: number,
+  extras: Partial<HeaderExtras> = {},
+) {
+  return playerGamePoints({ ...stat, goalsByOwn: 0 }, headAssists, {
+    ...extras,
+    own: 0,
+  });
+}
+
+/** The points of one row of the statistics for goals and assists, in a system. */
+export function rowGamePoints(
+  row: PointsStatistic & Pick<GamePlayerStatistic, 'playerId' | 'teamId'>,
+  { events }: Pick<GameInput, 'events'>,
+  positional: boolean,
+) {
+  const of = [String(row.playerId), events, String(row.teamId)] as const;
+  const count = positional ? playerGamePoints : ancientGamePoints;
+  return count(row, headAssistsOf(...of), headerExtrasOf(...of));
 }
 
 /** The bonus of the positional rating system for the result of the team; none for a dual player (null). */
@@ -192,7 +250,8 @@ const scoredGoals = (
 
 /**
  * The score of the game from the table of the players, in the order of the teams: a head goal
- * weighs 2, an own goal goes to the opponent (GLOSSARY: «Счёт»).
+ * weighs 2, an own goal goes to the opponent (GLOSSARY: «Счёт»). The order of the goals, when it
+ * is known, adds what a penalty or an own goal after a header weighs more (S10.222).
  */
 export function tableScore(game: {
   teams: readonly { id: IdLike }[];
@@ -200,6 +259,7 @@ export function tableScore(game: {
     GamePlayerStatistic,
     'teamId' | 'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn'
   >[];
+  events?: readonly GameEvent[];
 }): [number, number] {
   const ids = game.teams.map(team => team.id.toString());
   const score: [number, number] = [0, 0];
@@ -214,8 +274,16 @@ export function tableScore(game: {
     score[side] += scoredGoals(stat);
     score[1 - side] += stat.goalsByOwn ?? 0;
   }
+  for (const event of game.events ?? []) {
+    const side = ids.indexOf(String(event.teamId));
+    if (side === 0 || side === 1) score[side] += extraWeight(event);
+  }
   return score;
 }
+
+/** What the totals of the players do not know: 1 more for a penalty or an own goal after a header. */
+const extraWeight = (event: GameEvent) =>
+  event.kind === 'head' ? 0 : goalWeight(event) - 1;
 
 export function calculateGameMetadata(game: GameInput): IGameMetadata {
   const teamFirstIdHelper = game.teams.at(0)!.id.toString();
@@ -245,11 +313,16 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   // Goals of the game: everything on the scoreboard, own goals included
   const totalGoals: number = scoreFirstDraft + scoreSecondDraft;
   // Points of the players: goals and assists, minus own goals
+  const extras = (game.events ?? []).filter(e => extraWeight(e));
+  const extraOf = (kind: GameEvent['kind']) =>
+    extras.filter(e => e.kind === kind).length;
   const totalPoints: number =
     sumOf(scoredGoals) +
+    extraOf('penalty') +
     totalAssists +
     sumOf(s => headAssistsOf(String(s.playerId), game.events)) -
-    totalGoalsByOwn;
+    totalGoalsByOwn -
+    extraOf('own');
 
   // Team
   const teamWon: string | null = scoreIsDraw
@@ -335,7 +408,12 @@ export function calculateGameMetadata(game: GameInput): IGameMetadata {
   };
 
   const mvpByAssistsIds: string[] = leadersBy(s => s.assists);
-  const mvpByGoalsIds: string[] = leadersBy(scoredGoals);
+  const mvpByGoalsIds: string[] = leadersBy(
+    s =>
+      scoredGoals(s) +
+      headerExtrasOf(String(s.playerId), game.events, String(s.teamId))
+        .penalties,
+  );
   const mvpByGoalsHeadIds: string[] = leadersBy(s => s.goalsByHead);
 
   // An MVP is named by the organizer: the mark before S26/27, a medal after (S10.101)
@@ -518,8 +596,12 @@ export function calculatePlayerGameResultMetadata(
     const totalGoalsByPenalty = statistic.goalsByPenalty;
     const totalGoalsByOwn = statistic.goalsByOwn;
     // A head goal weighs 2; an own goal is not a goal of its author
+    const extras = headerExtrasOf(playerId, game.events);
     const totalGoals =
-      totalGoalsByFoot + totalGoalsByHead * 2 + totalGoalsByPenalty;
+      totalGoalsByFoot +
+      totalGoalsByHead * 2 +
+      totalGoalsByPenalty +
+      extras.penalties;
     // An assist before a goal by head is worth 2: the extra point (S10.27)
     const headAssists = headAssistsOf(playerId, game.events);
     const firstGoals = +(credits.first === playerId);
@@ -532,7 +614,7 @@ export function calculatePlayerGameResultMetadata(
       totalGoalsByPenalty,
       totalGoalsByOwn,
       totalGoals,
-      totalPoints: playerGamePoints(statistic, headAssists),
+      totalPoints: playerGamePoints(statistic, headAssists, extras),
       ...(headAssists ? { totalAssistsForHead: headAssists } : {}),
       ...(firstGoals ? { totalFirstGoals: firstGoals } : {}),
       ...(winningGoals ? { totalWinningGoals: winningGoals } : {}),
@@ -597,6 +679,9 @@ export type PointsLine =
       goalsByOwn: number;
       assists: number;
       assistsForHead: number;
+      /** Of the penalties and of the own goals, those after a header (S10.222); absent when none. */
+      penaltiesAfterHeader?: number;
+      ownAfterHeader?: number;
     }
   /** The bonus of the role for the whole game: positional, before S26/27. */
   | {
@@ -643,8 +728,6 @@ export interface PlayerPointsBreakdown {
   positional: SystemBreakdown;
 }
 
-const weightOf = (event: GameEvent) => (event.kind === 'head' ? 2 : 1);
-
 /** The score of the game by team, from the statistics (an own goal counts for the rivals). */
 function scoreByTeam(game: GameInput): Map<string, number> {
   const ids = game.teams.map(t => String(t.id));
@@ -659,6 +742,10 @@ function scoreByTeam(game: GameInput): Map<string, number> {
     score.set(team, (score.get(team) ?? 0) + own);
     if (rival)
       score.set(rival, (score.get(rival) ?? 0) + (stat.goalsByOwn ?? 0));
+  }
+  for (const event of game.events ?? []) {
+    const team = String(event.teamId);
+    if (score.has(team)) score.set(team, score.get(team)! + extraWeight(event));
   }
   return score;
 }
@@ -682,7 +769,7 @@ export function halfScores(
   game.events.forEach((event, index) => {
     const half = halves[index < game.halfTimeAfter! ? 0 : 1];
     const team = String(event.teamId);
-    if (half.has(team)) half.set(team, half.get(team)! + weightOf(event));
+    if (half.has(team)) half.set(team, half.get(team)! + goalWeight(event));
   });
   return halves;
 }
@@ -725,6 +812,7 @@ export function playerPointsBreakdown(
   const sum = (pick: (s: GamePlayerStatistic) => number | undefined) =>
     rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
   const assistsForHead = headAssistsOf(playerId, game.events);
+  const extras = headerExtrasOf(playerId, game.events);
   const goalsLine: PointsLine = {
     kind: 'goals',
     goalsByFoot: sum(s => s.goalsByFoot),
@@ -733,9 +821,11 @@ export function playerPointsBreakdown(
     goalsByOwn: sum(s => s.goalsByOwn),
     assists: sum(s => s.assists),
     assistsForHead,
+    ...(extras.penalties ? { penaltiesAfterHeader: extras.penalties } : {}),
+    ...(extras.own ? { ownAfterHeader: extras.own } : {}),
     points: rows.reduce(
       (total, row) => total + playerGamePoints(row, 0),
-      assistsForHead,
+      assistsForHead + extras.penalties - extras.own,
     ),
   };
 
@@ -777,8 +867,9 @@ export function playerPointsBreakdown(
   const ancientGoals: PointsLine = {
     ...goalsLine,
     goalsByOwn: 0,
-    points: goalsLine.points + goalsLine.goalsByOwn,
+    points: goalsLine.points + goalsLine.goalsByOwn + extras.own,
   };
+  delete ancientGoals.ownAfterHeader;
   const ancient: SystemBreakdown = {
     lines: [ancientGoals],
     totalPoints: ancientGoals.points,

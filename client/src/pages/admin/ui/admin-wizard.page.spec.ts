@@ -577,6 +577,13 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       [
         ...w.el.querySelectorAll(`ul[aria-label="Chosen, ${label}"] button`),
       ].map(b => b.textContent!.replace('×', '').trim());
+    /** The answers of the two questions about the open goal. */
+    const picked = (w: ReturnType<typeof setup>) =>
+      [
+        ...w.el.querySelectorAll(
+          '.wz-editor [role="radio"][aria-checked="true"]',
+        ),
+      ].map(b => b.textContent!.trim());
     const pool = (w: ReturnType<typeof setup>) =>
       w.el.querySelector('[aria-labelledby="wz-pool-h"]')!.textContent;
     const check = (w: ReturnType<typeof setup>, key: string) =>
@@ -933,20 +940,17 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(order(w)[0]).toMatchObject({ teamId: 't2', authorId: 'b' });
     });
 
-    it('the kind has no "Clear": a goal always has one (S10.85)', () => {
+    it('the way and the attack always have an answer; the scorer can be cleared (S10.85)', () => {
       const w = setup();
       fill(w);
       w.click('5 · Goal order');
       w.click('Live scorer');
       w.click('Add a goal');
       w.choose('Who scored?', 'P-a');
-      expect(w.field('Kind of goal')!.value).toBe('Goal');
+      expect(picked(w)).toEqual(['Straight', 'Foot']);
       expect(w.el.querySelector('[aria-label="Clear Who scored?"]')).not.toBe(
         null,
       );
-      expect(
-        w.el.querySelector('[aria-label="Clear Kind of goal"]'),
-      ).toBeNull();
       // The scorer cleared: nothing to save, the team is not known
       w.click('Clear Who scored?');
       expect(order(w)).toMatchObject([{ authorId: 'a' }]);
@@ -955,7 +959,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       );
     });
 
-    it('an own goal counts for the rivals of its author and has no assist', () => {
+    it('an own goal counts for the rivals of its author and asks for the last touch (S10.222)', () => {
       const w = setup();
       totals(w);
       w.click('Place P-d · own goal');
@@ -964,9 +968,140 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         teamId: 't1',
         authorId: 'd',
       });
-      expect(w.el.textContent).toContain('Own goal · no assist');
-      expect(w.field('Who passed?')).toBeNull();
-      expect(w.field('Players involved')).not.toBeNull();
+      expect(order(w)[0].attack).toBe('foot');
+      expect(picked(w)).toEqual(['Own goal', 'Foot']);
+      w.choose('Last touch', 'P-b');
+      expect(order(w)[0].attackerId).toBe('b');
+      // His only assist is given: nobody else is left to have passed
+      w.click('Done with goal 1');
+      expect(
+        w.el.querySelector('[aria-labelledby="wz-assists-h"]')?.textContent,
+      ).toContain('Assists · 1 of 1 used');
+    });
+
+    describe('how the ball went in and how the attack ended (S10.222)', () => {
+      const stat = (w: ReturnType<typeof setup>, id: string) =>
+        w.store.statisticsEntities().find(r => r.playerId === id)!;
+
+      it('from totals: a header made an own goal changes the totals, Undo gives them back', () => {
+        const w = setup();
+        totals(w);
+        w.click('Place P-a · header');
+        w.choose('Who passed?', 'P-b');
+        w.click('Done with goal 1');
+        w.click('Edit goal 1');
+
+        w.click('Own goal');
+        // Nobody is named yet: the order keeps the header
+        expect(order(w)[0]).toMatchObject({ kind: 'head', authorId: 'a' });
+        expect(w.field('Last touch')!.value).toBe('P-a');
+        expect(w.optionsOf('Who scored?')).toHaveLength(2);
+        w.choose('Who scored?', 'P-c', 'new in totals');
+
+        expect(order(w)[0]).toEqual({
+          n: 1,
+          kind: 'own',
+          teamId: 't1',
+          authorId: 'c',
+          assistIds: ['b'],
+          attack: 'head',
+          attackerId: 'a',
+        });
+        expect(stat(w, 'a')).toMatchObject({ goalsByHead: 0, assists: 1 });
+        expect(stat(w, 'b').assists).toBe(1);
+        expect(stat(w, 'c').goalsByOwn).toBe(1);
+        // After a header it weighs 2
+        expect(w.state.scoreText(0, true)).toBe('2 : 0');
+        expect(w.state.summary().score[0]).toBe(3);
+
+        w.click('Undo the changes of goal 1');
+        expect(order(w)[0]).toEqual({
+          n: 1,
+          kind: 'head',
+          teamId: 't1',
+          authorId: 'a',
+          assistIds: ['b'],
+        });
+        expect(stat(w, 'a')).toMatchObject({ goalsByHead: 1, assists: 0 });
+        expect(stat(w, 'b').assists).toBe(1);
+        expect(stat(w, 'c').goalsByOwn).toBe(0);
+      });
+
+      it('from totals: an own goal that waits for its place is taken, the old goal goes back', () => {
+        const w = setup();
+        totals(w);
+        w.click('Place P-a · header');
+        w.click('Own goal');
+        w.choose('Who scored?', 'P-d', '1 left');
+
+        // The totals say a has no assist: he is not the last touch
+        expect(order(w)[0]).toEqual({
+          n: 1,
+          kind: 'own',
+          teamId: 't1',
+          authorId: 'd',
+          assistIds: [],
+          attack: 'head',
+        });
+        expect(stat(w, 'a')).toMatchObject({ goalsByHead: 1, assists: 0 });
+        expect(stat(w, 'd').goalsByOwn).toBe(1);
+        expect(pool(w)).toContain('P-a');
+      });
+
+      it('live: a penalty names who was fouled, the scorer himself gets no assist', () => {
+        const w = setup();
+        fill(w);
+        w.click('5 · Goal order');
+        w.click('Live scorer');
+        w.click('Add a goal');
+        w.click('Penalty');
+        w.choose('Who scored?', 'P-a');
+        w.click('Header');
+        expect(stat(w, 'a')).toMatchObject({ goalsByPenalty: 1, assists: 0 });
+
+        w.choose('Who was fouled?', 'P-b');
+        expect(stat(w, 'b').assists).toBe(1);
+        w.choose('Who was fouled?', 'P-a', 'took it himself');
+        expect(stat(w, 'a').assists).toBe(0);
+        expect(stat(w, 'b').assists).toBe(0);
+        expect(order(w)[0]).toMatchObject({
+          kind: 'penalty',
+          attack: 'head',
+          attackerId: 'a',
+        });
+
+        w.click('Straight');
+        expect(order(w)[0]).toEqual({
+          n: 1,
+          kind: 'head',
+          teamId: 't1',
+          authorId: 'a',
+          assistIds: [],
+        });
+        expect(stat(w, 'a')).toMatchObject({
+          goalsByPenalty: 0,
+          goalsByHead: 1,
+        });
+      });
+
+      it('an own goal saved without the attack opens as it was; an answer gives its people assists', () => {
+        const w = setup();
+        totals(w);
+        w.store.setEvents([
+          { n: 1, kind: 'own', teamId: 't1', authorId: 'd', assistIds: ['b'] },
+        ]);
+        w.fixture.detectChanges();
+        w.click('Edit goal 1');
+        expect(picked(w)).toEqual(['Own goal']);
+        expect(w.field('Players involved')).not.toBeNull();
+        expect(w.field('Last touch')).toBeNull();
+        expect(order(w)[0].attack).toBeUndefined();
+        expect(w.state.scoreText(0, true)).toBe('1 : 0');
+
+        w.click('Header');
+        expect(stat(w, 'b').assists).toBe(2);
+        expect(w.state.scoreText(0, true)).toBe('2 : 0');
+      });
     });
 
     it('checks every goal and assist; the order is complete when all are placed', () => {
@@ -1086,7 +1221,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       w.click('Add a goal');
       w.choose('Who scored?', 'P-a');
-      w.choose('Kind of goal', 'Header');
+      w.click('Header');
       w.choose('Who passed?', 'P-b');
       w.click('Done with goal 1');
       expect(order(w)).toEqual([
@@ -1097,7 +1232,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
 
       // A change of the goal moves the totals with it
       w.click('Edit goal 1');
-      w.choose('Kind of goal', 'Goal');
+      w.click('Foot');
       w.click('Done with goal 1');
       expect(stat('a')).toMatchObject({ goalsByHead: 0, goalsByFoot: 1 });
 
@@ -3776,7 +3911,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       w.click('Live scorer');
       w.click('Add a goal');
       w.choose('Who scored?', 'P-a');
-      w.choose('Kind of goal', 'Header');
+      w.click('Header');
       w.choose('Who passed?', 'P-b');
       w.click('Done with goal 1');
       w.click('8 · Review');

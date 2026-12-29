@@ -2,10 +2,8 @@
 // Экспозиция). Pure: the careers and the rows come in, percents go out.
 
 import {
-  ancientGamePoints,
-  headAssistsOf,
-  playerGamePoints,
   playerPointsBreakdown,
+  rowGamePoints,
   type GameInput,
   type GamePlayerStatistic,
 } from './game-metadata.js';
@@ -144,11 +142,7 @@ export function teamGamePoints(
   for (const row of game.statistics) {
     const playerId = String(row.playerId);
     const teamId = String(row.teamId);
-    const heads = headAssistsOf(playerId, game.events, teamId);
-    let points =
-      system === 'ancient'
-        ? ancientGamePoints(row, heads)
-        : playerGamePoints(row, heads);
+    let points = rowGamePoints(row, game, system === 'positional');
     if (system === 'positional') {
       if (!breakdowns.has(playerId))
         breakdowns.set(playerId, playerPointsBreakdown(game, playerId));
