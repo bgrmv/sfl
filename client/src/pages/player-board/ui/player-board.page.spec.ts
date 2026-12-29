@@ -162,7 +162,7 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
       [...el.querySelectorAll('sfl-bars .k-num')].map(x => x.textContent);
     expect(values()).toEqual(['3', '1']);
     // The ancient system takes no points for an own goal
-    expect(el.textContent).not.toContain('Own goals (−1 each)');
+    expect(el.textContent).not.toContain('Own goals (−1 each');
     const cells = [...el.querySelectorAll('.sat li')];
     expect(cells.slice(0, 4).map(x => x.className.trim())).toEqual([
       'played win',
@@ -174,7 +174,7 @@ describe('PlayerBoardPageComponent: the charts of the season (S10.163)', () => {
     TestBed.inject(RatingSystemStore).choose('Positional');
     detect();
     expect(values()).toEqual(['7', '-4']);
-    expect(el.textContent).toContain('Own goals (−1 each)');
+    expect(el.textContent).toContain('Own goals (−1 each');
     expect(el.querySelector('.sat li')?.textContent?.trim()).toBe('7');
   });
 

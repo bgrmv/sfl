@@ -1,6 +1,7 @@
 // The first goal and the winning goal of a game (GLOSSARY: «Первый гол», «Победный гол»).
 // Both come from the order of the goals (S10.27), nobody marks them by hand.
 import type { GameEvent } from './game-metadata.js';
+import { goalWeight } from './goal-weight.js';
 
 export interface GoalMoments {
   /** Index in the order of the first goal; null without goals. */
@@ -8,9 +9,6 @@ export interface GoalMoments {
   /** Index of the goal that took the winner one past the final score of the loser; null in a draw. */
   winning: number | null;
 }
-
-/** A goal by head weighs 2 in the score, the others 1 (an own goal counts for `teamId`). */
-const weight = (event: GameEvent) => (event.kind === 'head' ? 2 : 1);
 
 export function goalMoments(
   events: readonly GameEvent[],
@@ -21,7 +19,7 @@ export function goalMoments(
     .map((event, index) => ({
       index,
       side: side(event),
-      weight: weight(event),
+      weight: goalWeight(event),
     }))
     .filter(goal => goal.side === 0 || goal.side === 1);
 

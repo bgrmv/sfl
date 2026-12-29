@@ -78,6 +78,19 @@ describe('goal pool of the order (S10.27: the order places the totals)', () => {
     expect(free.get('t1|a')).toBe(0);
   });
 
+  it('with a known attack the last touch and the passers of an own goal take their assists (S10.222)', () => {
+    const rows = [
+      row('b', 't1', { assists: 1 }),
+      row('c', 't1', { assists: 1 }),
+      row('d', 't2', { goalsByOwn: 1 }),
+    ];
+    const own = ev(1, 'own', 't1', 'd', ['c']);
+    expect(orderComplete(rows, [own], TEAMS)).toBe(false);
+    expect(
+      orderComplete(rows, [{ ...own, attack: 'foot', attackerId: 'b' }], TEAMS),
+    ).toBe(true);
+  });
+
   it('the order is complete when every goal and assist is placed, or when there is no order', () => {
     const rows = [
       row('a', 't1', { goalsByFoot: 1 }),

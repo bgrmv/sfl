@@ -54,7 +54,15 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
 /** The order of the goals without what the server may add to a goal. */
 const orderView = (events: readonly GameEvent[] | null | undefined) =>
   (events ?? []).map(e =>
-    pick(e, ['n', 'kind', 'teamId', 'authorId', 'assistIds']),
+    pick(e, [
+      'n',
+      'kind',
+      'teamId',
+      'authorId',
+      'assistIds',
+      'attack',
+      'attackerId',
+    ]),
   );
 
 export const sameOrder = (

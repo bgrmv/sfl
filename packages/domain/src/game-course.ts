@@ -1,6 +1,7 @@
 // The course of a game and what stands out in a season (GLOSSARY: «Камбэк», «Рекорды сезона»).
 // Everything comes from the order of the goals (S10.27) and the score, nobody marks it by hand.
 import type { GameEvent } from './game-metadata.js';
+import { goalWeight } from './goal-weight.js';
 
 export interface GoalStep {
   /** The half of the goal when the half-time is known. */
@@ -13,8 +14,8 @@ export interface GoalStep {
 }
 
 /**
- * The course of the score (S10.27, S10.150): a header weighs 2, an own goal counts for the team
- * of the event.
+ * The course of the score (S10.27, S10.150): a goal weighs as `goalWeight` says, an
+ * own goal counts for the team of the event.
  */
 export function scoreTimeline(
   events: readonly GameEvent[],
@@ -24,7 +25,7 @@ export function scoreTimeline(
   let a = 0;
   let b = 0;
   return events.map((event, index) => {
-    const weight = event.kind === 'head' ? 2 : 1;
+    const weight = goalWeight(event);
     const side = event.teamId === aTeam ? 0 : 1;
     if (side === 0) a += weight;
     else b += weight;

@@ -17,6 +17,8 @@ describe('goal order of the match wizard (S10.67)', () => {
         ev(1, 'goal', 'w', 'a'),
         ev(2, 'own', 'r', 'a'),
         ev(3, 'head', 'w', 'b'),
+        { ...ev(4, 'penalty', 'r', 'c'), attack: 'head' },
+        { ...ev(5, 'own', 'w', 'c'), attack: 'foot' },
       ],
       ['w', 'r'],
     );
@@ -25,6 +27,8 @@ describe('goal order of the match wizard (S10.67)', () => {
       [1, 0],
       [1, 1],
       [3, 1],
+      [3, 3],
+      [4, 3],
     ]);
   });
 

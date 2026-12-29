@@ -332,6 +332,20 @@ describe('gameChanges: what differs between two versions (S10.158)', () => {
 
   it('two goals that change places, and the author of an assist', () => {
     const before = game({ events: [goal(1, 'ann'), goal(2, 'bob')] });
+    const attack = { kind: 'own', attack: 'foot', attackerId: 'cat' };
+    const own = game({ events: [goal(1, 'ann', attack)] });
+    const headed = game({
+      events: [goal(1, 'ann', { ...attack, attack: 'head' })],
+    });
+    expect(gameChanges(own, own)).toEqual([]);
+    expect(gameChanges(own, headed)).toMatchObject([
+      {
+        field: 'goal',
+        goal: 1,
+        before: { attack: 'foot', attackerId: 'cat' },
+        after: { attack: 'head', attackerId: 'cat' },
+      },
+    ]);
     const swapped = game({ events: [goal(1, 'bob'), goal(2, 'ann')] });
     expect(gameChanges(before, swapped).map(c => c.goal)).toEqual([1, 2]);
 

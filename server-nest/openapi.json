@@ -7944,6 +7944,13 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "attack": {
+                  "type": "string",
+                  "enum": ["foot", "head"]
+                },
+                "attackerId": {
+                  "type": "string"
                 }
               },
               "required": ["n", "kind", "teamId", "authorId", "assistIds"],
@@ -10832,6 +10839,13 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "attack": {
+                  "type": "string",
+                  "enum": ["foot", "head"]
+                },
+                "attackerId": {
+                  "type": "string"
                 }
               },
               "required": ["n", "kind", "teamId", "authorId", "assistIds"]
@@ -10961,6 +10975,13 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "attack": {
+                                "type": "string",
+                                "enum": ["foot", "head"]
+                              },
+                              "attackerId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -11007,6 +11028,13 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "attack": {
+                                "type": "string",
+                                "enum": ["foot", "head"]
+                              },
+                              "attackerId": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -11089,6 +11117,13 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "attack": {
+                          "type": "string",
+                          "enum": ["foot", "head"]
+                        },
+                        "attackerId": {
+                          "type": "string"
                         }
                       },
                       "required": ["kind", "teamId", "authorId", "assistIds"],
@@ -11130,6 +11165,13 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "attack": {
+                          "type": "string",
+                          "enum": ["foot", "head"]
+                        },
+                        "attackerId": {
+                          "type": "string"
                         }
                       },
                       "required": ["kind", "teamId", "authorId", "assistIds"],
@@ -11494,6 +11536,13 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "attack": {
+                  "type": "string",
+                  "enum": ["foot", "head"]
+                },
+                "attackerId": {
+                  "type": "string"
                 }
               },
               "required": ["n", "kind", "teamId", "authorId", "assistIds"]

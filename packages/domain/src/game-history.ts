@@ -1,4 +1,4 @@
-import type { GameEventKind } from '@sfl/schemas';
+import type { GameEventKind, GoalAttack } from '@sfl/schemas';
 
 /**
  * The versions of a game and what changed between them (GLOSSARY: Версия матча, Что
@@ -16,6 +16,9 @@ export interface VersionGoal {
   teamId: string;
   authorId: string;
   assistIds: string[];
+  /** Only a penalty and an own goal have them (S10.222). */
+  attack?: GoalAttack;
+  attackerId?: string;
 }
 
 /** A row of the statistics; zero, `false` and `null` are left out, so a version stays small. */
@@ -165,6 +168,8 @@ export function versionContent(game: GameToRemember): VersionContent {
       teamId: e.teamId,
       authorId: e.authorId,
       assistIds: [...(e.assistIds ?? [])],
+      ...(e.attack ? { attack: e.attack } : {}),
+      ...(e.attackerId ? { attackerId: e.attackerId } : {}),
     })),
     marks: Object.fromEntries(
       Object.entries(game.marks ?? {}).filter(([, mark]) => mark),
@@ -254,6 +259,8 @@ const sameGoal = (a: VersionGoal, b: VersionGoal) =>
   a.kind === b.kind &&
   a.teamId === b.teamId &&
   a.authorId === b.authorId &&
+  a.attack === b.attack &&
+  a.attackerId === b.attackerId &&
   [...a.assistIds].sort().join() === [...b.assistIds].sort().join();
 
 /** The equal start and end are put aside, so a goal put in the middle does not touch the rest. */

@@ -4,6 +4,7 @@ import {
   draftPicks,
   goalMoments,
   halfScores,
+  isAfterHeader,
   leadChanges,
   longestRun,
   scoreTimeline,
@@ -11,6 +12,7 @@ import {
   type GoalStep,
 } from '@sfl/domain';
 import {
+  goalHelpers,
   hasPositionalSystem,
   hasPositions,
   type GameDuel,
@@ -199,6 +201,8 @@ export function gameView(
   const timeline: GoalFeedRow[] = course.map((step, index) => {
     const event = events[index];
     const assists = event.assistIds;
+    // Penalties and own goals after a header weigh 2, their kind alone does not say so (S10.222)
+    const headed = event.kind !== 'head' && isAfterHeader(event);
     return {
       n: event.n,
       half: step.half,
@@ -214,21 +218,29 @@ export function gameView(
         event.kind === 'own'
           ? colorOf(sides[step.side === 0 ? 1 : 0])
           : colorOf(event.teamId),
-      kind: t.kind[event.kind],
+      kind: headed ? t.afterHeader(t.kind[event.kind]) : t.kind[event.kind],
+      attacker: event.attackerId
+        ? { id: event.attackerId, name: nameOf(event.attackerId) }
+        : null,
+      attackerLabel: event.kind === 'own' ? t.lastTouch : t.fouled,
       moments: [
         ...(moments.first === index ? [t.firstGoal] : []),
         ...(moments.winning === index ? [t.winningGoal] : []),
       ],
       assists: event.assistIds.map(id => ({ id, name: nameOf(id) })),
       assistLabel:
-        event.kind === 'own'
+        event.kind === 'own' && !event.attack
           ? t.with
           : assists.length > 1
             ? t.assists
             : t.assist,
-      assistDouble: event.kind === 'head' && assists.length > 0,
+      assistDouble: isAfterHeader(event) && goalHelpers(event).length > 0,
       delta:
-        event.kind === 'own' ? (positional ? '−1' : '0') : `+${step.weight}`,
+        event.kind === 'own'
+          ? positional
+            ? `−${step.weight}`
+            : '0'
+          : `+${step.weight}`,
     };
   });
 
@@ -239,7 +251,9 @@ export function gameView(
   const legend = [
     { term: t.legend.goal, text: '+1' },
     { term: t.legend.head, text: t.legend.headText },
-    ...(recorded('penalty') ? [{ term: t.legend.penalty, text: '+1' }] : []),
+    ...(recorded('penalty')
+      ? [{ term: t.legend.penalty, text: t.legend.penaltyText }]
+      : []),
     { term: t.legend.assist, text: t.legend.assistText },
     ...(recorded('own')
       ? [

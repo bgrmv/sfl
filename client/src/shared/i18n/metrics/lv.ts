@@ -9,7 +9,7 @@ export const LV: Record<MetricKey, MetricTexts> = {
     short: 'Punkti',
     name: 'Punkti',
     description:
-      'No kā veidojas reitings: +1 par rezultatīvu piespēli (+2, ja vārti gūti ar galvu), +1 par vārtiem ar kāju vai no pendeles, +2 par vārtiem ar galvu; −1 par autogolu jaunajā sistēmā.',
+      'No kā veidojas reitings: +1 par rezultatīvu piespēli (+2, ja vārti gūti ar galvu), +1 par vārtiem ar kāju vai no pendeles, +2 par vārtiem ar galvu; −1 par autogolu jaunajā sistēmā. Pendele un autogols pēc sitiena ar galvu skaitās divkārt.',
     example: 'Vārti ar galvu un rezultatīva piespēle: 2 + 1 = 3 punkti.',
     bySystem: {
       Ancient:
@@ -146,21 +146,21 @@ export const LV: Record<MetricKey, MetricTexts> = {
     short: 'Pend.',
     name: 'Vārti no pendeles',
     description:
-      'Vārti no pendeles: +1 punkts par katriem, tāpat kā par vārtiem ar kāju. Pieraksta no S26/27 sezonas.',
+      'Vārti no pendeles: +1 punkts par katriem, tāpat kā par vārtiem ar kāju, +2, ja pārkāpums bija, spēlējot ar galvu. Pieraksta no S26/27 sezonas.',
     example: '2 vārti no pendeles: 2 punkti.',
   },
   assists: {
     short: 'Rez. piespēles',
     name: 'Rezultatīvas piespēles',
     description:
-      'Piespēles, pēc kurām viņa komanda guva vārtus: +1 punkts, +2, ja vārti gūti ar galvu.',
+      'Piespēles, pēc kurām viņa komanda guva vārtus: +1 punkts, +2, ja vārti gūti ar galvu. Skaitās arī pēdējais pieskāriens pirms autogola un pārkāpums pret viņu pirms pendeles.',
     example: 'Centrējums vārtiem ar galvu: 1 rezultatīva piespēle, 2 punkti.',
   },
   ownGoals: {
     short: 'AG',
     name: 'Autogoli',
     description:
-      'Savos vārtos raidītas bumbas: −1 punkts par katru. Pieraksta no S26/27 sezonas.',
+      'Savos vārtos raidītas bumbas: −1 punkts par katru, −2 pēc sitiena ar galvu. Pieraksta no S26/27 sezonas.',
     example: '1 autogols: −1.',
   },
   mvp: {

@@ -89,16 +89,22 @@ export const LV: GamePageTexts = {
   assist: 'rez.\u00A0piespēle:',
   assists: 'rez.\u00A0piespēles:',
   with: 'piedalījās:',
+  afterHeader: kind => `${kind} pēc sitiena ar galvu`,
+  lastTouch: 'pēdējais pieskāriens:',
+  fouled: 'pārkāpums pret:',
   legend: {
     goal: 'Vārti',
     head: 'Vārti ar galvu ×2',
     headText: 'visur skaitās dubulti',
     penalty: 'Pendele',
     assist: 'Rezultatīva piespēle',
-    assistText: '+1 piespēles autoram, ×2 pirms vārtiem ar galvu',
+    penaltyText: '+1, pēc sitiena ar galvu +2',
+    assistText:
+      '+1 piespēles autoram, ×2 pirms vārtiem ar galvu; arī par pēdējo pieskārienu pirms autogola un spēlētājam, pret kuru pārkāpa noteikumus',
     own: 'Autogols',
-    ownText: 'skaitās pretiniekam, autoram −1',
-    ownTextAncient: 'skaitās pretiniekam, autors punktus nesaņem',
+    ownText: 'skaitās pretiniekam, autoram −1; pēc sitiena ar galvu divkārt',
+    ownTextAncient:
+      'skaitās pretiniekam, autors punktus nesaņem; pēc sitiena ar galvu skaitās divkārt',
   },
   scoredWinning: 'uzvaras vārti',
   leader: {

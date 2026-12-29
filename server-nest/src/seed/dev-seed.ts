@@ -7,6 +7,7 @@ import {
   EnumPlayerPositionDetail,
   EnumPlayerStatus,
   EnumTeamColor,
+  goalHelpers,
   type GameEvent,
   type HalfPosition,
   detailsOf,
@@ -325,6 +326,8 @@ function playGame(
   season: number,
   number: number,
 ) {
+  // Its own row of numbers: the attacks (S10.222) leave the rest of the league as it was
+  const attackRng = createRng(PRNG_SEED + season * 100 + number + 1_000_000);
   const pool = people.filter(p => isAvailable(p, season, number));
   const came = pool.filter(p => rng() < COME_RATE[p.tier]);
   const size = pick(rng, [10, 12, 12, 14, 14, 14, 14, 16]);
@@ -429,12 +432,22 @@ function playGame(
           }
         }
       }
+      // How the attack ended and who was the last on the ball or was fouled (S10.222)
+      const attackers = roster[t].filter(s => s.person !== dual?.person);
+      const attack: Pick<GameEvent, 'attack' | 'attackerId'> =
+        kind === 'own' || kind === 'penalty'
+          ? {
+              attack: attackRng() < 0.35 ? 'head' : 'foot',
+              attackerId: pick(attackRng, attackers).person.id,
+            }
+          : {};
       events.push({
         n: 0,
         kind,
         teamId: teams[t].id,
         authorId: author.person.id,
         assistIds,
+        ...attack,
       });
     }
   };
@@ -453,7 +466,7 @@ function playGame(
   const secondOnly = new Set(dual ? [`${dual.person.id}|${teams[1].id}`] : []);
   const rowsOf = (e: GameEvent) => [
     `${e.authorId}|${e.kind === 'own' ? rival(e.teamId) : e.teamId}`,
-    ...e.assistIds.map(id => `${id}|${e.teamId}`),
+    ...goalHelpers(e).map(id => `${id}|${e.teamId}`),
   ];
   const before = shuffled.filter(e => rowsOf(e).some(r => firstOnly.has(r)));
   const after = shuffled.filter(
@@ -519,6 +532,7 @@ function playGame(
   const rivalOf = (teamId: string) =>
     teams[0].id === teamId ? teams[1].id : teams[0].id;
   for (const event of ordered) {
+    for (const id of goalHelpers(event)) rowOf(id, event.teamId).assists++;
     if (event.kind === 'own') {
       rowOf(event.authorId, rivalOf(event.teamId)).goalsByOwn++;
       continue;
@@ -527,7 +541,6 @@ function playGame(
     if (event.kind === 'head') scorer.goalsByHead++;
     else if (event.kind === 'penalty') scorer.goalsByPenalty++;
     else scorer.goalsByFoot++;
-    for (const id of event.assistIds) rowOf(id, event.teamId).assists++;
   }
 
   // MVP: the leaders by goals, else by assists (the domain finds them), and sometimes

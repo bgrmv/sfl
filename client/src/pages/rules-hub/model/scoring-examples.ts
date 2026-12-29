@@ -71,7 +71,9 @@ function actionsLabel(line: GoalsLine): string {
     {
       name: 'пенальти',
       count: line.goalsByPenalty,
-      points: playerGamePoints({ goalsByPenalty: line.goalsByPenalty }, 0),
+      points: playerGamePoints({ goalsByPenalty: line.goalsByPenalty }, 0, {
+        penalties: line.penaltiesAfterHeader,
+      }),
     },
     {
       name: 'передача',
@@ -92,7 +94,9 @@ function actionsLabel(line: GoalsLine): string {
     {
       name: 'автогол',
       count: line.goalsByOwn,
-      points: playerGamePoints({ goalsByOwn: line.goalsByOwn }, 0),
+      points: playerGamePoints({ goalsByOwn: line.goalsByOwn }, 0, {
+        own: line.ownAfterHeader,
+      }),
     },
   ].filter(a => a.count > 0);
   const words = done.map(a => {

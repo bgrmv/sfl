@@ -29,10 +29,13 @@ export interface GoalFeedRow {
   /** The colour of the author's shirt: of the other team at an own goal. */
   readonly shirt: string;
   readonly kind: string;
+  /** Who touched it last before an own goal, or who was fouled before a penalty (S10.222). */
+  readonly attacker?: { id: string; name: string } | null;
+  readonly attackerLabel?: string;
   readonly assists: readonly { id: string; name: string }[];
   /** `assist`, `assists`, or `with` for the participants of an own goal. */
   readonly assistLabel: string;
-  /** An assist before a header counts double (GLOSSARY: Передача). */
+  /** An assist before a goal after a header counts double (GLOSSARY: Передача). */
   readonly assistDouble: boolean;
   /** First goal, winning goal. */
   readonly moments: readonly string[];
@@ -255,6 +258,14 @@ export interface GoalFeedHalf {
                 </span>
                 <span class="k-small k-muted">
                   {{ g.kind }}
+                  @if (g.attacker; as a) {
+                    · {{ g.attackerLabel }}
+                    <sfl-person-name
+                      [of]="a.id"
+                      [text]="a.name"
+                      data-attacker
+                    />
+                  }
                   @if (g.assists.length) {
                     · {{ g.assistLabel }}
                     @for (a of g.assists; track a.id) {
