@@ -135,9 +135,10 @@ export class PreviewsService {
       }
       case '/tags/:slug': {
         const slug = decoded(parts[2]).toLowerCase();
-        const tag = (await this.tags.list(false)).find(
-          t => t.slug === slug || t.aliases.includes(slug),
-        );
+        const tag =
+          (await this.tags.list(false)).find(
+            t => t.slug === slug || t.aliases.includes(slug),
+          ) ?? (await this.tags.ownTag(slug));
         if (!tag) return this.missing();
         return this.shown(
           `/tags/${encodeURIComponent(tag.slug)}`,

@@ -267,6 +267,7 @@ describe(
       const { text } = await get('/tags/derby').expect(200);
       expect(title(text)).toBe('#derby · SFL');
       expect((await get('/sitemap.xml')).text).toContain(`${SITE}/tags/derby<`);
+      await get('/tags/s98-99-7').expect(404);
 
       const moved = await get('/symbols').expect(301);
       expect(moved.headers.location).toBe('/rules/symbols');

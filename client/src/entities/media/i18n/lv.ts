@@ -21,6 +21,8 @@ export const LV: MediaTexts = {
   copy: 'Kopēt saiti',
   copied: 'Nokopēts',
   people: 'Šajā fotogrāfijā',
+  peopleOfVideo: 'Šajā video',
+  nobody: 'Neviens nav atzīmēts',
   tags: 'Tagi',
   all: 'Visas saraksta fotogrāfijas',
   photosCount: n => `${n} foto`,

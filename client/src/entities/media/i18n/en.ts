@@ -24,6 +24,8 @@ export const EN = {
   copy: 'Copy link',
   copied: 'Copied',
   people: 'In this photo',
+  peopleOfVideo: 'In this video',
+  nobody: 'Nobody is marked',
   tags: 'Tags',
   all: 'All photos of the list',
   /** The number of photos and of videos in the album of a game, for a screen reader */

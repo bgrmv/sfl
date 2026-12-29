@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { gameTag, gameTagSpellings, readGameTag } from './game-tag.js';
+import {
+  gameTag,
+  gameTagSlug,
+  gameTagSpellings,
+  readGameTag,
+} from './game-tag.js';
 
 describe('the tag of the season and the game (S15.26)', () => {
   it('is one: the season, then the number of the game', () => {
@@ -26,6 +31,12 @@ describe('the tag of the season and the game (S15.26)', () => {
     '26/27 №43',
   ])('%s is game 43 of S26/27', text => {
     expect(readGameTag(text)).toEqual({ season: 2027, number: 43 });
+  });
+
+  it('its address is read back as the same game (S15.29)', () => {
+    expect(gameTagSlug(2027, 43)).toBe('s26-27-43');
+    expect(readGameTag('s26-27-43')).toEqual({ season: 2027, number: 43 });
+    expect(readGameTag(gameTagSlug(2027))).toEqual({ season: 2027 });
   });
 
   it.each(['S26/27', '26-27', '2026/27', '2027', 's27', '2026-27'])(

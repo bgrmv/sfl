@@ -49,6 +49,7 @@ import {
   isNew,
   lettersOf,
   pictureOf,
+  playerLinks,
 } from '@entities/player';
 import { nextSaturdayText } from '@shared/lib/dates/saturdays';
 import { seasonKeyOf, seasonLabel } from '@shared/lib/season-label';
@@ -1108,13 +1109,8 @@ export class PlayerBoardPageComponent {
     const ids = new Set(this.player()?.tagIds ?? []);
     return this.allTags().filter(tag => ids.has(tag.id));
   });
-  protected readonly people = computed<MediaNames>(
-    () =>
-      new Map(
-        this.store
-          .playersEntities()
-          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
-      ),
+  protected readonly people = computed<MediaNames>(() =>
+    playerLinks(this.store.playersEntities()),
   );
   protected readonly seasonKeyOf = seasonKeyOf;
   protected readonly lettersOf = lettersOf;

@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,13 +6,10 @@ import {
   linkedSignal,
 } from '@angular/core';
 import type { MediaDTO } from '@sfl/schemas';
-import {
-  durationText,
-  mediaBox,
-  mediaSrcset,
-  mediaUrl,
-} from '../lib/media-url';
-import { mediaAlt, type MediaNames, NO_NAMES } from '../lib/media-alt';
+import { MEDIA_IMAGES, mediaSrc, mediaWidths } from '../lib/media-image';
+import { durationText } from '../lib/media-url';
+import { mediaAlt, type MediaNames, named, NO_NAMES } from '../lib/media-alt';
+import { MarkedPeopleComponent } from './marked-people.component';
 import { mediaTag } from '../lib/media-tag';
 import { MediaViewerComponent } from './media-viewer.component';
 import { MEDIA_TEXTS } from '../i18n';
@@ -22,7 +20,8 @@ import { MEDIA_TEXTS } from '../i18n';
  */
 @Component({
   selector: 'sfl-photo-grid',
-  imports: [MediaViewerComponent],
+  imports: [MarkedPeopleComponent, MediaViewerComponent, NgOptimizedImage],
+  providers: [MEDIA_IMAGES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .grid {
@@ -40,8 +39,9 @@ import { MEDIA_TEXTS } from '../i18n';
       width: 100%;
       padding: 0;
       border: 0;
+      aspect-ratio: 4 / 3;
       border-radius: var(--sfl-radius);
-      background: none;
+      background: var(--sfl-surface-2);
       color: inherit;
       cursor: zoom-in;
     }
@@ -50,13 +50,8 @@ import { MEDIA_TEXTS } from '../i18n';
       outline-offset: 2px;
     }
     img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 4 / 3;
       object-fit: cover;
       border-radius: var(--sfl-radius);
-      background: var(--sfl-surface-2);
     }
     .video {
       position: absolute;
@@ -73,8 +68,10 @@ import { MEDIA_TEXTS } from '../i18n';
       font-size: var(--sfl-fs-sm);
       overflow-wrap: anywhere;
     }
-    .own {
-      display: block;
+    sfl-marked-people {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
     }
   `,
   template: `
@@ -88,28 +85,21 @@ import { MEDIA_TEXTS } from '../i18n';
               (click)="opened.set(i)"
             >
               <img
-                loading="lazy"
-                decoding="async"
+                fill
                 sizes="(max-width: 480px) 50vw, 240px"
-                [src]="url(photo, 320)"
-                [srcset]="srcset(photo)"
-                [width]="box(photo).width"
-                [height]="box(photo).height"
+                [ngSrc]="src(photo)"
+                [ngSrcset]="widths(photo)"
                 [alt]="alt(i)"
               />
+              <sfl-marked-people [people]="named(photo.playerIds, people())" />
               @if (photo.kind === 'video') {
                 <span class="video">▶ {{ length(photo) || t().video }}</span>
               } @else if (photo.motion) {
                 <span class="video">{{ t().moving }}</span>
               }
             </button>
-            @if (photo.caption || tag(photo)) {
-              <figcaption>
-                {{ photo.caption }}
-                @if (tag(photo); as text) {
-                  <span class="own">#{{ text }}</span>
-                }
-              </figcaption>
+            @if (tag(photo); as text) {
+              <figcaption>#{{ text }}</figcaption>
             }
           </figure>
         }
@@ -145,10 +135,10 @@ export class PhotoGridComponent {
 
   protected readonly t = MEDIA_TEXTS;
   protected readonly tag = mediaTag;
-  protected readonly url = mediaUrl;
-  protected readonly srcset = mediaSrcset;
+  protected readonly src = mediaSrc;
+  protected readonly widths = mediaWidths;
+  protected readonly named = named;
   protected readonly length = durationText;
-  protected readonly box = mediaBox;
 
   protected alt(i: number) {
     return mediaAlt(this.t(), this.photos(), i, {

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { MediaDTO } from '@sfl/schemas';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotoGridComponent } from './photo-grid.component';
 
 const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
@@ -39,7 +39,7 @@ function setup(photos: MediaDTO[], inputs: Record<string, unknown> = {}) {
       .click();
     fixture.detectChanges();
   };
-  const title = () => el.querySelector('dialog h2')?.textContent;
+  const title = () => el.querySelector('dialog')?.ariaLabel?.split(',')[0];
   return { el, fixture, click, title };
 }
 
@@ -56,8 +56,10 @@ describe('PhotoGridComponent and the viewer', () => {
   it('keeps the place of a photo and offers every copy', () => {
     const { el } = setup([photo('a')]);
     const img = el.querySelector('img')!;
-    expect(img.getAttribute('width')).toBe('320');
-    expect(img.getAttribute('srcset')).toContain('320w');
+    expect(img.getAttribute('srcset')).toMatch(
+      /\/media\/a\/file\?size=320 320w$/,
+    );
+    expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.alt).toBe('Photo a');
   });
 
@@ -100,6 +102,40 @@ describe('PhotoGridComponent and the viewer', () => {
     ).toEqual(['#S25/26', '#rain']);
   });
 
+  it('the window has no title: the caption is the words of the picture; the strip tells a video from a photo (S15.29)', () => {
+    const { el, click } = setup(
+      [
+        photo('a', { playerIds: ['p1'] }),
+        photo('b', { kind: 'video', source: 'upload' }),
+      ],
+      {
+        people: new Map([
+          ['p1', { label: 'Falcon', link: ['/players', 'p1'], letters: 'FA' }],
+        ]),
+      },
+    );
+    expect(el.textContent).not.toContain('Photo a');
+    click('Open Photo a');
+    const dialog = el.querySelector('dialog')!;
+    expect(dialog.textContent).not.toContain('Photo a');
+    expect(dialog.querySelector('img.shown')?.getAttribute('alt')).toContain(
+      'Photo a',
+    );
+    expect(dialog.querySelector('.people sfl-avatar')?.textContent).toContain(
+      'FA',
+    );
+    const kinds = [...dialog.querySelectorAll('.strip sfl-icon')];
+    expect(new Set(kinds.map(k => k.innerHTML)).size).toBe(2);
+    click('Next');
+    expect(dialog.querySelector('.side')?.textContent).toContain(
+      'Nobody is marked',
+    );
+    // The last thing in the window is the way out
+    expect(
+      [...dialog.querySelectorAll('button')].at(-1)?.textContent,
+    ).toContain('Close');
+  });
+
   it('every file has the tag of its season and game, a link to all of them (S15.26)', () => {
     const { el, click } = setup([
       photo('a', { gameId: 'g1', gameNumber: 43 }),
@@ -114,7 +150,21 @@ describe('PhotoGridComponent and the viewer', () => {
     click('Open Photo a');
     const link = el.querySelector('[data-viewer-tags] a')!;
     expect(link.textContent?.trim()).toBe('#S25/26-43');
-    expect(link.getAttribute('href')).toBe('/media?season=2026&game=g1');
+    expect(link.getAttribute('href')).toBe('/tags/s25-26-43');
+  });
+
+  it('a click beside the window closes it, a click inside does not (S15.29)', () => {
+    const { el, click } = setup([photo('a')]);
+    click('Open Photo a');
+    const dialog = el.querySelector('dialog')!;
+    const close = vi.fn();
+    dialog.close = close;
+    dialog
+      .querySelector('.stage')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(close).not.toHaveBeenCalled();
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it('YouTube is not on the page until the player is opened', () => {
@@ -177,9 +227,9 @@ describe('PhotoGridComponent and the viewer', () => {
     const { el, click } = setup([photo('g', { motion: true }), photo('b')]);
     expect(el.querySelector('.video')?.textContent).toBe('GIF');
     click('Open Photo g');
-    const src = () => el.querySelector('.stage img')!.getAttribute('src');
+    const src = () => el.querySelector('.stage img.shown')!.getAttribute('src');
     expect(src()).toContain('/media/g/file');
-    click('Play');
+    click('Play Photo g');
     expect(src()).toMatch(/\/media\/g\/motion$/);
     click('Stop');
     expect(src()).toContain('/media/g/file');

@@ -404,7 +404,7 @@ let strips = 0;
         }
         <div class="k-field">
           <label [for]="id + '-caption'">
-            Text under the photo, if it needs one
+            What is on it, if the players and the tags do not say
           </label>
           <input
             class="k-input"
@@ -416,7 +416,9 @@ let strips = 0;
             [disabled]="locked()"
             (change)="caption(m, $any($event.target).value.trim())"
           />
-          <span class="k-hint">Visitors read it under the open photo.</span>
+          <span class="k-hint">
+            Read aloud to who does not see the photo, and shown while it loads.
+          </span>
         </div>
       </section>
     }

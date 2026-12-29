@@ -27,7 +27,12 @@ import {
   type MediaNames,
   MediaService,
 } from '@entities/media';
-import { isDeceased, PlayersService, PlayersStore } from '@entities/player';
+import {
+  isDeceased,
+  PlayersService,
+  PlayersStore,
+  playerLinks,
+} from '@entities/player';
 import { TagChipsComponent, TagsService } from '@entities/tag';
 import { AuthService } from '@shared/auth/auth.service';
 import { LINEUP } from '@shared/dummy';
@@ -1001,13 +1006,8 @@ export class GameBoardPageComponent {
         ]),
       ),
   );
-  protected readonly people = computed<MediaNames>(
-    () =>
-      new Map(
-        this.players
-          .playersEntities()
-          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
-      ),
+  protected readonly people = computed<MediaNames>(() =>
+    playerLinks(this.players.playersEntities()),
   );
   private readonly names = computed(
     () =>

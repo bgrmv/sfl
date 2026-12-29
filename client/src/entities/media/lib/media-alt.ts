@@ -3,8 +3,23 @@ import { dayText } from '@shared/lib/dates';
 import type { MediaTexts } from '../i18n/en';
 
 /** Names by id: the album knows neither players nor tags, the page that opens it does. */
-export type MediaNames = ReadonlyMap<string, { label: string; link: string[] }>;
+export interface MediaName {
+  label: string;
+  link: string[];
+  /** Of a player: the photo, and the letters without it (S15.29). */
+  avatar?: string | null;
+  letters?: string;
+  deceased?: boolean;
+}
+export type MediaNames = ReadonlyMap<string, MediaName>;
 export const NO_NAMES: MediaNames = new Map();
+
+/** The ones the page knows, in the order of the record. */
+export const named = (ids: readonly string[], names: MediaNames) =>
+  ids.flatMap(id => {
+    const known = names.get(id);
+    return known ? [{ id, ...known }] : [];
+  });
 
 export interface MediaKnown {
   people: MediaNames;
