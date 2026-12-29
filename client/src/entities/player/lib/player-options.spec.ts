@@ -110,7 +110,7 @@ describe('player options for sfl-select (S10.84)', () => {
     expect(options.find(o => o.id === 'a')?.disabled).toBeUndefined();
   });
 
-  it('puts the numbers of a player under his name (S10.127)', () => {
+  it('puts the numbers of a player beside his name (S10.127)', () => {
     const activity = leagueActivity([], TODAY);
     const chip = { icon: 'goal', value: '4', label: 'Goals' };
     const options = playerOptions(players, {

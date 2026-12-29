@@ -143,6 +143,24 @@ describe('sfl-select (S10.83)', () => {
     expect(el.querySelector('button.clear')).toBeNull();
   });
 
+  it('the numbers stand in the line of the name, a disabled option has the reason instead', () => {
+    const { fixture, input, opts } = setup();
+    const stats = [{ icon: 'goal', value: '4', label: 'Goals' }];
+    fixture.componentRef.setInput('options', [
+      { id: '1', label: 'Alex', stats },
+      { id: '2', label: 'Boris', stats, disabled: 'In the other team' },
+    ]);
+    input().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    const [alex, boris] = opts();
+    const chips = alex.querySelector('sfl-stat-chips')!;
+    expect(chips.parentElement).toBe(alex);
+    expect(chips.classList).toContain('compact');
+    expect(chips.querySelector('[title="Goals"]')?.textContent).toContain('4');
+    expect(boris.querySelector('sfl-stat-chips')).toBeNull();
+    expect(boris.textContent).toContain('In the other team');
+  });
+
   it('shows the error on the field', () => {
     const { fixture, input, el } = setup();
     fixture.componentRef.setInput('error', 'Choose a captain');

@@ -40,7 +40,7 @@ export interface PlayerOptionsConfig {
   recent: 'captains' | 'active';
   /** The reason a player cannot be chosen, `null` when he can. */
   disabledReason?: (playerId: string) => string | null;
-  /** The numbers under the name (S10.127), none when left out. */
+  /** The numbers beside the name (S10.127), none when left out. */
   stats?: (playerId: string) => readonly StatChip[];
 }
 

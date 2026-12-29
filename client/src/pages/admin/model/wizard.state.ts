@@ -1839,8 +1839,8 @@ export class WizardState {
     );
   }
   /**
-   * The numbers of every player in the period of the captains (S10.127): they stand under the
-   * names of the select, each behind the icon of its metric.
+   * The numbers of every player in the period of the captains (S10.127): they stand beside
+   * the names of the select, each behind the icon of its metric.
    */
   private readonly captainChips = computed(() => {
     const byId = new Map(this.stats.playersEntities().map(p => [p.id, p]));
