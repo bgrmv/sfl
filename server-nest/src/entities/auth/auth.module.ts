@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { ConfigService } from '@nestjs/config';
+import { FeaturesModule } from '../features/features.module';
 import { Player, PlayerSchema } from '../players/players.schema';
 import { StatisticsModule } from '../statistics/statistics.module';
 import { Role, RoleSchema } from '../roles';
@@ -40,6 +41,7 @@ import { Session, SessionSchema } from './session.schema';
         schema: RoleSchema,
       },
     ]),
+    FeaturesModule,
     StatisticsModule,
     UsersModule,
   ],

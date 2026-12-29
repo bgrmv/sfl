@@ -115,7 +115,7 @@ const STEPS = [
   {
     id: 'containers',
     cwd: '.',
-    cmd: 'node --test scripts/containers.test.mjs',
+    cmd: 'node --test scripts/containers.test.mjs scripts/workflows.test.mjs',
   },
   {
     id: 'client:build-info',
@@ -188,7 +188,7 @@ const STEPS = [
   {
     id: 'secrets:history',
     cwd: '.',
-    cmd: 'gitleaks git . --no-banner --redact -c .gitleaks.toml',
+    cmd: 'gitleaks git . --no-banner --redact -c .gitleaks.history.toml',
   },
 ];
 

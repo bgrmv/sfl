@@ -6,6 +6,10 @@ on:
       tag:
         required: true
         type: string
+      # The digest of the image; empty for a rollback, then the registry says it
+      digest:
+        required: false
+        type: string
       # What the job is called in the list, the tag when empty
       label:
         required: false
@@ -25,15 +29,29 @@ jobs:
     runs-on: ubuntu-latest
     # GitHub Environment `production` has required reviewers: this is the confirmation
     environment: production
+    permissions:
+      contents: read
+      # To see whether a newer deploy has been started (S10.183)
+      actions: read
+      # To check the signature of the image (S13.12)
+      attestations: read
     env:
+      IMAGE: ghcr.io/${{ github.repository }}
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       SFL_ENV: prod
-      SFL_TAG: ${{ inputs.tag }}
+      TAG: ${{ inputs.tag }}
+      DIGEST: ${{ inputs.digest }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
       DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
     steps:
-      - uses: actions/checkout@v4
+      # The tag of a rollback is typed by hand. Nothing below runs with a text of another form
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^sha-[0-9a-f]{40}$ ]] || { echo '::error::The tag must be sha-<40 characters of the commit>'; exit 1; }
+          [[ "$DIGEST" =~ ^(sha256:[0-9a-f]{64})?$ ]] || { echo '::error::This is not a digest'; exit 1; }
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref }}
 
@@ -44,6 +62,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy-queue.mjs guard
+
+      # The server gets the digest: a tag can be moved to another image, a digest cannot.
+      # A release without the signature of deploy.yml from main stops here. Images built before
+      # S13.12 have none, and a rollback must work in trouble, so there it is a warning
+      - name: Check the signature of the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          digest=${DIGEST:-$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}')}
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No image $TAG in the registry"; exit 1; }
+          if ! gh attestation verify "oci://$IMAGE@$digest" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy.yml" --source-ref refs/heads/main; then
+            [ "$ROLLBACK" = true ] || { echo '::error::The image is not signed by deploy.yml'; exit 1; }
+            echo '::warning::The image has no signature: it was built before S13.12 or not by deploy.yml'
+          fi
+          echo "SFL_TAG=$TAG@$digest" >> "$GITHUB_ENV"
 
       - name: Prepare ssh
         run: |
@@ -74,8 +109,9 @@ jobs:
       # everything on the server still points at the version that runs
       - name: Pull the new version
         run: |
+          printf 'SFL_ENV=%s\nSFL_TAG=%s\n' "$SFL_ENV" "$SFL_TAG" |
+            ssh vps "cat > /opt/sfl/${SFL_ENV}/.deploy.env.next"
           ssh vps "cd /opt/sfl/${SFL_ENV} && \
-            printf 'SFL_ENV=%s\nSFL_TAG=%s\n' '${SFL_ENV}' '${SFL_TAG}' > .deploy.env.next && \
             docker volume create 'sfl-${SFL_ENV}_media' && \
             docker volume create 'sfl-${SFL_ENV}_backups' && \
             docker compose --env-file .env --env-file .deploy.env.next pull"
