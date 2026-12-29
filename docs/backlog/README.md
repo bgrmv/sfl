@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         35         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         3          |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 220 (отменено: 25) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 221 (отменено: 25) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4          |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         18         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  20 (отменено: 1)  |
 
-Всего историй: 429, из них отменено: 46.
+Всего историй: 430, из них отменено: 46.
 
 ---
 
@@ -558,6 +558,7 @@ flowchart LR
 |   ✅   | [S10.222](E10-product-features/S10.222.md) | Автоголы и пенальти: чем закончилась атака и как мяч попал в ворота                             |    P1     |   L    | [S10.27](E10-product-features/S10.27.md), [S10.196](E10-product-features/S10.196.md), [S10.213](E10-product-features/S10.213.md)                                                                                 |
 |   ✅   | [S10.223](E10-product-features/S10.223.md) | Сравнение: радар двух игроков, «Copy link», выбор в «Try it»                                    |    P3     |   M    | [S10.58](E10-product-features/S10.58.md), [S10.59](E10-product-features/S10.59.md), [S10.70](E10-product-features/S10.70.md)                                                                                     |
 |   ✅   | [S10.224](E10-product-features/S10.224.md) | Спрятать «Live scorer» в мастере матча за флаг                                                  |    P2     |   S    | [S10.27](E10-product-features/S10.27.md), [S10.171](E10-product-features/S10.171.md)                                                                                                                             |
+|   ✅   | [S10.225](E10-product-features/S10.225.md) | Перерыв (Half-time) по желанию в матчах до S26/27                                               |    P2     |   S    | [S10.118](E10-product-features/S10.118.md)                                                                                                                                                                       |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 

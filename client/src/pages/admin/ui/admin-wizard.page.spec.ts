@@ -1315,6 +1315,62 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(pool(w)).toContain('Goals to place · 3');
     });
 
+    it('before S26/27 without a transfer the half-time is optional: marked, moved and removed by hand (S10.225)', () => {
+      const w = setup();
+      totals(w);
+      const half = () => w.store.game().halfTimeAfter ?? null;
+      const line = () => w.el.querySelector('[data-halftime]');
+      const mark = () =>
+        [...w.el.querySelectorAll('button')].find(
+          b => b.textContent?.trim() === 'Mark the half-time',
+        );
+      // Without goals there is nothing to divide
+      expect(mark()).toBeUndefined();
+
+      w.click('Place P-a · header');
+      expect(half()).toBeNull();
+      expect(line()).toBeNull();
+
+      w.click('Mark the half-time');
+      expect(half()).toBe(1);
+      expect(line()).not.toBeNull();
+      expect(mark()).toBeUndefined();
+      // Nothing more is asked of the game: the order may still be skipped
+      expect(w.state.halvesProblems()).toEqual([]);
+      expect(w.state.orderModes()).toContain('Skip, order unknown');
+
+      w.click('Move the half-time up');
+      expect(half()).toBe(0);
+      w.click('Move goal 1 up');
+      expect(half()).toBe(1);
+
+      w.click('Remove the half-time');
+      expect(half()).toBeNull();
+      expect(line()).toBeNull();
+
+      // Without the order there are no halves either
+      w.click('Mark the half-time');
+      w.click('Skip, order unknown');
+      expect(half()).toBeNull();
+    });
+
+    it('the half-time that is needed cannot be removed (S10.225)', () => {
+      const w = setup();
+      totals(w);
+      w.store.updateGameFields({ season: 2027 });
+      w.fixture.detectChanges();
+      expect(w.el.querySelector('[data-halftime]')).not.toBeNull();
+      expect(
+        w.el.querySelector('[aria-label="Remove the half-time"]'),
+      ).toBeNull();
+
+      // Not needed any more (as after an undone transfer): it stays in sight and can go
+      beforeMedals(w);
+      expect(w.el.querySelector('[data-halftime]')).not.toBeNull();
+      w.click('Remove the half-time');
+      expect(w.store.game().halfTimeAfter).toBeNull();
+    });
+
     it('from S26/27 the order cannot be skipped; the half-time is a line of the list that moves (S10.114)', () => {
       const w = setup();
       totals(w);

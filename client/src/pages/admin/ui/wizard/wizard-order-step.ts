@@ -52,6 +52,16 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
       padding: 4px 0;
       color: var(--sfl-accent);
     }
+    .wz-mark-half {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px var(--sfl-gap);
+    }
+    .wz-mark-half p {
+      flex: 1 1 240px;
+      margin: 0;
+    }
     .wz-tear {
       flex: 1 1 0;
       min-width: 16px;
@@ -660,6 +670,19 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       context: { $implicit: k, name: 'the half-time' }
                     "
                   />
+                  @if (!w.halvesNeeded()) {
+                    <button
+                      sflBtn
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      aria-label="Remove the half-time"
+                      [disabled]="w.locked()"
+                      (click)="w.removeHalfTime()"
+                    >
+                      ×
+                    </button>
+                  }
                 </li>
               } @else {
                 @let i = line.goal;
@@ -837,6 +860,23 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
               </li>
             }
           </ol>
+          @if (w.canMarkHalfTime()) {
+            <div class="wz-mark-half">
+              <button
+                sflBtn
+                size="sm"
+                variant="ghost"
+                type="button"
+                (click)="w.markHalfTime()"
+              >
+                Mark the half-time
+              </button>
+              <p class="k-hint">
+                Not required before S26/27 without a transfer. It shows the
+                score of each half and does not change the points.
+              </p>
+            </div>
+          }
           @if (w.orderErrors().length) {
             <ul
               class="wz-errors"

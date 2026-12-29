@@ -2196,6 +2196,27 @@ export class WizardState {
       halfTimeAfter: defaultHalfTime(this.events().length),
     });
   }
+  /**
+   * The half-time may be marked by hand where nobody asks for it (S10.225): before S26/27 and
+   * without a transfer it only shows the score of each half, the points do not depend on it.
+   */
+  readonly canMarkHalfTime = computed(
+    () =>
+      !this.locked() &&
+      !this.halvesNeeded() &&
+      this.halfTimeAfter() === null &&
+      this.events().length > 0,
+  );
+  markHalfTime() {
+    if (!this.canMarkHalfTime()) return;
+    this.store.updateGameFields({
+      halfTimeAfter: defaultHalfTime(this.events().length),
+    });
+  }
+  removeHalfTime() {
+    if (this.locked() || this.halvesNeeded()) return;
+    this.store.updateGameFields({ halfTimeAfter: null });
+  }
   /** A row without a position where it needs one: from S26/27 in every half played; none before. */
   missesPosition(row: TPlayerStatisticFinal) {
     return this.hasPositions() && halvesOf(row).some(h => h && !h.position);
