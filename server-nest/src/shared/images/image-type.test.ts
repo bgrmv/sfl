@@ -18,10 +18,11 @@ describe('detectImageType: the type comes from the bytes, not from the name', ()
         Buffer.concat([ascii('RIFF'), bytes(1, 2, 3, 4), ascii('WEBPVP8 ')]),
       ),
     ).toBe('image/webp');
+    expect(detectImageType(ascii('GIF89a......'))).toBe('image/gif');
   });
 
   it.each([
-    ['GIF', ascii('GIF89a......')],
+    ['a GIF of another version', ascii('GIF88a......')],
     ['an HTML page', ascii('<html><script>alert(1)</script>')],
     ['an SVG', ascii('<svg xmlns="http://www.w3.org/2000/svg"/>')],
     [
@@ -39,6 +40,7 @@ describe('detectImageType: the type comes from the bytes, not from the name', ()
       'image/jpeg': 'jpg',
       'image/png': 'png',
       'image/webp': 'webp',
+      'image/gif': 'gif',
     });
   });
 });

@@ -6,6 +6,10 @@ export const RU: MediaTexts = {
   empty: 'Фотографий пока нет.',
   open: title => `Открыть: ${title}`,
   play: 'Смотреть',
+  stop: 'Остановить',
+  moving: 'Гифка',
+  cannotPlay:
+    'Этот браузер не может показать видео. Обновите его или скачайте файл.',
   playIt: title => `Смотреть: ${title}`,
   close: 'Закрыть',
   previous: 'Назад',

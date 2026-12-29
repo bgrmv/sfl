@@ -1,15 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
 
 import { detectImageType } from './image-type';
+import { chunksOf } from './webp';
 
 /** The long side of a moving preview; the script makes 480 px. */
-const MAX_SIDE = 640;
+export const MAX_SIDE = 640;
 const ANIMATED = 0x02;
 
 /**
  * An animated WebP as the script makes it (S15.22). It is stored as it came, so it is checked: it
  * moves, it is small, and it has nothing beside the picture (EXIF may tell the place).
- * https://developers.google.com/speed/webp/docs/riff_container
  */
 export function checkMotion(content: Buffer): void {
   const chunks = detectImageType(content) === 'image/webp' && chunksOf(content);
@@ -32,23 +32,3 @@ const refusal = (why: string) =>
   new BadRequestException(
     `The moving preview ${why}: make it with sfl-video.cmd`,
   );
-
-/** `null`: the file is cut, or longer than it says. */
-function chunksOf(content: Buffer) {
-  const end = content.readUInt32LE(4) + 8;
-  if (end !== content.length) return null;
-  const chunks: { name: string; at: number; size: number }[] = [];
-  for (let at = 12; at < end;) {
-    if (at + 8 > end) return null;
-    const size = content.readUInt32LE(at + 4);
-    if (at + 8 + size > end) return null;
-    chunks.push({
-      name: content.toString('latin1', at, at + 4),
-      at: at + 8,
-      size,
-    });
-    // A chunk of an odd length has one byte after it
-    at += 8 + size + (size % 2);
-  }
-  return chunks;
-}

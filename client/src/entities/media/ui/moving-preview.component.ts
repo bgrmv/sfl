@@ -14,11 +14,11 @@ import type { MediaDTO } from '@sfl/schemas';
 import { motionUrl } from '../lib/media-url';
 import { MotionTurn } from '../model/motion-turn';
 
-/** The script cuts four seconds. Over five a page needs a button of pause (WCAG 2.2.2). */
-const PLAYS = 4000;
+/** Over five seconds a page needs a button of pause (WCAG 2.2.2); the scripts cut four or five. */
+const PLAYS = 5000;
 
 /**
- * Some seconds of a video over its still picture (S15.22). It plays once when it comes into view and
+ * Some seconds of a video, or a GIF (S15.23), over its still picture (S15.22). It plays once when it comes into view and
  * again under the mouse, never for who asked for less motion or saves traffic: then nothing is
  * loaded. Put it into a box with `position: relative`, over the `<img>`.
  */

@@ -209,6 +209,8 @@ const TILES = 5;
               @if (length(m); as text) {
                 <span class="length">{{ text }}</span>
               }
+            } @else if (m.motion) {
+              <span class="length">{{ t().moving }}</span>
             }
             @if (!i && m.caption) {
               <span

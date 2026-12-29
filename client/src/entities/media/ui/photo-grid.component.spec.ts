@@ -130,13 +130,40 @@ describe('PhotoGridComponent and the viewer', () => {
     expect(video.hasAttribute('playsinline')).toBe(true);
     expect(video.getAttribute('src')).toMatch(/\/media\/v\/video$/);
     expect(video.getAttribute('poster')).toContain('/media/v/file');
-    expect(el.querySelector('[download]')?.getAttribute('download')).toBe(
-      'sfl-v.mp4',
-    );
+    // The server names the file: it knows whether it is an MP4 or a WebM
+    expect(el.querySelector('[download]')?.getAttribute('download')).toBe('');
     video.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
     expect(title()).toBe('Photo v');
+  });
+
+  it('says it when the browser cannot play a video (S15.23)', () => {
+    const { el, fixture, click } = setup([
+      photo('v', { kind: 'video', source: 'upload' }),
+      photo('b'),
+    ]);
+    click('Open Photo v');
+    expect(el.querySelector('[role=alert]')).toBeNull();
+    el.querySelector('video')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'cannot play',
+    );
+    click('Next');
+    expect(el.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('a photo that moves is marked, moves when asked and stops (S15.23)', () => {
+    const { el, click } = setup([photo('g', { motion: true }), photo('b')]);
+    expect(el.querySelector('.video')?.textContent).toBe('GIF');
+    click('Open Photo g');
+    const src = () => el.querySelector('.stage img')!.getAttribute('src');
+    expect(src()).toContain('/media/g/file');
+    click('Play');
+    expect(src()).toMatch(/\/media\/g\/motion$/);
+    click('Stop');
+    expect(src()).toContain('/media/g/file');
   });
 
   it('a link to one photo opens it', () => {

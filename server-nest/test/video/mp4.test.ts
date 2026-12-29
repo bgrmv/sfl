@@ -29,6 +29,7 @@ describe('readMp4: the headers of a video (S15.20)', () => {
       duration: 75,
       width: 1280,
       height: 720,
+      takenAt: null,
     });
     expect(await read(mp4({ turned: true, audio: null }))).toMatchObject({
       width: 720,

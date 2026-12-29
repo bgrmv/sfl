@@ -10,6 +10,7 @@ import {
 import { MediaService } from '@entities/media';
 import { youtubeId } from '@sfl/domain';
 import {
+  GIF_MAX_BYTES,
   MEDIA_MAX_BYTES,
   MEDIA_MIME_TYPES,
   type MediaDTO,
@@ -122,14 +123,14 @@ let uploads = 0;
         (change)="pick($any($event.target))"
       />
       <span class="k-hint">
-        JPG, PNG or WebP, up to {{ maxMb }} MB each. The place where a photo was
-        taken is removed. Photos can show people: publish only what the league
-        agreed to.
+        JPG, PNG or WebP, up to {{ maxMb }} MB each, or a GIF, up to
+        {{ maxGif }} MB. The place where a photo was taken is removed. Photos
+        can show people: publish only what the league agreed to.
       </span>
       @if (withVideo()) {
         <span class="k-hint">
-          A video must be compressed first: drop it on the script sfl-video.cmd,
-          then add the .mp4, the .jpg and the .webp it made, all at once.
+          A video must be compressed first, to WebM or MP4: add all the files
+          the script made at once, the video and its pictures.
           <a
             target="_blank"
             rel="noopener"
@@ -220,10 +221,14 @@ export class MediaUploadComponent {
     this.features.isOn('FF_ADMIN_MEDIA_VIDEO'),
   );
   protected readonly accept = computed(() =>
-    [...MEDIA_MIME_TYPES, ...(this.withVideo() ? ['video/mp4'] : [])].join(','),
+    [
+      ...MEDIA_MIME_TYPES,
+      ...(this.withVideo() ? ['video/mp4', 'video/webm'] : []),
+    ].join(','),
   );
   protected readonly help = HELP;
   protected readonly maxMb = MEDIA_MAX_BYTES / MB;
+  protected readonly maxGif = GIF_MAX_BYTES / MB;
   protected readonly words = WORDS;
   protected readonly over = signal(false);
   protected readonly busy = signal(false);
@@ -288,7 +293,7 @@ export class MediaUploadComponent {
       }
       this.mark(i, 'sending');
       const result = await firstValueFrom(
-        (isMp4(file)
+        (isVideo(file)
           ? this.media.uploadVideo(file, { cover, motion }, fields, share =>
               this.progress(i, share),
             )
@@ -337,12 +342,17 @@ export class MediaUploadComponent {
   }
 }
 
-const isMp4 = (file: File) => /\.mp4$/i.test(file.name);
-const nameOf = (file: File) => file.name.replace(/\.[^.]*$/, '').toLowerCase();
+const isVideo = (file: File) => /\.(mp4|webm)$/i.test(file.name);
+/** `video-<date>.webm` and `preview-<date>.webp` are one: so the script of the league calls them. */
+const nameOf = (file: File) =>
+  file.name
+    .toLowerCase()
+    .replace(/\.[^.]*$/, '')
+    .replace(/^(video|preview)-/, '');
 
 /** Pictures of the same name as a video are of that video, not photos of the album. */
 function pairs(files: readonly File[]) {
-  const videos = new Set(files.filter(isMp4).map(nameOf));
+  const videos = new Set(files.filter(isVideo).map(nameOf));
   const of = (kind: RegExp) =>
     new Map(
       files
@@ -355,8 +365,8 @@ function pairs(files: readonly File[]) {
     .filter(f => covers.get(nameOf(f)) !== f && motions.get(nameOf(f)) !== f)
     .map(file => ({
       file,
-      cover: (isMp4(file) && covers.get(nameOf(file))) || null,
-      motion: (isMp4(file) && motions.get(nameOf(file))) || null,
+      cover: (isVideo(file) && covers.get(nameOf(file))) || null,
+      motion: (isVideo(file) && motions.get(nameOf(file))) || null,
     }));
 }
 
@@ -365,7 +375,7 @@ function refusal(file: File, withVideo: boolean, motion: File | null): string {
   if (motion && motion.size > MOTION_MAX_BYTES) {
     return `${motion.name} is over ${MOTION_MAX_BYTES / MB} MB: add the video without it`;
   }
-  if (isMp4(file) && withVideo) {
+  if (isVideo(file) && withVideo) {
     return file.size > VIDEO_MAX_BYTES ? `over ${VIDEO_MAX_BYTES / MB} MB` : '';
   }
   if (
@@ -373,11 +383,14 @@ function refusal(file: File, withVideo: boolean, motion: File | null): string {
     /\.(mov|mp4|m4v|avi|mkv|webm)$/i.test(file.name)
   ) {
     return withVideo
-      ? 'compress it with sfl-video.cmd first'
+      ? 'compress it to WebM or MP4 first'
       : 'videos as files are switched off';
   }
   if (/\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type)) {
     return 'HEIC of an iPhone cannot be read: save it as JPEG';
+  }
+  if (/\.gif$/i.test(file.name) && file.size > GIF_MAX_BYTES) {
+    return `over ${GIF_MAX_BYTES / MB} MB`;
   }
   if (file.size > MEDIA_MAX_BYTES) return `over ${MEDIA_MAX_BYTES / MB} MB`;
   return '';

@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ImagesService, squareOf } from './images.service';
-import { earliestExifDate } from './taken-at';
+import { clockOf, dateInName, earliestExifDate } from './taken-at';
 
 const picture = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: '#24c' } });
@@ -48,6 +48,101 @@ describe('ImagesService', () => {
       expect(height).toBeGreaterThan(width);
     }
     expect(takenAt?.toISOString()).toBe('2026-04-25T18:30:00.000Z');
+  });
+
+  it('a WebP compressed at home is the largest copy as it came; one with EXIF is not (S15.23)', async () => {
+    const ready = await picture(1600, 900).webp({ quality: 70 }).toBuffer();
+    const { variants, bytes } = await images.storePhoto(ready, 'ready');
+    expect(variants.map(v => v.size)).toEqual([320, 640, 1280, 2560]);
+    expect(variants[3]).toEqual({ size: 2560, width: 1600, height: 900 });
+    const largest = await readFile(images.copyPath('ready', 2560));
+    expect(ready.equals(largest)).toBe(true);
+    expect(bytes).toBeGreaterThan(ready.length);
+
+    const told = await picture(300, 200)
+      .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '56/1 57/1 0/1' } })
+      .webp()
+      .toBuffer();
+    await images.storePhoto(told, 'told');
+    const copy = await readFile(images.copyPath('told', 320));
+    expect((await sharp(copy).metadata()).exif).toBeUndefined();
+    const large = await picture(3000, 1000).webp().toBuffer();
+    expect((await images.storePhoto(large, 'large')).variants[3].width).toBe(
+      2560,
+    );
+  });
+
+  describe('moving (S15.23)', () => {
+    const frames = (width: number, height: number, count: number) =>
+      sharp(
+        Buffer.from(
+          Array.from({ length: width * height * 3 * count }, (_, i) =>
+            Math.floor(i / (width * height * 3)) % 2 ? 40 : 200,
+          ),
+        ),
+        {
+          raw: {
+            width,
+            height: height * count,
+            channels: 3,
+            pageHeight: height,
+          },
+        },
+      );
+
+    it('a GIF becomes a small animated WebP, a good WebP stays as it came', async () => {
+      const gif = await frames(900, 300, 3).gif().toBuffer();
+      const made = await images.moving(gif);
+      expect(await sharp(made!, { animated: true }).metadata()).toMatchObject({
+        format: 'webp',
+        pages: 3,
+        width: 640,
+        pageHeight: 213,
+        loop: 0,
+      });
+      const webp = await frames(48, 27, 2).webp().toBuffer();
+      expect(webp.equals((await images.moving(webp))!)).toBe(true);
+      const told = await frames(48, 27, 2)
+        .withExif({ IFD0: { Model: 'Phone' } })
+        .webp()
+        .toBuffer();
+      const clean = await images.moving(told);
+      expect((await sharp(clean!).metadata()).exif).toBeUndefined();
+      // The still copies are made of the first frame
+      const { variants } = await images.storePhoto(gif, 'gif');
+      expect(variants[0]).toEqual({ size: 320, width: 320, height: 107 });
+    });
+
+    it('a still picture does not move; too many frames are refused', async () => {
+      expect(await images.moving(await frames(9, 9, 1).gif().toBuffer())).toBe(
+        null,
+      );
+      expect(await images.moving(await picture(9, 9).png().toBuffer())).toBe(
+        null,
+      );
+      const long = await frames(4, 4, 301).gif().toBuffer();
+      await expect(images.moving(long)).rejects.toThrow('too long');
+    });
+  });
+
+  it('the day is read from the name the script gives; a moment is told by the clock of Riga', () => {
+    expect(dateInName('video-2026-12-27_20-14-15-2.webm')).toEqual(
+      new Date('2026-12-27T20:14:15Z'),
+    );
+    for (const name of [
+      'IMG_1.webp',
+      'photo-2026-13-27_20-14-15.webp',
+      'photo-2999-01-01_00-00-00.webp',
+      undefined,
+    ]) {
+      expect(dateInName(name)).toBeNull();
+    }
+    expect(clockOf(new Date('2026-12-27T18:14:15Z'))).toEqual(
+      new Date('2026-12-27T20:14:15Z'),
+    );
+    expect(clockOf(new Date('2026-06-27T18:14:15Z'))).toEqual(
+      new Date('2026-06-27T21:14:15Z'),
+    );
   });
 
   it('a small photo is not made larger', async () => {

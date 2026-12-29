@@ -123,6 +123,33 @@ describe('MediaUploadComponent', () => {
     expect(w.upload).toHaveBeenCalledTimes(1);
   });
 
+  it('takes what the script of the league makes: a WebM and its preview of the same date (S15.23)', async () => {
+    const uploadVideo = vi.fn<(...sent: unknown[]) => unknown>(() =>
+      of({ id: 'v' }),
+    );
+    const w = setup(
+      vi.fn(() => of({ id: 'p' })),
+      vi.fn(),
+      uploadVideo as never,
+    );
+    const [video, motion, photo, gif, heavy] = [
+      'video-2026-12-27_20-14-15.webm',
+      'preview-2026-12-27_20-14-15.webp',
+      'photo-2026-12-27_20-14-15.webp',
+      'goal.gif',
+    ]
+      .map(n => file(n))
+      .concat(file('long.gif', 11 * 1024 * 1024));
+    await w.pick([video, motion, photo, gif, heavy]);
+    expect(uploadVideo.mock.calls).toHaveLength(1);
+    expect(uploadVideo.mock.calls[0].slice(0, 2)).toEqual([
+      video,
+      { cover: null, motion },
+    ]);
+    expect(w.upload.mock.calls.map(c => c[0])).toEqual([photo, gif]);
+    expect(w.rows().at(-1)).toContain('over 10 MB');
+  });
+
   it('a video straight from a phone and one over the limit are not sent, a failed one keeps its picture', async () => {
     const uploadVideo = vi.fn<
       (...sent: unknown[]) => ReturnType<typeof refused>
@@ -135,7 +162,7 @@ describe('MediaUploadComponent', () => {
       file('a.mp4'),
       cover,
     ]);
-    expect(w.rows()[0]).toContain('compress it with sfl-video.cmd');
+    expect(w.rows()[0]).toContain('compress it to WebM or MP4');
     expect(w.rows()[1]).toContain('over 250 MB');
     expect(uploadVideo).toHaveBeenCalledTimes(1);
     [...w.el.querySelectorAll('button')]

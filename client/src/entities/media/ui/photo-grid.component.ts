@@ -98,6 +98,8 @@ import { MEDIA_TEXTS } from '../i18n';
               />
               @if (photo.kind === 'video') {
                 <span class="video">▶ {{ length(photo) || t().video }}</span>
+              } @else if (photo.motion) {
+                <span class="video">{{ t().moving }}</span>
               }
             </button>
             @if (photo.caption) {

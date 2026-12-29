@@ -17,6 +17,7 @@ import type { MediaDTO } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import {
   isVideoFile,
+  motionUrl,
   mediaBox,
   mediaSrcset,
   mediaUrl,
@@ -71,6 +72,7 @@ const SWIPE = 48;
       max-width: 100%;
       height: auto;
       max-height: 65dvh;
+      object-fit: contain;
     }
     .stage video {
       display: block;
@@ -175,7 +177,16 @@ const SWIPE = 48;
               [poster]="url(m, 1280)"
               [width]="box(m).width"
               [height]="box(m).height"
+              (error)="broken.set(true)"
             ></video>
+          } @else if (m.motion && playing()) {
+            <img
+              [src]="motionUrl(m)"
+              [style.width.px]="box(m).width"
+              [width]="box(m).width"
+              [height]="box(m).height"
+              [alt]="title(m)"
+            />
           } @else if (m.videoId && playing()) {
             <iframe
               [src]="player()"
@@ -215,6 +226,9 @@ const SWIPE = 48;
             </ng-template>
           }
         </div>
+        @if (broken()) {
+          <p role="alert">{{ t().cannotPlay }}</p>
+        }
         <div class="k-row">
           <button
             sflBtn
@@ -261,11 +275,21 @@ const SWIPE = 48;
               {{ t().onYouTube }}
             </a>
           } @else {
+            <!-- It moves only when asked: endless motion needs a way to stop it (WCAG 2.2.2) -->
+            @if (m.motion && !isFile(m)) {
+              <button
+                sflBtn
+                type="button"
+                (click)="playing.set(!playing())"
+              >
+                {{ playing() ? t().stop : t().play }}
+              </button>
+            }
             <a
               sflBtn
               variant="ghost"
               [href]="isFile(m) ? videoUrl(m) : url(m, 2560)"
-              [attr.download]="'sfl-' + m.id + (isFile(m) ? '.mp4' : '.webp')"
+              [attr.download]="isFile(m) ? '' : 'sfl-' + m.id + '.webp'"
             >
               {{ t().download }}
             </a>
@@ -361,6 +385,10 @@ export class MediaViewerComponent {
     source: this.item,
     computation: () => false,
   });
+  protected readonly broken = linkedSignal({
+    source: this.item,
+    computation: () => false,
+  });
   protected readonly copied = linkedSignal({
     source: this.item,
     computation: () => false,
@@ -379,6 +407,7 @@ export class MediaViewerComponent {
   protected readonly t = MEDIA_TEXTS;
   protected readonly url = mediaUrl;
   protected readonly videoUrl = videoUrl;
+  protected readonly motionUrl = motionUrl;
   protected readonly isFile = isVideoFile;
   protected readonly srcset = mediaSrcset;
   protected readonly box = mediaBox;

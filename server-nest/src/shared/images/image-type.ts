@@ -6,6 +6,7 @@ export const EXTENSIONS: Record<MediaMime, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  'image/gif': 'gif',
 };
 
 /**
@@ -36,5 +37,6 @@ export function detectImageType(content: Buffer): MediaMime | null {
   ) {
     return 'image/webp';
   }
+  if (/^GIF8[79]a/.test(content.toString('latin1', 0, 6))) return 'image/gif';
   return null;
 }

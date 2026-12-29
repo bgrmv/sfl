@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MediaService } from '../../src/entities/media/media.service';
 import { bearer, createPlayers, gameBody } from '../helpers/fixtures';
 import { mp4 } from '../helpers/mp4';
+import { webm } from '../helpers/webm';
 import { picture } from '../helpers/pictures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -253,6 +254,54 @@ describe('API: videos as files (S15.20)', () => {
     }
     expect(album()).toEqual(files);
     await nothingLeft();
+  });
+
+  it('a WebM is given as a WebM; its day and its picture come from the files (S15.23)', async () => {
+    const files = album();
+    const frames = await sharp(
+      Buffer.alloc(16 * 9 * 2 * 3, 90).fill(200, 432),
+      { raw: { width: 16, height: 18, channels: 3, pageHeight: 9 } },
+    )
+      .webp({ loop: 0 })
+      .toBuffer();
+    const post = (video: Buffer, name: string) =>
+      t.api().post('/rest/media/video').set(auth()).attach('file', video, name);
+
+    const content = webm({ takenAt: '2026-04-25T16:30:00Z' });
+    const res = await post(content, 'a.webm').attach(
+      'motion',
+      frames,
+      'a.webp',
+    );
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.data).toMatchObject({
+      kind: 'video',
+      motion: true,
+      season: 2026,
+      takenAt: '2026-04-25T19:30:00.000Z',
+      variants: [{ size: 320, width: 16, height: 9 }],
+    });
+    const { id } = res.body.data;
+    const part = await watch(id, 'bytes=0-9');
+    expect(part.status).toBe(206);
+    expect(part.headers['content-type']).toBe('video/webm');
+    expect(part.headers['content-disposition']).toBe(
+      `inline; filename="sfl-${id}.webm"`,
+    );
+    const original = await t
+      .api()
+      .get(`/rest/media/${id}/original`)
+      .set(auth());
+    expect(original.headers['content-type']).toBe('video/webm');
+
+    const named = await post(webm(), 'video-2026-05-02_20-14-15.webm');
+    expect(named.body.data.takenAt).toBe('2026-05-02T20:14:15.000Z');
+    const check = await t.api().post('/rest/media/check').set(auth()).send({});
+    expect(check.body.data.filesWithoutRecord).toEqual([]);
+    for (const one of [id, named.body.data.id]) {
+      await t.api().delete(`/rest/media/${one}`).set(auth());
+    }
+    expect(album()).toEqual(files);
   });
 
   it('a delete takes the video and its pictures; the original is the same file', async () => {
