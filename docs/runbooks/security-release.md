@@ -44,10 +44,10 @@
 5. Проверьте лог:
 
    ```bash
-   docker compose --env-file .env --env-file .deploy.env logs --tail=50 app | grep -iE "shorter than|must be"
+   docker compose --env-file .env --env-file .deploy.env logs --tail=50 app | grep -i "must be"
    ```
 
-   Пусто — всё хорошо. `is shorter than 64` — строка вставлена не целиком. `must be different` — в оба поля попало одно значение. Исправьте и повторите шаг 4.
+   Пусто — всё хорошо. `must be at least 64` — строка вставлена не целиком. `must be different` — в оба поля попало одно значение. Исправьте и повторите шаг 4.
 
 6. Войдите на сайт через Google и напишите агенту **«секреты заменил»**. Сами значения не присылайте. Агент поднимет минимум до 64, это уйдёт следующим выкатом.
 
