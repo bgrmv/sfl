@@ -5008,6 +5008,60 @@
         },
         "tags": ["media"],
         "security": []
+      },
+      "post": {
+        "operationId": "MediaController_addMotion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["motion"],
+                "properties": {
+                  "motion": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Animated WebP, up to 2 MB and 640 px"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
       }
     },
     "/rest/media/{id}/video": {

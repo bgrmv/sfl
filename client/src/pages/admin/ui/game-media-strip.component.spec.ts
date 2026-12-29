@@ -10,6 +10,8 @@ import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, SelectComponent } from '@shared/ui/kit';
 import { type Observable, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import type { FromWorker } from '../lib/video-compress/messages';
+import { VideoCompressor } from '../lib/video-compress/video-compressor';
 import { GameMediaStripComponent } from './game-media-strip.component';
 
 const photo = (id: string, over: Partial<MediaDTO> = {}): MediaDTO => ({
@@ -84,6 +86,10 @@ function setup(canTag = true) {
     update: vi.fn((id: string, input: object): Observable<MediaDTO> =>
       of(photo(id, input)),
     ),
+    original: vi.fn(() => of(new Blob(['video']))),
+    addMotion: vi.fn<(id: string, motion: Blob) => Observable<MediaDTO>>(id =>
+      of(photo(id, { kind: 'video', motion: true })),
+    ),
     find: vi.fn((): Observable<MediaDTO[]> => of(numbered('c', 'a', 'b'))),
   };
   const tags = {
@@ -93,8 +99,14 @@ function setup(canTag = true) {
         of(labels.map(tag)),
     ),
   };
+  const done = (motion: Blob | null) =>
+    ({ done: { motion } }) as unknown as FromWorker;
+  const run = vi.fn<(file: Blob, transcode: string) => Observable<FromWorker>>(
+    () => of(done(new Blob(['moves']))),
+  );
   TestBed.configureTestingModule({
     providers: [
+      { provide: VideoCompressor, useValue: { run } },
       { provide: TagsService, useValue: tags },
       { provide: AuthService, useValue: { can: () => canTag } },
       { provide: FeatureService, useValue: { isOn: () => true } },
@@ -118,6 +130,8 @@ function setup(canTag = true) {
     [...el.querySelectorAll('.tile')].map(t => t.getAttribute('aria-label'));
   const alert = () => el.querySelector('[role=alert]')?.textContent?.trim();
   return {
+    run,
+    done,
     tags,
     el,
     fixture,
@@ -272,6 +286,40 @@ describe('the strip of the photos of a game (S15.24)', () => {
     put('snow');
     expect(chips()).toEqual(['#rain', '#fog']);
     expect(w.alert()).toBeTruthy();
+  });
+
+  it('a moving preview plays in the strip; a video without one says so and gets it here (S15.28)', async () => {
+    const w = setup();
+    const moving = () =>
+      [...w.el.querySelectorAll('li')].map(
+        li => !!li.querySelector('sfl-moving-preview'),
+      );
+    const words = () => w.el.querySelector('[data-motion]')?.textContent ?? '';
+    const make = async () => {
+      w.press('Make a moving preview');
+      await new Promise(resolve => setTimeout(resolve));
+      w.fixture.detectChanges();
+    };
+    expect(moving()).toEqual([false, false, true]);
+    expect(words()).toBe('');
+    w.press('Video 2');
+    expect(words()).toContain('No moving preview');
+
+    w.run.mockReturnValueOnce(of({ problem: 'codec' }));
+    await make();
+    expect(w.alert()).toContain('this browser cannot read it');
+    w.run.mockReturnValueOnce(of(w.done(null)));
+    await make();
+    expect(w.alert()).toContain('Chrome or Edge');
+    expect(w.media.addMotion).not.toHaveBeenCalled();
+
+    await make();
+    expect(w.alert()).toBeUndefined();
+    // Only its pictures: the video itself is not compressed again
+    expect(w.run).toHaveBeenLastCalledWith(expect.any(Blob), 'never');
+    expect(w.media.addMotion).toHaveBeenCalledWith('b', expect.any(Blob));
+    expect(moving()).toEqual([false, true, true]);
+    expect(words()).toContain('It has a moving preview');
   });
 
   it('who may not keep tags does not see the field', () => {

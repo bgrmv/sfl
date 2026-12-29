@@ -10,7 +10,7 @@ import {
   WebMOutputFormat,
 } from 'mediabunny';
 import { animatedWebp } from './animated-webp';
-import type { Compressed, CompressProblem } from './messages';
+import type { Compressed, CompressProblem, Transcode } from './messages';
 import { fit, isLight, previewPlan, type Size, videoPlan } from './plan';
 
 export class CompressError extends Error {
@@ -27,8 +27,7 @@ export class CompressError extends Error {
 export async function compress(
   file: Blob,
   progress: (share: number) => void = () => undefined,
-  /** Also a light one: the site did not take it as it is. */
-  force = false,
+  mode: Transcode = 'auto',
 ): Promise<Compressed> {
   using input = new Input({
     source: new BlobSource(file),
@@ -45,15 +44,16 @@ export async function compress(
   };
   const seconds = await input.computeDuration();
   const { creationTime } = await input.getMetadataTags();
-  const light =
-    !force &&
-    isLight({
-      ...source,
-      codec,
-      mime: await input.getMimeType(),
-      bitrate: (file.size * 8) / seconds,
-    });
-  const made = light
+  const asItIs =
+    mode === 'never' ||
+    (mode === 'auto' &&
+      isLight({
+        ...source,
+        codec,
+        mime: await input.getMimeType(),
+        bitrate: (file.size * 8) / seconds,
+      }));
+  const made = asItIs
     ? null
     : await transcode(input, source, creationTime ?? null, progress);
 

@@ -32,9 +32,10 @@ import {
 } from 'rxjs';
 import type {
   Compressed,
-  CompressProblem,
   FromWorker,
+  Transcode,
 } from '../lib/video-compress/messages';
+import { PROBLEMS } from '../lib/video-compress/problems';
 import { VideoCompressor } from '../lib/video-compress/video-compressor';
 import {
   type Files,
@@ -44,14 +45,6 @@ import {
   type State,
 } from './media-upload-item.component';
 
-const PROBLEMS: Record<CompressProblem, string> = {
-  unreadable: 'it is damaged or not a video',
-  codec:
-    'this browser cannot read it: try another browser, or compress it with the script',
-  encoder: 'this browser cannot compress it: try Chrome or Edge',
-  absent: 'this browser cannot compress videos: try Chrome or Edge',
-  broken: 'compressing broke off: try again, or compress it with the script',
-};
 const MB = 1024 * 1024;
 
 /** Plain words on how to compress a video, in the repository of the site. */
@@ -372,7 +365,7 @@ export class MediaUploadComponent {
       const refused = await this.uploadVideo(i, ready.files, fields);
       // A light file went as it was and the site wants another: compress it after all
       if (refused === 400 && !ready.compressed) {
-        const again = await this.compress(i, one.file, true);
+        const again = await this.compress(i, one.file, 'always');
         if (again) await this.uploadVideo(i, again.files, fields);
       }
     }
@@ -380,10 +373,14 @@ export class MediaUploadComponent {
   }
 
   /** `null`: it did not work out or was cancelled, and the list says so. */
-  private async compress(at: number, file: File, force = false) {
+  private async compress(
+    at: number,
+    file: File,
+    transcode: Transcode = 'auto',
+  ) {
     this.start(at, 'compressing');
     const last = await lastValueFrom(
-      this.compressor.run(file, force).pipe(
+      this.compressor.run(file, transcode).pipe(
         tap(message => {
           if ('share' in message) this.progress(at, message.share);
         }),

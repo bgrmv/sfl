@@ -208,6 +208,38 @@ export class MediaService implements OnModuleInit {
     }
   }
 
+  /** The moving preview of a video that came without one (S15.28). */
+  async addMotion(id: string, moving: Buffer | undefined) {
+    if (!moving?.length) throw new BadRequestException('There is no preview');
+    checkMotion(moving);
+    const media = await this.model.findById(id).lean<StoredMedia>().exec();
+    if (!media || !isVideoFile(media)) {
+      throw new NotFoundException('The video is not found');
+    }
+    // Browsers keep the file for good: another one at the same address would not be seen
+    const there = () =>
+      new ConflictException('The video has a moving preview already');
+    if (media.motion) throw there();
+    await this.needPlace(moving.length);
+    // Aside first: of two at once only the one that is written down gets to the album
+    const mine = join(incomingDir(this.images.dir), randomUUID());
+    await writeFile(mine, moving);
+    try {
+      const changed = await this.model
+        .findOneAndUpdate(
+          { _id: media._id, motion: { $ne: true } },
+          { $set: { motion: true }, $inc: { bytes: moving.length } },
+          { returnDocument: 'after' },
+        )
+        .exec();
+      if (!changed) throw there();
+      await rename(mine, this.motionPath(media.file));
+      return await this.forStaff(changed);
+    } finally {
+      await unlink(mine).catch(() => undefined);
+    }
+  }
+
   private async factsOf({ path, size }: { path: string; size: number }) {
     const file = await open(path);
     try {

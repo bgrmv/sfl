@@ -35,6 +35,7 @@ import {
 } from '@nestjs/swagger';
 import {
   MEDIA_MAX_BYTES,
+  MOTION_MAX_BYTES,
   VIDEO_MAX_BYTES,
   mediaBulkSchema,
   mediaInputSchema,
@@ -352,6 +353,37 @@ export class MediaController {
     );
     res.setHeader('Cache-Control', cacheFor(byKey));
     return new StreamableFile(stream, { type: 'image/webp' });
+  }
+
+  // For a video that came without it: the browser of the moderator makes it from the file (S15.28)
+  @Can('media.manage')
+  @Post(':id/motion')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['motion'],
+      properties: {
+        motion: {
+          type: 'string',
+          format: 'binary',
+          description: 'Animated WebP, up to 2 MB and 640 px',
+        },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('motion', {
+      dest: '',
+      limits: { fileSize: MOTION_MAX_BYTES, files: 1 },
+    }),
+  )
+  @Answers('Media')
+  async addMotion(
+    @Param('id', ObjectIdPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return await this.media.addMotion(id, file?.buffer);
   }
 
   // By parts: without `Range` an iPhone does not play a video and nothing can be rewound (S15.20)
