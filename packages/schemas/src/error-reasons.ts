@@ -26,7 +26,7 @@ export const ERROR_REASONS = {
   NOTIFICATION_NOT_FOUND: 'The notification is not found',
   PHOTO_DAMAGED: 'The photo is damaged and cannot be read',
   PHOTO_FORMAT:
-    'Only JPEG, PNG and WebP photos are accepted. A photo of an iPhone (HEIC) must be saved as JPEG first',
+    'Only JPEG, PNG, WebP and GIF photos are accepted. A photo of an iPhone (HEIC) must be saved as JPEG first',
   PHOTO_NOT_FOUND: 'The photo is not found',
   PHOTO_REQUIRED: 'A photo is required (field "file")',
   PHOTO_TOO_LARGE: 'The photo has too many pixels: up to 50 megapixels',

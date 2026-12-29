@@ -6,6 +6,10 @@ export const LV: MediaTexts = {
   empty: 'Fotogrāfiju vēl nav.',
   open: title => `Atvērt: ${title}`,
   play: 'Skatīties',
+  stop: 'Apturēt',
+  moving: 'GIF attēls',
+  cannotPlay:
+    'Šī pārlūkprogramma nevar atskaņot video. Atjauniniet to vai lejupielādējiet failu.',
   playIt: title => `Skatīties: ${title}`,
   close: 'Aizvērt',
   previous: 'Atpakaļ',

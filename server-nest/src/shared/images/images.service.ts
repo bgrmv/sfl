@@ -1,20 +1,34 @@
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AVATAR_SIZES, MEDIA_SIZES, type CropInput } from '@sfl/schemas';
+import {
+  AVATAR_SIZES,
+  type CropInput,
+  MEDIA_SIZES,
+  MOTION_MAX_BYTES,
+} from '@sfl/schemas';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 
 import { detectImageType } from './image-type';
+import { checkMotion, MAX_SIDE } from './motion';
 import { takenAtOf } from './taken-at';
+import { isPlainWebp } from './webp';
 import { refusal } from 'src/shared/utils/refusal';
 
 /** A photo of 48 MP passes, a "bomb" of a small file and a huge picture does not. */
 const MAX_PIXELS = 50_000_000;
 const LARGEST = MEDIA_SIZES[MEDIA_SIZES.length - 1];
 const QUALITY = 80;
+/** A photo compressed at home (S15.23); a heavier one is compressed again. */
+const READY_MAX = 2 * 1024 * 1024;
+/** All the frames of a moving photo together: 20 seconds of a phone GIF. */
+const MOVING_PIXELS = 100_000_000;
+const FRAMES_MAX = 300;
 const AVATAR = /^avatars\/([0-9a-f-]{36})$/;
+
+const LONG = 'The moving picture is too long: cut it to some seconds';
 
 export interface PhotoCopy {
   /** The step of the ladder the copy was made for: the name of its file. */
@@ -56,8 +70,19 @@ export class ImagesService implements OnModuleInit {
       const takenAt = await takenAtOf(content);
       const pixels = await this.read(content);
       const long = Math.max(pixels.width, pixels.height);
+      const ready =
+        content.length <= READY_MAX &&
+        detectImageType(content) === 'image/webp' &&
+        isPlainWebp(content) &&
+        (await sharp(content).metadata()).width === pixels.width;
       const copies: { copy: PhotoCopy; data: Buffer }[] = [];
       for (const size of MEDIA_SIZES) {
+        // Compressed once more it would only look worse
+        if (ready && size >= long) {
+          const { width, height } = pixels;
+          copies.push({ copy: { size, width, height }, data: content });
+          break;
+        }
         const { data, info } = await this.open(pixels)
           .resize(size, size, { fit: 'inside', withoutEnlargement: true })
           .webp({ quality: QUALITY })
@@ -83,6 +108,52 @@ export class ImagesService implements OnModuleInit {
       bytes: copies.reduce((sum, c) => sum + c.data.length, 0),
       takenAt,
     };
+  }
+
+  /**
+   * The moving picture of a GIF or an animated WebP (S15.23), or `null` for a still one. A good small
+   * WebP is taken as it came, the rest becomes one.
+   */
+  async moving(content: Buffer): Promise<Buffer | null> {
+    const type = detectImageType(content);
+    if (type !== 'image/gif' && type !== 'image/webp') return null;
+    return this.alone(async () => {
+      const { pages = 1, width, height } = await sharp(content).metadata();
+      if (pages < 2) return null;
+      if (type === 'image/webp' && content.length <= MOTION_MAX_BYTES) {
+        try {
+          checkMotion(content);
+          return content;
+        } catch {
+          // Too large, or with data of a phone: it is made anew
+        }
+      }
+      if (pages > FRAMES_MAX || pages * width * height > MOVING_PIXELS) {
+        throw new BadRequestException(LONG);
+      }
+      for (const [side, quality] of [
+        [MAX_SIDE, 60],
+        [480, 45],
+      ]) {
+        const data = await sharp(content, {
+          animated: true,
+          limitInputPixels: MOVING_PIXELS,
+        })
+          .resize({
+            // The frames stand one under another: only the width can be limited
+            width: Math.round(
+              width * Math.min(1, side / Math.max(width, height)),
+            ),
+          })
+          .webp({ quality, loop: 0 })
+          .toBuffer()
+          .catch(() => {
+            throw new BadRequestException(refusal('PHOTO_DAMAGED'));
+          });
+        if (data.length <= MOTION_MAX_BYTES) return data;
+      }
+      throw new BadRequestException(LONG);
+    });
   }
 
   copyPath(base: string, size: number, dir = this.dir) {

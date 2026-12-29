@@ -55,7 +55,7 @@ export const RU: MessageTexts = {
     NOTIFICATION_NOT_FOUND: 'Уведомление не найдено',
     PHOTO_DAMAGED: 'Фото повреждено, его не удалось прочитать',
     PHOTO_FORMAT:
-      'Подходят только фото JPEG, PNG и WebP. Фото с iPhone (HEIC) сначала сохраните как JPEG',
+      'Подходят только фото JPEG, PNG, WebP и GIF. Фото с iPhone (HEIC) сначала сохраните как JPEG',
     PHOTO_NOT_FOUND: 'Фото не найдено',
     PHOTO_REQUIRED: 'Выберите фото',
     PHOTO_TOO_LARGE: 'Фото слишком большое: не больше 50 мегапикселей',

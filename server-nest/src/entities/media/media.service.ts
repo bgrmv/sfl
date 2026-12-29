@@ -20,7 +20,7 @@ import type {
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
-import { MEDIA_MAX_BYTES, MOTION_MAX_BYTES } from '@sfl/schemas';
+import { GIF_MAX_BYTES, MEDIA_MAX_BYTES, MOTION_MAX_BYTES } from '@sfl/schemas';
 import {
   createHash,
   createHmac,
@@ -47,7 +47,13 @@ import sharp from 'sharp';
 import { detectImageType, EXTENSIONS } from 'src/shared/images/image-type';
 import { checkMotion } from 'src/shared/images/motion';
 import { ImagesService } from 'src/shared/images/images.service';
-import { readMp4, VideoRefused } from 'src/shared/video/mp4';
+import { clockOf, dateInName } from 'src/shared/images/taken-at';
+import {
+  readVideo,
+  VIDEO_TYPES,
+  type VideoFormat,
+  VideoRefused,
+} from 'src/shared/video/video';
 import { EnumGameStatus, Game } from '../games/game.schema';
 import { incomingDir } from './incoming';
 import type { MediaQuery } from './media.query';
@@ -58,13 +64,14 @@ import { refusal } from 'src/shared/utils/refusal';
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
 /** What this service writes; anything else in the folder is not ours to touch. */
-const OURS = /^[0-9a-f-]{36}(-\d+|-motion)?\.(webp|jpg|png|mp4)$/;
+const OURS = /^[0-9a-f-]{36}(-\d+|-motion)?\.(webp|jpg|png|gif|mp4|webm)$/;
 
 type StoredMedia = Media & { _id: Types.ObjectId };
 type Origin = Pick<Media, 'kind' | 'source' | 'videoId'>;
 
 /** A file received to the disk. */
-type Received = { path: string; size: number } | undefined;
+type Received =
+  { path: string; size: number; originalname?: string } | undefined;
 
 const motionOf = (file: string) => `${baseOf(file)}-motion.webp`;
 const oid = (value: string) => new Types.ObjectId(value);
@@ -100,12 +107,24 @@ export class MediaService implements OnModuleInit {
     await mkdir(dir, { recursive: true });
   }
 
-  async upload(content: Buffer | undefined, input: MediaInput) {
+  async upload(content: Buffer | undefined, input: MediaInput, name?: string) {
     if (!content?.length) {
       throw new BadRequestException(refusal('PHOTO_REQUIRED'));
     }
+    if (
+      detectImageType(content) === 'image/gif' &&
+      content.length > GIF_MAX_BYTES
+    ) {
+      throw new PayloadTooLargeException('The GIF is over 10 MB');
+    }
     const hash = createHash('sha256').update(content).digest('hex');
-    return this.add(content, hash, { kind: 'photo', source: 'upload' }, input);
+    return this.add(
+      content,
+      hash,
+      { kind: 'photo', source: 'upload' },
+      input,
+      dateInName(name),
+    );
   }
 
   /**
@@ -142,10 +161,18 @@ export class MediaService implements OnModuleInit {
 
     const base = randomUUID();
     const { variants, bytes } = await this.images.storePhoto(
-      picture ? await readFile(picture.path) : await plainPicture(facts),
+      picture
+        ? await readFile(picture.path)
+        : // The first frame of the moving preview is better than no picture
+          moving
+          ? await sharp(moving).png().toBuffer()
+          : await plainPicture(facts),
       base,
     );
-    const path = join(this.images.dir, `${base}.mp4`);
+    const taken = facts.takenAt
+      ? clockOf(facts.takenAt)
+      : dateInName(file.originalname);
+    const path = join(this.images.dir, `${base}.${facts.format}`);
     try {
       await rename(file.path, path);
       if (moving) await writeFile(this.motionPath(path), moving);
@@ -153,7 +180,10 @@ export class MediaService implements OnModuleInit {
         kind: 'video',
         source: 'upload',
         ...links,
-        file: `${base}.mp4`,
+        season: links.season ?? (input.gameId ? null : seasonByDate(taken)),
+        takenAt: taken,
+        at: taken ?? new Date(),
+        file: `${base}.${facts.format}`,
         hash,
         variants,
         bytes: bytes + size,
@@ -169,7 +199,7 @@ export class MediaService implements OnModuleInit {
   private async factsOf({ path, size }: { path: string; size: number }) {
     const file = await open(path);
     try {
-      return await readMp4(file, size);
+      return await readVideo(file, size);
     } catch (error) {
       if (error instanceof VideoRefused) {
         throw new BadRequestException(error.message);
@@ -209,6 +239,7 @@ export class MediaService implements OnModuleInit {
     hash: string,
     origin: Origin,
     input: MediaInput,
+    named: Date | null = null,
   ) {
     const known = await this.known(hash);
     if (known) return known;
@@ -220,12 +251,15 @@ export class MediaService implements OnModuleInit {
       content,
       base,
     );
-    // The copies are made, so the type is one of the three
+    // The copies are made, so the type is one of the known
     const file = `${base}.${EXTENSIONS[detectImageType(content)!]}`;
     const path = join(this.images.dir, file);
     // The day the picture of a video was made says nothing about the video
-    const taken = origin.kind === 'photo' ? takenAt : null;
+    const taken = origin.kind === 'photo' ? (takenAt ?? named) : null;
     try {
+      const moving =
+        origin.kind === 'photo' ? await this.images.moving(content) : null;
+      if (moving) await writeFile(this.motionPath(path), moving);
       await writeFile(path, content, { flag: 'wx' });
       const created = await this.model.create({
         ...origin,
@@ -234,7 +268,8 @@ export class MediaService implements OnModuleInit {
         file,
         hash,
         variants,
-        bytes: bytes + content.length,
+        bytes: bytes + content.length + (moving?.length ?? 0),
+        ...(moving ? { motion: true } : {}),
         takenAt: taken,
         at: taken ?? new Date(),
       });
@@ -525,10 +560,15 @@ export class MediaService implements OnModuleInit {
         ? await stat(path).catch(() => undefined)
         : undefined;
     if (!info) throw new NotFoundException('The video is not found');
-    return { path: path!, size: info.size, byKey: !!key };
+    return {
+      path: path!,
+      type: videoType(media!.file),
+      size: info.size,
+      byKey: !!key,
+    };
   }
 
-  /** The moving preview of a video (S15.22). */
+  /** The moving preview of a video (S15.22), or a photo that moves (S15.23). */
   async openMotion(id: string, key?: string) {
     const media = await this.opened(id, key);
     const path = media?.motion && this.motionPath(media.file);
@@ -571,7 +611,7 @@ export class MediaService implements OnModuleInit {
     return {
       stream: createReadStream(path),
       type: isVideoFile(media)
-        ? 'video/mp4'
+        ? videoType(media.file)
         : (type ?? 'application/octet-stream'),
       name: `sfl-${id}.${extension}`,
     };
@@ -773,6 +813,9 @@ export class MediaService implements OnModuleInit {
 
 const isVideoFile = (media: Pick<Media, 'kind' | 'source'>) =>
   media.kind === 'video' && media.source === 'upload';
+
+const videoType = (file: string) =>
+  VIDEO_TYPES[file.split('.').pop() as VideoFormat];
 
 /** A video without a picture: a dark one of its shape, the sign of a video is drawn over it. */
 const plainPicture = ({ width, height }: { width: number; height: number }) =>

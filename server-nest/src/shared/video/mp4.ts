@@ -1,28 +1,18 @@
 import type { FileHandle } from 'node:fs/promises';
 
-/** The long side of a video on the site, in pixels: what the script makes (S15.20). */
-export const VIDEO_MAX_SIDE = 1280;
-/** The headers of ten minutes take well under 1 MB; more is not a video for the site. */
-const HEADERS_MAX = 8 * 1024 * 1024;
+import {
+  factsFrom,
+  HEADERS_MAX,
+  PARTS_MAX,
+  PLACE,
+  refuse,
+  type VideoFacts,
+} from './facts';
+
 /** What the script writes at the top of the file; phones add boxes of their own with their data. */
 const TOP = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide']);
-/** The place of the shot as iPhone, Android and 3GPP write it. */
-const PLACE = /\xa9xyz|loci|location/i;
-
-export interface VideoFacts {
-  /** Whole seconds, at least one. */
-  duration: number;
-  /** As it is shown, after the turn. */
-  width: number;
-  height: number;
-}
-
-/** Why a file cannot be on the site; the text is for the person who uploads it. */
-export class VideoRefused extends Error {}
-
-const refuse = (reason: string): never => {
-  throw new VideoRefused(`${reason}: compress it with sfl-video.cmd`);
-};
+/** Times of an MP4 begin here. */
+const EPOCH = Date.UTC(1904, 0);
 
 interface Box {
   type: string;
@@ -42,13 +32,16 @@ export async function readMp4(
 ): Promise<VideoFacts> {
   let moov: Buffer | null = null;
   let media = false;
-  for (let at = 0, first = true; at < size; first = false) {
+  let parts = 0;
+  for (let at = 0; at < size;) {
     const head = Buffer.alloc(16);
     const { bytesRead } = await file.read(head, 0, 16, at);
     const box = bytesRead >= 8 ? boxAt(head, 0, bytesRead) : null;
-    if (first && box?.type !== 'ftyp') refuse('It is not an MP4');
+    if (!at && box?.type !== 'ftyp') refuse('It is not an MP4 or a WebM');
     // A box longer than the file: the copy was cut
-    if (!box || at + box.end > size) return refuse('The file is damaged');
+    if (!box || at + box.end > size || ++parts > PARTS_MAX) {
+      return refuse('The file is damaged');
+    }
     if (!TOP.has(box.type)) refuse('It has data of a phone');
     if (box.type === 'mdat') media = true;
     if (box.type === 'moov') {
@@ -97,14 +90,8 @@ function factsOf(moov: Buffer): VideoFacts {
   if (video.length !== 1 || sounds > 1) {
     refuse('One picture and one sound are needed');
   }
-  const { width, height } = shownSize(video[0]);
-  if (!width || !height) refuse('The file is damaged');
-  if (Math.max(width, height) > VIDEO_MAX_SIDE) {
-    refuse(`It is over ${VIDEO_MAX_SIDE} px`);
-  }
-  const seconds = secondsOf(inside(moov, 'mvhd'));
-  if (!(seconds > 0)) refuse('The file is damaged');
-  return { duration: Math.max(1, Math.round(seconds)), width, height };
+  const mvhd = inside(moov, 'mvhd');
+  return factsFrom(secondsOf(mvhd), shownSize(video[0]), madeAt(mvhd));
 }
 
 /** The descriptions of the file and of a track, and anything a program put there itself. */
@@ -125,6 +112,13 @@ function secondsOf(mvhd: Buffer): number {
   return mvhd[0] === 1
     ? Number(mvhd.readBigUInt64BE(24)) / mvhd.readUInt32BE(20)
     : mvhd.readUInt32BE(16) / mvhd.readUInt32BE(12);
+}
+
+/** Zero when nobody wrote it, as after the script. */
+function madeAt(mvhd: Buffer): Date | null {
+  const seconds =
+    mvhd[0] === 1 ? Number(mvhd.readBigUInt64BE(4)) : mvhd.readUInt32BE(4);
+  return seconds ? new Date(EPOCH + seconds * 1000) : null;
 }
 
 function shownSize(track: Buffer) {

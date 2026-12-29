@@ -42,7 +42,7 @@ describe('MovingPreviewComponent (S15.22)', () => {
     };
   };
 
-  it('loads nothing until it is seen, plays for four seconds, plays again under the mouse', () => {
+  it('loads nothing until it is seen, plays for five seconds, plays again under the mouse', () => {
     const a = preview('a');
     expect(a.img()).toBeNull();
     a.see(true);
@@ -50,7 +50,9 @@ describe('MovingPreviewComponent (S15.22)', () => {
     expect(a.img()!.classList).not.toContain('on');
     a.img()!.dispatchEvent(new Event('load'));
     expect(a.img()!.classList).toContain('on');
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(4900);
+    expect(a.img()).not.toBeNull();
+    vi.advanceTimersByTime(100);
     expect(a.img()).toBeNull();
     a.fixture.nativeElement.dispatchEvent(new Event('mouseenter'));
     expect(a.img()).not.toBeNull();

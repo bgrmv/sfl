@@ -7,6 +7,11 @@ export const EN = {
   empty: 'No photos yet.',
   open: (title: string) => `Open ${title}`,
   play: 'Play',
+  stop: 'Stop',
+  /** The mark of a photo that moves */
+  moving: 'GIF',
+  cannotPlay:
+    'This browser cannot play the video. Update the browser or download the file.',
   playIt: (title: string) => `Play ${title}`,
   close: 'Close',
   previous: 'Previous',

@@ -74,6 +74,52 @@ describe('API: media', () => {
     (await t.api().get(`/rest/media/${id}/file`).query(query)).status;
 
   describe('a photo comes in', () => {
+    it('a GIF is a photo that moves and can be the preview of its game (S15.23)', async () => {
+      const before = files();
+      const gif = await sharp(
+        Buffer.alloc(40 * 20 * 2 * 3, 90).fill(200, 2400),
+        {
+          raw: { width: 40, height: 40, channels: 3, pageHeight: 20 },
+        },
+      )
+        .gif()
+        .toBuffer();
+      const gameId = await game('published');
+      await add({ gameId });
+      const res = await upload(
+        { gameId },
+        gif,
+        'photo-2026-05-02_20-14-15.gif',
+      );
+      expect(res.body.data).toMatchObject({
+        kind: 'photo',
+        motion: true,
+        takenAt: '2026-05-02T20:14:15.000Z',
+      });
+      const { id } = res.body.data;
+      const moving = await t.api().get(`/rest/media/${id}/motion`).buffer(true);
+      expect(await sharp(moving.body).metadata()).toMatchObject({
+        format: 'webp',
+        pages: 2,
+      });
+      await t
+        .api()
+        .patch(`/rest/media/${id}`)
+        .set(auth())
+        .send({ cover: true });
+      const covers = await t.api().get(`/rest/media/covers?gameIds=${gameId}`);
+      expect(covers.body.data[0]).toMatchObject({
+        photos: 2,
+        cover: { id, motion: true },
+      });
+      for (const one of await ids({ gameId })) {
+        await t.api().delete(`/rest/media/${one}`).set(auth());
+      }
+      expect(files()).toEqual(before);
+      const heavy = Buffer.concat([gif, Buffer.alloc(10 * 1024 * 1024)]);
+      expect((await upload({}, heavy, 'a.gif')).status).toBe(413);
+    });
+
     it('with a caption, players and a season; what is on the disk is not told', async () => {
       const before = files().length;
       const res = await upload({

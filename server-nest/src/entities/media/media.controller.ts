@@ -123,7 +123,7 @@ export class MediaController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body(new ZodValidationPipe(uploadFields)) input: MediaInput,
   ) {
-    return await this.media.upload(file?.buffer, input);
+    return await this.media.upload(file?.buffer, input, file?.originalname);
   }
 
   // `cover` is the picture of the video, `motion` its moving preview: the script makes all three
@@ -138,7 +138,8 @@ export class MediaController {
         file: {
           type: 'string',
           format: 'binary',
-          description: 'MP4 of H.264 and AAC, up to 250 MB and 1280 px',
+          description:
+            'MP4 of H.264 and AAC or WebM of VP9 and Opus, up to 250 MB and 1280 px',
         },
         cover: { type: 'string', format: 'binary' },
         motion: {
@@ -317,7 +318,7 @@ export class MediaController {
     return new StreamableFile(stream, { type: 'image/webp' });
   }
 
-  // The moving preview: a picture for <img>, as the copies are (S15.22)
+  // The moving preview of a video, or a GIF: a picture for <img>, as the copies are (S15.22)
   @Public()
   @Get(':id/motion')
   @ApiQuery({
@@ -357,7 +358,10 @@ export class MediaController {
   @Header('Accept-Ranges', 'bytes')
   @ApiOkResponse({
     description: 'The video; 206 with the part named by `Range`',
-    content: { 'video/mp4': { schema: { type: 'string', format: 'binary' } } },
+    content: {
+      'video/mp4': { schema: { type: 'string', format: 'binary' } },
+      'video/webm': { schema: { type: 'string', format: 'binary' } },
+    },
   })
   async watch(
     @Param('id', ObjectIdPipe) id: string,
@@ -365,7 +369,7 @@ export class MediaController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { path, size, byKey } = await this.media.videoFile(
+    const { path, type, size, byKey } = await this.media.videoFile(
       id,
       typeof key === 'string' ? key : undefined,
     );
@@ -389,8 +393,10 @@ export class MediaController {
     }
     res.setHeader('Cache-Control', cacheFor(byKey));
     return new StreamableFile(createReadStream(path, { start, end }), {
-      type: 'video/mp4',
+      type,
       length: end - start + 1,
+      // A save of the browser takes this name
+      disposition: `inline; filename="sfl-${id}.${type.split('/')[1]}"`,
     });
   }
 
