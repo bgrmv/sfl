@@ -11,7 +11,7 @@ import {
 } from '@sfl/domain';
 import type { FeatureKey } from '@sfl/schemas';
 import { Model } from 'mongoose';
-import { clientUrl } from 'src/shared/utils/client-url';
+import { siteUrl } from 'src/shared/utils/client-url';
 
 import { FeaturesService } from '../features/features.service';
 import { EnumGameStatus, Game, IGame } from './game.schema';
@@ -36,7 +36,7 @@ export class GamesCalendarService {
     return gamesCalendar(
       await this.games(today),
       today,
-      clientUrl(this.config),
+      siteUrl(this.config),
       GAME_HOURS,
       texts,
     );
@@ -46,7 +46,7 @@ export class GamesCalendarService {
     return nextCalendarGame(
       await this.games(today),
       today,
-      clientUrl(this.config),
+      siteUrl(this.config),
       GAME_HOURS,
       texts,
     );

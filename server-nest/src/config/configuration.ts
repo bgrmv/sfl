@@ -15,6 +15,8 @@ export default () => {
     PORT: num({ default: 3001 }), // Server PORT
     CLIENT_HOSTNAME: str(),
     CLIENT_PORT: num(),
+    // The address in the previews of links, sitemap.xml and the calendar (S10.78); empty: CLIENT_HOSTNAME
+    PUBLIC_URL: str({ default: '' }),
 
     // Where the uploaded photos are kept (S10.19); a volume in production
     MEDIA_DIR: str({ default: './_media' }),
@@ -75,6 +77,10 @@ export default () => {
     if (!Number.isInteger(env[name]) || env[name] < 1) {
       throw new Error(`${name} must be a whole number, at least 1`);
     }
+  }
+
+  if (env.PUBLIC_URL && !/^https?:\/\/[^/?#\s]+\/?$/.test(env.PUBLIC_URL)) {
+    throw new Error('PUBLIC_URL must be an address like https://example.com');
   }
 
   // A dev or test run never gets a remote (production) database

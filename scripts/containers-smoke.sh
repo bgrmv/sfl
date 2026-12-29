@@ -138,7 +138,12 @@ const get = (url, headers = {}) => fetch(url, {
   for (const host of ['sfl-prod-app', '$address'])
     await assert.rejects(get('http://' + host + ':3001/rest/version'), host);
   assert.equal((await get('$SITE/rest/version')).status, 200);
-  assert.equal((await get('$SITE/')).status, 200);
+  const page = await (await get('$SITE/')).text();
+  assert.ok(page.includes('content=\"$SITE/rest/previews/default\"'), 'no preview in the page');
+  // Without its fonts the picture is drawn too, but empty and under 5 KB (S10.78)
+  const picture = await get('$SITE/rest/previews/default');
+  assert.equal(picture.headers.get('content-type'), 'image/png');
+  assert.ok((await picture.arrayBuffer()).byteLength > 10_000, 'a picture without text');
   console.log('ok');
 })();
 "

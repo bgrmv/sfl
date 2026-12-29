@@ -69,6 +69,8 @@ COPY --from=build /repo/packages/schemas/dist /app/packages/schemas/dist
 COPY --from=build /repo/packages/domain/dist /app/packages/domain/dist
 COPY --from=build /repo/server-nest/dist ./dist
 COPY --from=build /repo/server-nest/public ./public
+# The fonts of the pictures of links (S10.78)
+COPY --from=build /repo/server-nest/assets ./assets
 COPY --from=build /repo/client/dist/browser ./public
 RUN mkdir -p /data/media /data/backups logs && chown -R node:node /data /app/server-nest/logs
 USER node
