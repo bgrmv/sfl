@@ -29,6 +29,7 @@ const transform = (_doc: unknown, ret: Record<string, any>) => ({
   ...(ret.duration ? { duration: ret.duration } : {}),
   ...(ret.motion ? { motion: true } : {}),
   ...(ret.cover ? { cover: true } : {}),
+  ...(ret.place ? { place: ret.place } : {}),
 });
 
 @Schema({
@@ -101,6 +102,10 @@ export class Media {
   /** The preview of its game, chosen by a person (S15.21). */
   @Prop({ type: Boolean, default: undefined })
   cover?: boolean;
+
+  /** The number in the album of its game (S15.24); without it a photo goes after those that have it. */
+  @Prop({ type: Number, default: undefined })
+  place?: number;
 
   @Prop({ type: [{ type: Types.ObjectId, ref: 'Player' }], default: [] })
   playerIds: Types.ObjectId[];

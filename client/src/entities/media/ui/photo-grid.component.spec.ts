@@ -33,7 +33,7 @@ function setup(photos: MediaDTO[], inputs: Record<string, unknown> = {}) {
     [...el.querySelectorAll('button')]
       .find(
         b =>
-          b.getAttribute('aria-label') === name ||
+          `${b.getAttribute('aria-label')},`.startsWith(`${name},`) ||
           b.textContent?.trim() === name,
       )!
       .click();

@@ -12,6 +12,7 @@ import type {
   MediaDTO,
   MediaFolders,
   MediaInput,
+  MediaOrderInput,
   MediaPatch,
   MediaSummary,
   YoutubeInput,
@@ -123,6 +124,14 @@ export class MediaService {
   bulk(input: MediaBulkInput): Observable<MediaDTO[]> {
     return this.http.patch<MediaBulkInput, unknown>('media/bulk', input).pipe(
       checkedResponse(mediasSchema, 'PATCH media/bulk'),
+      map(list => list as MediaDTO[]),
+    );
+  }
+
+  /** The whole album of a game in a new order (S15.24); a 409 when somebody changed it meanwhile. */
+  order(input: MediaOrderInput): Observable<MediaDTO[]> {
+    return this.http.put<unknown>('media/order', input).pipe(
+      checkedResponse(mediasSchema, 'PUT media/order'),
       map(list => list as MediaDTO[]),
     );
   }

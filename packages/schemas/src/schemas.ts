@@ -571,6 +571,8 @@ export const mediaShape = z.object({
   createdAt: z.nullable(z.string()),
   /** Chosen as the preview of its game (S15.21); at most one in a game. */
   cover: z.optional(z.boolean()),
+  /** The number in the album of its game, once a person has put it in order (S15.24). */
+  place: z.optional(z.int()),
   /** Opens the file of a photo that is not public; only for who keeps the photos. */
   key: z.optional(z.string()),
   /** The same file was there already: this is the old record, nothing was added. */
@@ -638,6 +640,18 @@ export const mediaBulkSchema = z.object({
       .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(80)))
       .check(z.maxLength(20)),
   ),
+});
+
+const mediaOrderIds = z
+  .array(objectIdText)
+  .check(z.minLength(1), z.maxLength(MEDIA_PAGE_MAX));
+/** `PUT /media/order`: the whole album of a game in the order a person chose (S15.24). */
+export const mediaOrderSchema = z.object({
+  gameId: objectIdText,
+  /** The order the person saw: another one on the server means somebody changed it meanwhile. */
+  was: mediaOrderIds,
+  /** The same ids in the new order; `null`: by the time they were taken again. */
+  ids: z.nullable(mediaOrderIds),
 });
 
 /** `GET /media/folders`: the virtual folders of the album, the newest season first (S15.9). */

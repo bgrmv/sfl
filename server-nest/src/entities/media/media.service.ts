@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -16,11 +17,17 @@ import type {
   MediaDTO,
   MediaFolders,
   MediaInput,
+  MediaOrderInput,
   MediaPatch,
   MediaSummary,
   YoutubeInput,
 } from '@sfl/schemas';
-import { GIF_MAX_BYTES, MEDIA_MAX_BYTES, MOTION_MAX_BYTES } from '@sfl/schemas';
+import {
+  GIF_MAX_BYTES,
+  MEDIA_MAX_BYTES,
+  MEDIA_PAGE_MAX,
+  MOTION_MAX_BYTES,
+} from '@sfl/schemas';
 import {
   createHash,
   createHmac,
@@ -63,6 +70,10 @@ import { refusal } from 'src/shared/utils/refusal';
 
 export const MEDIA_PAGE_DEFAULT = 60;
 const HOUR = 3_600_000;
+/** In the album of a game the numbered ones go first, the rest after them by time (S15.24). */
+const IN_PLACE = {
+  $addFields: { turn: { $ifNull: ['$place', Number.MAX_SAFE_INTEGER] } },
+};
 /** What this service writes; anything else in the folder is not ours to touch. */
 const OURS = /^[0-9a-f-]{36}(-\d+|-motion)?\.(webp|jpg|png|gif|mp4|webm)$/;
 
@@ -345,12 +356,26 @@ export class MediaService implements OnModuleInit {
       ...(marks.length ? [{ [match === 'any' ? '$or' : '$and']: marks }] : []),
     ];
     const dir = sort === 'old' ? 1 : -1;
-    const media = await this.model
-      .find(conditions.length ? { $and: conditions } : {})
-      .sort({ at: dir, _id: dir })
-      .skip(offset)
-      .limit(limit)
-      .exec();
+    const filter = conditions.length ? { $and: conditions } : {};
+    const media =
+      query.gameId && sort === 'old'
+        ? (
+            await this.model
+              .aggregate<StoredMedia>([
+                { $match: filter },
+                IN_PLACE,
+                { $sort: { turn: 1, at: 1, _id: 1 } },
+                { $skip: offset },
+                { $limit: limit },
+              ])
+              .exec()
+          ).map(item => this.model.hydrate(item))
+        : await this.model
+            .find(filter)
+            .sort({ at: dir, _id: dir })
+            .skip(offset)
+            .limit(limit)
+            .exec();
     return media.map(item =>
       staff ? this.forStaff(item) : (item.toJSON() as unknown as MediaDTO),
     );
@@ -402,7 +427,8 @@ export class MediaService implements OnModuleInit {
           },
         },
         // 'photo' goes before 'video'
-        { $sort: { cover: -1, kind: 1, at: 1, _id: 1 } },
+        IN_PLACE,
+        { $sort: { cover: -1, kind: 1, turn: 1, at: 1, _id: 1 } },
         {
           $group: {
             _id: '$gameId',
@@ -662,11 +688,53 @@ export class MediaService implements OnModuleInit {
       : this.setCover(media, cover);
   }
 
-  /** The preview of a game is of that game only: in another one it is a photo like the others. */
+  /**
+   * The album of a game in the order a person chose (S15.24). The whole order goes at once with the
+   * one the person saw: a stale one is refused, so nobody wipes the work of another.
+   */
+  async order({ gameId, was, ids }: MediaOrderInput): Promise<MediaDTO[]> {
+    const album = () =>
+      this.find(
+        {
+          gameId,
+          sort: 'old',
+          match: 'all',
+          all: true,
+          limit: MEDIA_PAGE_MAX,
+        },
+        true,
+      );
+    const next = ids ?? was;
+    if (
+      new Set(next).size !== was.length ||
+      was.some(id => !next.includes(id))
+    ) {
+      throw new BadRequestException(
+        'The order needs every photo of the game once',
+      );
+    }
+    const now = (await album()).map(m => m.id);
+    if (now.join() !== was.join()) {
+      throw new ConflictException(
+        'The album was changed meanwhile: look at it again',
+      );
+    }
+    await this.model.bulkWrite(
+      next.map((id, i) => ({
+        updateOne: {
+          filter: { _id: oid(id), gameId: oid(gameId) },
+          update: ids ? { $set: { place: i + 1 } } : { $unset: { place: 1 } },
+        },
+      })),
+    );
+    return album();
+  }
+
+  /** The preview and the number are of one game only: in another one it is a photo like the others. */
   private async leaveGame(ids: readonly string[], to: Types.ObjectId | null) {
     await this.model.updateMany(
-      { _id: { $in: ids.map(oid) }, cover: true, gameId: { $ne: to } },
-      { $unset: { cover: 1 } },
+      { _id: { $in: ids.map(oid) }, gameId: { $ne: to } },
+      { $unset: { cover: 1, place: 1 } },
     );
   }
 

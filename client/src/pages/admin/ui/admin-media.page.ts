@@ -10,6 +10,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { GameService, GamesStore } from '@entities/game';
 import {
+  byPlace,
   durationText,
   type MediaFilter,
   MediaService,
@@ -23,6 +24,10 @@ import {
   adminNickname,
 } from '@entities/player';
 import { TagsService } from '@entities/tag';
+import {
+  GameMediaStripComponent,
+  type MarkedPlayer,
+} from './game-media-strip.component';
 import { MediaUploadComponent } from './media-upload.component';
 import { FIRST_SEASON, parseTagList, seasonLabel, seasonOf } from '@sfl/domain';
 import {
@@ -58,7 +63,7 @@ type Queue = (typeof QUEUES)[number];
  */
 @Component({
   selector: 'sfl-admin-media-page',
-  imports: [MediaUploadComponent, ...KIT],
+  imports: [GameMediaStripComponent, MediaUploadComponent, ...KIT],
   providers: [
     MediaService,
     GameService,
@@ -145,7 +150,7 @@ type Queue = (typeof QUEUES)[number];
               id="media-game"
               class="k-select"
               [disabled]="!season()"
-              (change)="gameId.set($any($event.target).value)"
+              (change)="pickGame($any($event.target).value)"
             >
               <option value="">No game</option>
               @for (g of games(); track g.id) {
@@ -171,6 +176,16 @@ type Queue = (typeof QUEUES)[number];
           [fields]="fields()"
           (added)="onAdded($event)"
         />
+        @if (gameId() && album().length) {
+          <h3 class="k-label">In this game · {{ album().length }}</h3>
+          <sfl-game-media-strip
+            [gameId]="gameId()"
+            [squad]="squadToMark()"
+            [nameOf]="nameOf"
+            [items]="album()"
+            (itemsChange)="reordered($event)"
+          />
+        }
       </sfl-card>
 
       <sfl-card
@@ -467,6 +482,27 @@ export class AdminMediaPageComponent {
       .filter(g => g.season === season && g.status !== 'furture');
   protected readonly games = computed(() => this.gamesOf(this.season()));
 
+  // ---- the album of the chosen game (S15.24)
+  protected readonly album = signal<readonly MediaDTO[]>([]);
+  /** The list below changed something: the album is read again. */
+  private readonly touched = signal(0);
+  protected readonly squadToMark = computed<MarkedPlayer[]>(() => {
+    const game = this.games().find(g => g.id === this.gameId());
+    const players = new Map(
+      this.playersStore.playersEntities().map(p => [p.id, p]),
+    );
+    return [...new Set((game?.statistics ?? []).map(s => s.playerId))].map(
+      id => {
+        const player = players.get(id);
+        return {
+          id,
+          label: this.nameOf(id),
+          nickname: player ? adminNickname(player) : '',
+        };
+      },
+    );
+  });
+
   // ---- the list
   protected readonly queue = signal<Queue>('All');
   protected readonly items = signal<readonly MediaDTO[]>([]);
@@ -526,6 +562,19 @@ export class AdminMediaPageComponent {
         untracked(() => this.gamesStore.initGamesStore({ season }));
       }
     });
+    effect(onCleanup => {
+      const gameId = this.gameId();
+      this.touched();
+      if (!gameId) return untracked(() => this.album.set([]));
+      const sub = this.media
+        .find({ gameId, all: true, sort: 'old', limit: 200 })
+        .pipe(toResult())
+        .subscribe(result => {
+          if (result.ok) this.album.set(result.value);
+          else this.notify.fail(apiErrorMessage(result.error));
+        });
+      onCleanup(() => sub.unsubscribe());
+    });
   }
 
   protected seasonName(year: number) {
@@ -536,9 +585,7 @@ export class AdminMediaPageComponent {
     [...this.names()].map(([id, name]) => ({ id, name })),
   );
 
-  protected nameOf(id: string) {
-    return this.names().get(id) ?? 'Player';
-  }
+  protected readonly nameOf = (id: string) => this.names().get(id) ?? 'Player';
 
   protected name(m: MediaDTO, i: number) {
     return m.caption || `${m.kind} ${i + 1}`;
@@ -568,7 +615,12 @@ export class AdminMediaPageComponent {
 
   protected pickSeason(value: string) {
     this.season.set(Number(value) || null);
-    this.gameId.set('');
+    this.pickGame('');
+  }
+
+  protected pickGame(id: string) {
+    this.gameId.set(id);
+    this.album.set([]);
   }
 
   protected pickQueue(name: string) {
@@ -623,7 +675,21 @@ export class AdminMediaPageComponent {
 
   protected onAdded(m: MediaDTO) {
     this.items.update(list => [m, ...list.filter(x => x.id !== m.id)]);
+    if (this.gameId() && m.gameId === this.gameId()) {
+      this.album.update(list =>
+        byPlace([...list.filter(x => x.id !== m.id), m]),
+      );
+    }
     this.loadSummary();
+  }
+
+  /** The list below shows the same photos. */
+  protected reordered(album: readonly MediaDTO[]) {
+    const left = this.album()
+      .filter(m => !album.some(x => x.id === m.id))
+      .map(m => ({ ...m, gameId: null, cover: false }));
+    this.album.set(album);
+    this.replace([...album, ...left]);
   }
 
   protected rename(m: MediaDTO, caption: string) {
@@ -636,6 +702,7 @@ export class AdminMediaPageComponent {
         this.saving.set(null);
         if (!result.ok) return this.notify.fail(apiErrorMessage(result.error));
         this.replace([result.value]);
+        this.touched.update(n => n + 1);
         this.notify.success('Caption saved');
       });
   }
@@ -663,6 +730,7 @@ export class AdminMediaPageComponent {
           this.items.set(before);
           return this.notify.fail(apiErrorMessage(result.error));
         }
+        this.touched.update(n => n + 1);
         this.notify.success(
           cover
             ? 'It is the preview of the game now'
@@ -773,5 +841,6 @@ export class AdminMediaPageComponent {
     }
     // Some of the files may be done even after a failure
     this.load(true);
+    this.touched.update(n => n + 1);
   }
 }

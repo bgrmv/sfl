@@ -12,10 +12,13 @@ import { durationText, mediaSrcset, mediaUrl } from '../lib/media-url';
 import { KIT } from '@shared/ui/kit';
 import { MovingPreviewComponent } from './moving-preview.component';
 import {
+  type GameNumbers,
+  mediaAlt,
   type MediaNames,
-  MediaViewerComponent,
+  NO_GAMES,
   NO_NAMES,
-} from './media-viewer.component';
+} from '../lib/media-alt';
+import { MediaViewerComponent } from './media-viewer.component';
 
 /** The preview and four more; the rest is behind the last tile. */
 const TILES = 5;
@@ -168,15 +171,13 @@ const TILES = 5;
           <button
             type="button"
             [attr.aria-label]="
-              $last && hidden()
-                ? t().openAll(items().length)
-                : t().open(title(m))
+              $last && hidden() ? t().openAll(items().length) : t().open(alt(i))
             "
             (click)="opened.set(i)"
           >
             <img
               decoding="async"
-              alt=""
+              [alt]="alt(i)"
               [attr.loading]="i ? 'lazy' : 'eager'"
               [sizes]="
                 i
@@ -229,6 +230,7 @@ const TILES = 5;
           [start]="opened()!"
           [people]="people()"
           [tags]="tags()"
+          [games]="games()"
           (closed)="opened.set(null)"
         />
       }
@@ -240,6 +242,8 @@ export class GameAlbumComponent {
   readonly media = input.required<readonly MediaDTO[]>();
   readonly people = input<MediaNames>(NO_NAMES);
   readonly tags = input<MediaNames>(NO_NAMES);
+  /** The numbers of the games, for the words that tell a photo. */
+  readonly games = input<GameNumbers>(NO_GAMES);
 
   protected readonly opened = signal<number | null>(null);
   protected readonly items = computed(() => albumOrder(this.media()));
@@ -257,7 +261,11 @@ export class GameAlbumComponent {
   protected readonly srcset = mediaSrcset;
   protected readonly length = durationText;
 
-  protected title(m: MediaDTO) {
-    return m.caption || (m.kind === 'video' ? this.t().video : this.t().photo);
+  protected alt(i: number) {
+    return mediaAlt(this.t(), this.items(), i, {
+      people: this.people(),
+      tags: this.tags(),
+      games: this.games(),
+    });
   }
 }

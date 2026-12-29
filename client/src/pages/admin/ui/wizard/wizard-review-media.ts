@@ -7,26 +7,21 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import {
-  coverOf,
-  GameAlbumComponent,
-  MediaService,
-  mediaUrl,
-} from '@entities/media';
+import { GameAlbumComponent, MediaService } from '@entities/media';
 import type { MediaDTO } from '@sfl/schemas';
-import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
 import { AuthService } from '@shared/auth/auth.service';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { GameMediaStripComponent } from '../game-media-strip.component';
 
 /**
  * The photos and videos of the game on the step Review (S15.21): the album as visitors will see it,
- * and the choice of its preview. Only for who keeps the photos; without photos there is no block.
+ * and the strip that puts it in order (S15.24). Only for who keeps the photos; without photos there is no block.
  */
 @Component({
   selector: 'sfl-wizard-review-media',
-  imports: [GameAlbumComponent, ...KIT],
+  imports: [GameAlbumComponent, GameMediaStripComponent, ...KIT],
   providers: [MediaService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -51,96 +46,19 @@ import { WizardState } from '../../model/wizard.state';
     p {
       margin: 0;
     }
-    fieldset {
-      min-width: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    .choice {
-      display: flex;
-      gap: 8px;
-      padding: 4px;
-      overflow-x: auto;
-    }
-    .choice label {
-      position: relative;
-      flex: none;
-      cursor: pointer;
-    }
-    .choice img {
-      display: block;
-      width: 96px;
-      height: 72px;
-      object-fit: cover;
-      border-radius: var(--sfl-radius);
-      background: var(--sfl-surface-2);
-    }
-    .choice input {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-    }
-    .choice label:has(input:checked) img {
-      outline: 3px solid var(--sfl-accent);
-    }
-    .video {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      padding: 0 6px;
-      border-radius: var(--sfl-radius);
-      background: rgb(0 0 0 / 70%);
-      color: #fff;
-      font-size: var(--sfl-fs-xs);
-    }
   `,
   template: `
     @if (items().length) {
       <section aria-labelledby="wz-media-h">
         <h3 id="wz-media-h">Photo and video · {{ items().length }}</h3>
-        <sfl-game-album [media]="items()" />
-        @if (items().length > 1) {
-          <fieldset [disabled]="saving() || w.mediaLocked()">
-            <legend class="k-label">
-              Preview: what Home and Games show for this game
-            </legend>
-            <div class="choice">
-              @for (m of items(); track m.id; let i = $index) {
-                <label class="k-check">
-                  <img
-                    loading="lazy"
-                    alt=""
-                    [src]="url(m, 320)"
-                  />
-                  <input
-                    type="radio"
-                    name="review-cover"
-                    [attr.aria-label]="m.caption || m.kind + ' ' + (i + 1)"
-                    [checked]="cover() === m.id"
-                    (change)="choose(m)"
-                  />
-                  @if (m.kind === 'video') {
-                    <span
-                      class="video"
-                      aria-hidden="true"
-                    >
-                      ▶
-                    </span>
-                  }
-                </label>
-              }
-            </div>
-          </fieldset>
-        }
-        @if (error()) {
-          <p
-            class="k-callout"
-            role="alert"
-          >
-            {{ error() }}
-          </p>
-        }
+        <sfl-game-album [media]="visible()" />
+        <sfl-game-media-strip
+          [gameId]="w.store.gameId()!"
+          [squad]="w.squadToMark()"
+          [nameOf]="nameOf"
+          [locked]="w.mediaLocked()"
+          [(items)]="items"
+        />
       </section>
     }
   `,
@@ -156,12 +74,12 @@ export class WizardReviewMediaComponent {
   private readonly features = inject(FeatureService);
   private readonly auth = inject(AuthService);
 
-  /** In the order they were taken; a hidden one is not for visitors, so not here. */
   protected readonly items = signal<readonly MediaDTO[]>([]);
-  protected readonly cover = computed(() => coverOf(this.items())?.id);
-  protected readonly saving = signal(false);
-  protected readonly error = signal('');
-  protected readonly url = mediaUrl;
+  /** A hidden one is not for visitors, so not in the album. */
+  protected readonly visible = computed(() =>
+    this.items().filter(m => m.status !== 'hidden'),
+  );
+  protected readonly nameOf = (id: string) => this.w.nameOf(id);
 
   constructor() {
     effect(onCleanup => {
@@ -172,7 +90,6 @@ export class WizardReviewMediaComponent {
           .find({
             gameId,
             all: true,
-            status: 'published',
             sort: 'old',
             limit: 200,
           })
@@ -182,22 +99,5 @@ export class WizardReviewMediaComponent {
       );
       onCleanup(() => sub.unsubscribe());
     });
-  }
-
-  protected choose(m: MediaDTO) {
-    const before = this.items();
-    // At once, so a refusal puts the mark back where it was
-    this.items.set(before.map(x => ({ ...x, cover: x.id === m.id })));
-    this.saving.set(true);
-    this.error.set('');
-    this.media
-      .update(m.id, { cover: true })
-      .pipe(toResult())
-      .subscribe(result => {
-        this.saving.set(false);
-        if (result.ok) return;
-        this.items.set(before);
-        this.error.set(apiErrorMessage(result.error));
-      });
   }
 }

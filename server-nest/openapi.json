@@ -5137,6 +5137,48 @@
         "tags": ["media"]
       }
     },
+    "/rest/media/order": {
+      "put": {
+        "operationId": "MediaController_order",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Media"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
+      }
+    },
     "/rest/media/{id}": {
       "patch": {
         "operationId": "MediaController_update",
@@ -8605,6 +8647,11 @@
           "cover": {
             "type": "boolean"
           },
+          "place": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "key": {
             "type": "string"
           },
@@ -8795,6 +8842,11 @@
                 "cover": {
                   "type": "boolean"
                 },
+                "place": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "key": {
                   "type": "string"
                 },
@@ -8870,6 +8922,35 @@
           }
         },
         "required": ["ids"]
+      },
+      "MediaOrder": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "was": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          "ids": {
+            "nullable": true,
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          }
+        },
+        "required": ["gameId", "was", "ids"]
       },
       "MediaFolders": {
         "type": "array",
@@ -9722,6 +9803,11 @@
                 },
                 "cover": {
                   "type": "boolean"
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 },
                 "key": {
                   "type": "string"

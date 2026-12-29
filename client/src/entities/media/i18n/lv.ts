@@ -15,6 +15,7 @@ export const LV: MediaTexts = {
   previous: 'Atpakaļ',
   next: 'Tālāk',
   at: (place, all) => `${place} no ${all}`,
+  ofGame: number => `${number}. spēle`,
   onYouTube: 'Atvērt vietnē YouTube',
   download: 'Lejupielādēt',
   copy: 'Kopēt saiti',

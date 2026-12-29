@@ -11,6 +11,7 @@ import {
 import { Router } from '@angular/router';
 import {
   type MediaFilter,
+  type GameNumbers,
   type MediaNames,
   MediaService,
   PhotoGridComponent,
@@ -263,6 +264,7 @@ interface Chip {
               [photos]="[photo]"
               [people]="people()"
               [tags]="tagNames()"
+              [games]="gameNumbers()"
               [open]="photo.id"
             />
           }
@@ -274,6 +276,7 @@ interface Chip {
               [photos]="group.photos"
               [people]="people()"
               [tags]="tagNames()"
+              [games]="gameNumbers()"
               [open]="open() ?? null"
             />
           }
@@ -367,6 +370,12 @@ export class MediaPageComponent {
             link: ['/players', id],
           },
         ]),
+      ),
+  );
+  protected readonly gameNumbers = computed<GameNumbers>(
+    () =>
+      new Map(
+        this.folders().flatMap(f => f.games.map(g => [g.gameId, g.number])),
       ),
   );
   protected readonly tagNames = computed<MediaNames>(() =>
