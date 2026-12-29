@@ -1,6 +1,6 @@
 # Спецификация: дампы базы
 
-**Состояние:** в коде, не на проде · **Проверено:** 28.12.2026
+**Состояние:** на проде с 29.12.2026 (1.164.0) · **Проверено:** 29.12.2026
 **История:** [S6.12](../backlog/E06-data-migration/S6.12.md), раньше [S6.10](../backlog/E06-data-migration/S6.10.md) · **Runbook:** [mongo-backup](../runbooks/mongo-backup.md)
 
 ## Зачем
@@ -50,7 +50,7 @@ API (право `backups.manage`, по умолчанию `ADMIN`): `GET /rest/b
 ## Как проверить
 
 - Тесты: `server-nest/src/entities/backups/*.test.ts`, `server-nest/test/api/backups.test.ts`, `client/.../admin-backups.page.spec.ts`.
-- Выкат: шаги `deploy-env.yml` ещё ни разу не выполнялись; смотреть лог первого выката.
+- Выкат: дамп `predeploy` прошёл 29.12.2026. Пропуск дампа при откате ещё не проверен.
 - Вживую: кнопка на `/admin/backups`, строка «Checked», «Download», затем восстановление по [runbook](../runbooks/mongo-backup.md#восстановление-после-аварии).
 
 ## История
