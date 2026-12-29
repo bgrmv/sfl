@@ -551,12 +551,15 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
         : place each goal, then choose who passed. Statistics and ratings do not
         depend on the order.
       </p>
-      <sfl-segmented
-        label="How to enter"
-        [options]="w.orderModes()"
-        [value]="w.orderMode()"
-        (changed)="ed.setOrderMode($any($event))"
-      />
+      @if (w.orderModes().length > 1) {
+        <sfl-segmented
+          data-order-mode
+          label="How to enter"
+          [options]="w.orderModes()"
+          [value]="w.orderMode()"
+          (changed)="ed.setOrderMode($any($event))"
+        />
+      }
     </div>
 
     @if (w.orderMode() === 'Skip, order unknown' && !w.halvesNeeded()) {
