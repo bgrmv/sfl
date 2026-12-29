@@ -259,6 +259,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Compare, the board with shirts, the summary and the bars',
     '/compare',
   ),
+  FF_PUBLIC_COMPARE_RADAR: block(
+    'Compare, the radar of two players; needs FF_PUBLIC_COMPARE_TOGETHER',
+    '/compare',
+  ),
   FF_PUBLIC_MEDIA_MOTION: element(
     'The moving preview of a video: Home, Games, the page of a game',
     '/games',

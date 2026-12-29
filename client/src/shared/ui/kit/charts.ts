@@ -154,7 +154,7 @@ export class BarsComponent {
 export interface RadarAxis {
   readonly t: string;
   readonly a: number; // 0..1 player
-  readonly b: number; // 0..1 league average
+  readonly b: number; // 0..1 league average, or the second player
 }
 
 @Component({
@@ -178,8 +178,9 @@ export interface RadarAxis {
       <polygon
         [attr.points]="poly('b')"
         fill="none"
-        stroke="var(--sfl-muted)"
-        stroke-dasharray="4 3"
+        [attr.stroke]="names() ? 'var(--sfl-team-red)' : 'var(--sfl-muted)'"
+        [attr.stroke-width]="names() ? 2 : 1"
+        [attr.stroke-dasharray]="names() ? '6 4' : '4 3'"
       />
       <polygon
         [attr.points]="poly('a')"
@@ -205,12 +206,19 @@ export interface RadarAxis {
 export class RadarComponent {
   protected readonly t = KIT_TEXTS;
   readonly axes = input.required<readonly RadarAxis[]>();
+  /** Two players on one radar: the first is the solid line, the second the dashed one (S10.223). */
+  readonly names = input<readonly [string, string] | null>(null);
   protected readonly rings = [0.33, 0.66, 1];
-  readonly summary = computed(() =>
-    this.axes()
-      .map(a => `${a.t} ${Math.round(a.a * 100)}%`)
-      .join(', '),
-  );
+  readonly summary = computed(() => {
+    const values = (k: 'a' | 'b') =>
+      this.axes()
+        .map(a => `${a.t} ${Math.round(a[k] * 100)}%`)
+        .join(', ');
+    const names = this.names();
+    return names
+      ? `${names[0]}: ${values('a')}; ${names[1]}: ${values('b')}`
+      : values('a');
+  });
   private pt(i: number, r: number): [number, number] {
     const ang = (Math.PI * 2 * i) / this.axes().length - Math.PI / 2;
     return [Math.cos(ang) * r * 85, Math.sin(ang) * r * 85];

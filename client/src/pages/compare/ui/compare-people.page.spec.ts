@@ -15,7 +15,7 @@ import {
 import { RATING_SYSTEM_KEY } from '@shared/store/rating-system.store';
 import { showLanguage } from '@shared/i18n/language';
 import { loadTexts } from '@shared/i18n/texts';
-import type { SystemComparison } from '@sfl/schemas';
+import type { PlayerStyleAxis, SystemComparison } from '@sfl/schemas';
 import { of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComparePeoplePageComponent } from './compare-people.page';
@@ -83,7 +83,12 @@ const captain = {
   goalsFor: 3,
   goalsAgainst: 1,
 };
+const style = (goals: number, mvp: number): PlayerStyleAxis[] => [
+  { axis: 'goals', value: goals, average: 0.5 },
+  { axis: 'mvp', value: mvp, average: 0.5 },
+];
 const COMPARISON: SystemComparison = {
+  style: { a: style(1, 0.2), b: style(0.4, 0.6) },
   against: record(7, 4, 1, 2),
   together: record(5, 3, 0, 2),
   last: [last],
@@ -96,13 +101,18 @@ const COMPARISON: SystemComparison = {
 };
 const ANSWER = {
   ancient: COMPARISON,
-  positional: { ...COMPARISON, against: record(1, 1, 0, 0) },
+  positional: {
+    ...COMPARISON,
+    against: record(1, 1, 0, 0),
+    style: { a: style(0.9, 0.2), b: style(0.4, 0.6) },
+  },
 };
 
 const COMPARE_FLAGS = [
   'FF_PUBLIC_COMPARE_PEOPLE',
   'FF_PUBLIC_COMPARE_TOGETHER',
   'FF_PUBLIC_COMPARE_BARS',
+  'FF_PUBLIC_COMPARE_RADAR',
 ] as const;
 
 type Compare = PlayersService['compare'];
@@ -356,6 +366,71 @@ describe('ComparePeoplePageComponent: the board and the bars (S10.194)', () => {
     expect(text(el)).toContain('The leader of each row is in accent');
     await press('Swap');
     expect(query()).toMatchObject({ a: 'wolf', b: 'anna' });
+  });
+});
+
+describe('ComparePeoplePageComponent: the radar and the link (S10.223)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem(RATING_SYSTEM_KEY);
+  });
+  const radar = (el: HTMLElement) =>
+    el.querySelector('sfl-radar svg')?.getAttribute('aria-label');
+
+  it('draws the style of both, names whose line is whose', async () => {
+    const { el } = await open('/compare?a=anna&b=wolf');
+    expect(radar(el)).toBe(
+      'Style of play: ANNA: Goals 100%, MVP 20%; WOLF: Goals 40%, MVP 60%',
+    );
+    expect(
+      [...el.querySelectorAll('[data-radar-legend] li')].map(text),
+    ).toEqual(['ANNA', 'WOLF']);
+  });
+
+  it('follows the scoring system', async () => {
+    localStorage.setItem(RATING_SYSTEM_KEY, 'Positional');
+    const { el } = await open('/compare?a=anna&b=wolf');
+    expect(radar(el)).toContain('ANNA: Goals 90%');
+  });
+
+  it('is not there for captains, with the flag off, or without the numbers of one', async () => {
+    const captains = await open('/compare?mode=captains');
+    expect(radar(captains.el)).toBeUndefined();
+    TestBed.resetTestingModule();
+    const off = await open('/compare', { off: ['FF_PUBLIC_COMPARE_RADAR'] });
+    expect(radar(off.el)).toBeUndefined();
+    TestBed.resetTestingModule();
+    const one = await open('/compare', {
+      compare: vi.fn<Compare>(() =>
+        of({
+          ancient: { ...COMPARISON, style: { a: style(1, 1), b: [] } },
+          positional: null,
+        }),
+      ),
+    });
+    expect(radar(one.el)).toBeUndefined();
+  });
+
+  it('copies the address and says so, until another choice', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { el, press } = await open('/compare?a=anna&b=wolf');
+    const said = () => text(el.querySelector('[data-copied]'));
+    expect(said()).toBe('');
+    await press('Copy link');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(location.href);
+    expect(said()).toBe('Copied');
+    await press('Swap');
+    expect(said()).toBe('');
+  });
+
+  it('says what to do when the browser does not let it be copied', async () => {
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) },
+    });
+    const { el, press } = await open('/compare?a=anna&b=wolf');
+    await press('Copy link');
+    expect(text(el.querySelector('[data-copied]'))).toContain('address bar');
   });
 });
 

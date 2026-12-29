@@ -60,7 +60,7 @@ export function comparePlayers(
   games: readonly CompareGameInput[],
   [a, b]: readonly [string, string],
   system: RatingSystemKey,
-): SystemComparison {
+): Omit<SystemComparison, 'style'> {
   const counted = games.filter(g =>
     [a, b].some(id => (g.metadata.players?.[id]?.[system] ?? null) !== null),
   );

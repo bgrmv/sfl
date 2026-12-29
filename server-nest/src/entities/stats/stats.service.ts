@@ -205,11 +205,20 @@ export class StatsService {
       this.readLeague([EnumGameStatus.Published]),
     );
     const { whole, positional } = this.bySystem(league, season);
+    const comparison = (
+      { games, byPlayer }: Period,
+      system: RatingSystemKey,
+    ) => {
+      const style = (id: string) =>
+        styleOfPlay(byPlayer, games.length, id, system);
+      return {
+        style: { a: style(pair[0]), b: style(pair[1]) },
+        ...comparePlayers(games, pair, system),
+      };
+    };
     return {
-      ancient: comparePlayers(whole.games, pair, 'ancient'),
-      positional: positional
-        ? comparePlayers(positional.games, pair, 'positional')
-        : null,
+      ancient: comparison(whole, 'ancient'),
+      positional: positional ? comparison(positional, 'positional') : null,
     };
   }
 

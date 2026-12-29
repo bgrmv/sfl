@@ -10,6 +10,7 @@ import type { MetricKey } from '@shared/config/metric-catalog';
 import { numberText, percentText } from '@shared/i18n';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { METRIC_TEXTS } from '@shared/i18n/metrics';
+import type { RadarAxis } from '@shared/ui/kit';
 import { seasonLabel as labelOf } from '@sfl/domain';
 import { seasonLabel } from '@shared/lib/season-label';
 import { COMPARE_TEXTS } from '../i18n';
@@ -225,6 +226,15 @@ export function captainFormOf(
     ? captainForm(metadata, system)
     : { form: '', formInjured: [], streak: 0 };
 }
+
+/** The style of play of two on one radar; empty when one of them has no numbers (S10.223). */
+export const pairAxes = ({ a, b }: SystemComparison['style']): RadarAxis[] =>
+  a.flatMap(({ axis, value }) => {
+    const other = b.find(s => s.axis === axis);
+    return other
+      ? [{ t: LEAGUE_TEXTS().styleAxes[axis], a: value, b: other.value }]
+      : [];
+  });
 
 /** The tiles of a record; `labels` name the wins of the first and the second. */
 export const recordTiles = (
