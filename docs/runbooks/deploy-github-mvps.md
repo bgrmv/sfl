@@ -171,9 +171,9 @@ docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --w
 1. На сервере дважды выполните `openssl rand -base64 64 | tr -d '\n'; echo` — по одному значению на секрет. Значения никуда не пересылайте.
 2. Впишите их в `/opt/sfl/prod/.env` вместо старых `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET`, одной строкой каждое, без пробелов (или функцией `set_env` выше).
 3. `cd /opt/sfl/prod && docker compose --env-file .env --env-file .deploy.env up -d --force-recreate --wait app` — `restart` не перечитывает `.env`.
-4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет строк `is shorter than 64 characters`, `/rest/version` отвечает. Войдите на сайт.
+4. `docker compose --env-file .env --env-file .deploy.env logs --tail=50 app`: нет ошибки `must be at least 64 characters`, `/rest/version` отвечает. Войдите на сайт.
 
-Ошибка старта `must be at least` или `must be different`: проверьте, что значение вставлено целиком и секреты разные.
+Ошибка старта `must be at least` или `must be different`: проверьте, что значение вставлено целиком и секреты разные. При выкате короткий секрет ловит дамп перед новой версией: выкат останавливается, старая версия работает дальше.
 
 ## Шаг 6. Edge-прокси (один раз)
 

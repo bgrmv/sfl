@@ -311,6 +311,9 @@ export const FEATURE_CATALOG = {
     'Photos of people: the admin and the profile (S15.4)',
   ),
   FF_ADMIN_WIZARD_TAGS: live('Tags of the game on the step Story (S14.3)'),
+  FF_ADMIN_WIZARD_LIVE_SCORER: live(
+    '"Live scorer" on the step Goal order: a goal at a time during the game (S10.224)',
+  ),
   FF_ADMIN_WIZARD_SCORE_CHECK: live(
     'The final score against the statistics on the step Statistics (S10.85)',
   ),
@@ -501,6 +504,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_MEDIA: true,
   FF_PUBLIC_AVATAR_EDIT: true,
   FF_ADMIN_WIZARD_TAGS: true,
+  FF_ADMIN_WIZARD_LIVE_SCORER: false,
   FF_ADMIN_WIZARD_SCORE_CHECK: false,
   FF_ADMIN_PAGE_SERVER: true,
   FF_ADMIN_PAGE_BACKUPS: true,
@@ -660,6 +664,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_ADMIN_WIZARD_MEDIA: true,
   FF_PUBLIC_AVATAR_EDIT: true,
   FF_ADMIN_WIZARD_TAGS: true,
+  FF_ADMIN_WIZARD_LIVE_SCORER: false,
   FF_ADMIN_WIZARD_SCORE_CHECK: true,
   FF_ADMIN_PAGE_SERVER: true,
   FF_ADMIN_PAGE_BACKUPS: true,
