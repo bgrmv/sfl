@@ -138,6 +138,8 @@ let seq = 0;
       border-bottom: 1px solid var(--sfl-border);
     }
     .list {
+      /* The numbers of an option count its width: sfl-stat-chips, compact */
+      container-type: inline-size;
       max-height: min(340px, 45dvh);
       overflow: auto;
       overscroll-behavior: contain;
@@ -158,9 +160,9 @@ let seq = 0;
     .opt {
       display: flex;
       align-items: center;
-      gap: 10px;
-      min-height: var(--sfl-target);
-      padding: 0 12px;
+      gap: 8px;
+      min-height: 32px;
+      padding: 0 12px 0 9px;
       border-left: 3px solid transparent;
       cursor: pointer;
     }
@@ -181,16 +183,11 @@ let seq = 0;
       cursor: not-allowed;
       color: var(--sfl-muted);
     }
-    .opt.with-stats {
-      padding-top: 6px;
-      padding-bottom: 6px;
-    }
-    .text {
-      flex: 1 1 auto;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    /* A finger needs the whole target, a mouse takes a lower row */
+    @media (pointer: coarse) {
+      .opt {
+        min-height: var(--sfl-target);
+      }
     }
     .label {
       flex: 1 1 auto;
@@ -198,6 +195,7 @@ let seq = 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      font-size: var(--sfl-fs-sm);
       font-weight: 600;
     }
     .meta {
@@ -356,7 +354,6 @@ let seq = 0;
                   <div
                     class="opt"
                     role="option"
-                    [class.with-stats]="!!r.o.stats?.length"
                     tabindex="-1"
                     [id]="uid + '-' + r.i"
                     [class.active]="r.i === cursor()"
@@ -369,7 +366,7 @@ let seq = 0;
                       <sfl-avatar
                         [text]="r.o.avatar"
                         [src]="r.o.photo ?? null"
-                        [size]="28"
+                        [size]="24"
                       />
                     } @else if (r.o.icon) {
                       <sfl-icon
@@ -377,28 +374,24 @@ let seq = 0;
                         [size]="20"
                       />
                     }
-                    @if (r.o.stats?.length) {
-                      <span class="text">
-                        <span class="label">
-                          <sfl-person-name
-                            [of]="r.o.person"
-                            [text]="r.o.label"
-                          />
-                        </span>
-                        <sfl-stat-chips [stats]="r.o.stats!" />
-                      </span>
-                    } @else {
-                      <span class="label">
-                        <sfl-person-name
-                          [of]="r.o.person"
-                          [text]="r.o.label"
-                        />
-                      </span>
-                    }
+                    <span class="label">
+                      <sfl-person-name
+                        [of]="r.o.person"
+                        [text]="r.o.label"
+                      />
+                    </span>
                     @if (r.o.disabled) {
                       <span class="meta">{{ r.o.disabled }}</span>
-                    } @else if (r.o.meta) {
-                      <span class="meta">{{ r.o.meta }}</span>
+                    } @else {
+                      @if (r.o.stats?.length) {
+                        <sfl-stat-chips
+                          compact
+                          [stats]="r.o.stats!"
+                        />
+                      }
+                      @if (r.o.meta) {
+                        <span class="meta">{{ r.o.meta }}</span>
+                      }
                     }
                     @if (picked().has(r.o.id)) {
                       <sfl-icon
