@@ -1,7 +1,7 @@
 # Спецификация: фото, видео и аватары
 
 **Состояние:** в работе, код без импорта из Google · **Проверено:** 28.12.2026
-**История:** эпик 15, [S15.1](../backlog/E15-media/S15.1.md)–[S15.24](../backlog/E15-media/S15.24.md); до него [S10.19](../backlog/E10-product-features/S10.19.md) · **ADR:** [0034](../adr/0034-media-google-photos-and-webp-copies.md), [0019](../adr/0019-admin-lazy-section-and-photo-storage.md)
+**История:** эпик 15, [S15.1](../backlog/E15-media/S15.1.md)–[S15.25](../backlog/E15-media/S15.25.md); до него [S10.19](../backlog/E10-product-features/S10.19.md) · **ADR:** [0034](../adr/0034-media-google-photos-and-webp-copies.md), [0019](../adr/0019-admin-lazy-section-and-photo-storage.md)
 
 ## Зачем
 
@@ -69,7 +69,7 @@
 
 ## История
 
-- 29.12.2026: просьба владельца о WebM, GIF, порядке снимков и подписях разложена на [S15.23](../backlog/E15-media/S15.23.md) и [S15.24](../backlog/E15-media/S15.24.md); код не менялся.
+- 29.12.2026: просьба владельца о WebM, GIF, порядке снимков и подписях разложена на [S15.23](../backlog/E15-media/S15.23.md), [S15.24](../backlog/E15-media/S15.24.md) и [S15.25](../backlog/E15-media/S15.25.md); код не менялся.
 - 28.12.2026: живое превью на Home, в Games и в альбоме ([S15.22](../backlog/E15-media/S15.22.md)).
 - 28.12.2026: видео файлами: приём, проверка, отдача по частям, плеер, скрипт сжатия ([S15.20](../backlog/E15-media/S15.20.md)).
 - 28.12.2026: альбом под счётом, превью на главной и в Games, выбор превью ([S15.21](../backlog/E15-media/S15.21.md)).
