@@ -9,6 +9,7 @@ import {
   lockGame,
   moderator,
   revokeGame,
+  withOrder,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -32,7 +33,8 @@ describe('API: the history of a game', () => {
   const bodyWith = (goals: number, over: Record<string, unknown> = {}) => {
     const body = gameBody(ids, { number: counter, status: 'draft', ...over });
     body.statistics[0].goalsByFoot = goals;
-    return body;
+    // The half-time stays where it is: only the goals change
+    return { ...withOrder(body), halfTimeAfter: 0 };
   };
   const draft = async () => {
     counter++;
@@ -79,6 +81,18 @@ describe('API: the history of a game', () => {
       after,
     });
 
+  /** A change of the goals shows the total and each new goal of the order. */
+  const goalsChange = (before: number, after: number) => [
+    goalsLine(before, after),
+    ...Array.from({ length: after - before }, (_, i) =>
+      expect.objectContaining({
+        field: 'goal',
+        goal: before + i + 1,
+        before: null,
+      }),
+    ),
+  ];
+
   it('a created game has its first version; saves of the same person go on in it', async () => {
     const id = await draft();
     await save(id, 3);
@@ -105,7 +119,7 @@ describe('API: the history of a game', () => {
       'Admin',
       'Editor',
     ]);
-    expect(versions[1].changes).toEqual([goalsLine(2, 3)]);
+    expect(versions[1].changes).toEqual(goalsChange(2, 3));
   });
 
   it('after my vote I see only what changed since it, and who did it', async () => {
@@ -117,9 +131,13 @@ describe('API: the history of a game', () => {
     await save(id, 4, edit());
     const mine = await historyOf(id);
     expect(mine.versions).toHaveLength(2);
-    expect(mine.since).toEqual([
-      { ...mine.versions[1].changes[0], n: 2, before: 2, after: 4 },
-    ]);
+    expect(mine.since).toEqual(goalsChange(2, 4));
+    expect(mine.since[0]).toEqual({
+      ...mine.versions[1].changes[0],
+      n: 2,
+      before: 2,
+      after: 4,
+    });
 
     // The new vote moves the point: the old changes are not shown again
     expect((await confirm(id)).status).toBe(201);
@@ -135,7 +153,7 @@ describe('API: the history of a game', () => {
     const id = await draft();
     await confirm(id);
     await save(id, 3);
-    expect((await historyOf(id)).since).toEqual([goalsLine(2, 3)]);
+    expect((await historyOf(id)).since).toEqual(goalsChange(2, 3));
   });
 
   it('the checker who changed the game sends it back; the creator publishes: two steps', async () => {
@@ -178,7 +196,7 @@ describe('API: the history of a game', () => {
     await revokeGame(t, id);
     await save(id, 3);
     expect((await historyOf(id)).versions).toHaveLength(2);
-    expect((await historyOf(id, mod())).since).toEqual([goalsLine(2, 3)]);
+    expect((await historyOf(id, mod())).since).toEqual(goalsChange(2, 3));
   });
 
   it('a game saved before the history says so; the first change starts from what it was', async () => {
@@ -200,7 +218,7 @@ describe('API: the history of a game', () => {
     const after = await historyOf(id);
     expect(after.versions[0]).toMatchObject({ n: 1, by: null, name: '' });
     // The vote given before is for the game as it was
-    expect(after).toMatchObject({ votedFor: 1, since: [goalsLine(2, 3)] });
+    expect(after).toMatchObject({ votedFor: 1, since: goalsChange(2, 3) });
   });
 
   it('a save cannot forge the history', async () => {

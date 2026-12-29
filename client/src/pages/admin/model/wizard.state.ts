@@ -124,8 +124,8 @@ import {
   gameEventViolations,
   goalkeeperViolations,
   halvesOf,
+  earlierHalvesViolations,
   halvesViolations,
-  transferHalvesViolations,
   HALVES_RULE_MESSAGES,
   HALVES_RULE_STEP,
   type HalvesRule,
@@ -185,7 +185,7 @@ const HALVES_STILL_EMPTY = new Set<HalvesRule>([
 ]);
 
 /** How the order of the goals is entered (board Order). */
-export type OrderMode = 'From totals' | 'Live scorer' | 'Skip, order unknown';
+export type OrderMode = 'From totals' | 'Live scorer';
 
 export type StatKey =
   'goalsByFoot' | 'goalsByHead' | 'goalsByPenalty' | 'goalsByOwn' | 'assists';
@@ -540,13 +540,6 @@ export class WizardState {
   readonly byHalves = computed(() => isHalvesSeason(this.game().season));
   /** Positions exist from S26/27 only (S10.127): before it they are not entered nor shown. */
   readonly hasPositions = computed(() => hasPositions(this.game().season));
-  /** A transfer player is in the game: he has two rows (GLOSSARY «Переходящий игрок»). */
-  readonly hasTransfer = computed(() => this.rows().some(r => r.isDual));
-  /**
-   * The halves, the half-time and the whole goal order are needed: from S26/27, and in every
-   * season for a game with a transfer player, the halves were always there (S10.118).
-   */
-  readonly halvesNeeded = computed(() => this.byHalves() || this.hasTransfer());
   /** The breakdown of the points of a player, line by line, for the Review (S10.107). */
   breakdownOf(playerId: string) {
     const { season, halfTimeAfter } = this.game();
@@ -705,13 +698,12 @@ export class WizardState {
   );
   /**
    * The checks of the halves before the publication (P-01…P-09, docs/specs/halves.md);
-   * empty before S26/27. A missing position (P-03) has its own line.
+   * needed in every season (S10.225). A missing position (P-03) has its own line.
    */
   readonly halvesProblems = computed(() => {
-    if (!this.halvesNeeded()) return [];
     const rows = this.rows();
-    // Before S26/27 only the game and the transfer players (S10.118)
-    const check = this.byHalves() ? halvesViolations : transferHalvesViolations;
+    // Before S26/27 only the game and the transfer players (S10.118, S10.225)
+    const check = this.byHalves() ? halvesViolations : earlierHalvesViolations;
     return check({
       halfTimeAfter: this.game().halfTimeAfter,
       goals: rows.reduce(
@@ -747,7 +739,7 @@ export class WizardState {
       v.count ? `${v.count} goalkeepers` : 'no goalkeeper'
     } in the ${half} half`;
   }
-  /** From S26/27 a game with goals needs all of its order (P-09, S10.114): it is missing. */
+  /** A game with goals needs all of its order (P-09, S10.114, S10.225): it is missing. */
   readonly orderRequired = computed(() =>
     this.halvesProblems().some(v => v.rule === 'P-09'),
   );
@@ -787,7 +779,7 @@ export class WizardState {
   );
   /**
    * "From totals" places the goals of the statistics; "Live scorer" adds each goal as it
-   * happens and the totals follow; "Skip" leaves the order unknown.
+   * happens and the totals follow. The order is required, so there is no skipping (S10.225).
    */
   readonly orderModes = computed<readonly OrderMode[]>(() => {
     const modes: OrderMode[] = ['From totals'];
@@ -795,8 +787,6 @@ export class WizardState {
     if (this.features.isOn('FF_ADMIN_WIZARD_LIVE_SCORER')) {
       modes.push('Live scorer');
     }
-    // From S26/27, and with a transfer, the order is required (P-09, S10.114): no skipping
-    if (!this.halvesNeeded()) modes.push('Skip, order unknown');
     return modes;
   });
   readonly orderMode = signal<OrderMode>('From totals');
@@ -966,38 +956,37 @@ export class WizardState {
       ),
       hint: this.orderErrors().length
         ? 'The order has a goal the statistics do not have'
-        : this.orderRequired()
-          ? 'Required from S26/27 and with a transfer: the score of each half comes from the goal order'
+        : this.orderRequired() && !this.events().length
+          ? 'Required: the score of each half comes from the goal order'
           : !this.orderDone()
             ? 'The goal order is not complete: it is saved once every goal and assist is placed'
             : this.events().length
               ? `All ${this.events().length} goals placed`
-              : 'No goal order: the game page lists the goals without numbers',
+              : 'The game has no goals',
       optional: false,
       step: 4,
     });
-    // From S26/27 (S10.104): the half-time and who played which half; what is not entered yet waits
-    if (this.halvesNeeded())
-      out.push({
-        id: 'halves',
-        text: 'The halves',
-        state: state(
-          halves.length === 0,
-          halves.some(v => !HALVES_STILL_EMPTY.has(v.rule)),
-        ),
-        hint: halves.length
-          ? halves
-              .slice(0, 2)
-              .map(
-                v =>
-                  (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
-                  HALVES_RULE_MESSAGES[v.rule],
-              )
-              .join(' · ')
-          : 'The half-time is marked, every half has its players',
-        optional: false,
-        step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
-      });
+    // The half-time (S10.104, S10.225) and who played which half; what is not entered yet waits
+    out.push({
+      id: 'halves',
+      text: 'The halves',
+      state: state(
+        halves.length === 0,
+        halves.some(v => !HALVES_STILL_EMPTY.has(v.rule)),
+      ),
+      hint: halves.length
+        ? halves
+            .slice(0, 2)
+            .map(
+              v =>
+                (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
+                HALVES_RULE_MESSAGES[v.rule],
+            )
+            .join(' · ')
+        : 'The half-time is marked, every half has its players',
+      optional: false,
+      step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
+    });
     out.push(
       {
         id: 'mvp',
@@ -2186,12 +2175,11 @@ export class WizardState {
     return halves?.map(h => ids.map(id => h.get(id) ?? 0).join(' : ')) ?? null;
   });
   /**
-   * A game with halves has its half-time at once (owner 2026-12-21): in the middle of the goals
+   * Every game has its half-time at once (owner 2026-12-21, 2026-12-29): in the middle of the goals
    * placed; the admin drags it where it was.
    */
   ensureHalfTime() {
-    if (this.locked() || !this.halvesNeeded() || this.halfTimeAfter() !== null)
-      return;
+    if (this.locked() || this.halfTimeAfter() !== null) return;
     this.store.updateGameFields({
       halfTimeAfter: defaultHalfTime(this.events().length),
     });

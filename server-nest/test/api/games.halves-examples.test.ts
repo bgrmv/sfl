@@ -59,7 +59,9 @@ describe('API: the examples and the checks of the halves', () => {
       kornatovskyLink: '',
       kornatovskyNote: '',
       description: '',
-      halfTimeAfter: game.halfTimeAfter ?? null,
+      // An old game is published only with the half-time too (S10.225)
+      halfTimeAfter:
+        game.halfTimeAfter ?? (halvesMissing(EXAMPLES[key]) ? null : 0),
       events: game.events?.map((e, i) => ({
         n: i + 1,
         kind: e.kind,
@@ -213,7 +215,7 @@ describe('API: the examples and the checks of the halves', () => {
         expect(res.status).toBe(400);
         if (rule === 'P-09') {
           expect(JSON.stringify(res.body)).toContain(
-            'Enter the order of the goals',
+            'Enter the order of all the goals',
           );
         }
       });
@@ -226,7 +228,7 @@ describe('API: the examples and the checks of the halves', () => {
       const saved = await save(body);
       expect(saved.status).toBe(400);
       expect(JSON.stringify(saved.body)).toContain(
-        'Enter the order of the goals',
+        'Enter the order of all the goals',
       );
     });
 
@@ -238,13 +240,17 @@ describe('API: the examples and the checks of the halves', () => {
       expect(saved.status).toBe(400);
     });
 
-    it('the same breaks do not stop a game before S26/27', async () => {
+    it('a game before S26/27 waits for the half-time and the order too (S10.225)', async () => {
       const body = bodyOf('H-13');
       body.halfTimeAfter = null;
       delete body.events;
       const saved = await save(body);
       expect(saved.status).toBe(201);
-      expect((await confirmTwice(t, saved.body.data.id)).status).toBe(201);
+      const res = await confirmTwice(t, saved.body.data.id);
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toBe(
+        'Mark the half-time in the order of the goals; Enter the order of all the goals',
+      );
     });
   });
 });

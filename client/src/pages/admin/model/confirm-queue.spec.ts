@@ -15,6 +15,7 @@ import {
 const game = (over: Partial<IGameDTO> = {}) =>
   ({
     status: 'draft',
+    halfTimeAfter: 0,
     teams: [{ id: 't1' }, { id: 't2' }],
     statistics: [
       {

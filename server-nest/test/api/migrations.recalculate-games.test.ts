@@ -9,6 +9,7 @@ import {
   TEAM_RED,
   TEAM_WHITE,
   postGame,
+  withOrder,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -31,22 +32,25 @@ describe('API: POST /migrations/recalculate-games', () => {
     ids = (await createPlayers(t, 4)).map(p => p.id);
 
     // Game 1: white 1:2 red (a foot goal and a penalty of the red captain)
-    const res = await postGame(t, {
-      ...gameBody([ids[0], ids[1]], { number: 1 }),
-      statistics: [
-        stat(ids[0], TEAM_WHITE.id, {
-          isCaptain: true,
-          goalsByFoot: 1,
-          position: 'GK',
-        }),
-        stat(ids[1], TEAM_RED.id, {
-          isCaptain: true,
-          goalsByFoot: 1,
-          goalsByPenalty: 1,
-          position: 'FWD',
-        }),
-      ],
-    });
+    const res = await postGame(
+      t,
+      withOrder({
+        ...gameBody([ids[0], ids[1]], { number: 1 }),
+        statistics: [
+          stat(ids[0], TEAM_WHITE.id, {
+            isCaptain: true,
+            goalsByFoot: 1,
+            position: 'GK',
+          }),
+          stat(ids[1], TEAM_RED.id, {
+            isCaptain: true,
+            goalsByFoot: 1,
+            goalsByPenalty: 1,
+            position: 'FWD',
+          }),
+        ],
+      }),
+    );
     expect(res.status).toBe(201);
     goodGameId = res.body.data.id;
 

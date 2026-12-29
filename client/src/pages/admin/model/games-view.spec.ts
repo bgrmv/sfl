@@ -25,6 +25,7 @@ const game = (over: Record<string, unknown> = {}) =>
     status: 'draft',
     playedAt: '2026-01-17T00:00:00.000Z',
     teams: [{ id: 't1' }, { id: 't2' }],
+    halfTimeAfter: 0,
     statistics: ready,
     confirmations: [],
     ...over,

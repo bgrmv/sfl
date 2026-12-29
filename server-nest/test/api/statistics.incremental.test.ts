@@ -18,6 +18,7 @@ import {
   confirmTwice,
   lockGame,
   revokeGame,
+  withOrder,
 } from '../helpers/fixtures';
 import { createTestApp, TestApp } from '../helpers/test-app';
 
@@ -59,17 +60,17 @@ describe('API: incremental statistics equal the full recalculation', () => {
           isCaptain: i === 0,
           goalsByFoot: i === 0 ? goalsOf : 0,
           goalsByHead: i === 1 ? head : 0,
-          assists: i === 1 ? 1 : 0,
+          assists: i === 1 && goalsOf > 0 ? 1 : 0,
           position: positions[(index + number) % 4],
         }),
       );
-    return {
+    return withOrder({
       ...gameBody([ids[0], ids[2]], { number, season, status }),
       statistics: [
         ...team(white, TEAM_WHITE, goals[0]),
         ...team(red, TEAM_RED, goals[1]),
       ],
-    };
+    });
   };
 
   const create = async (b: ReturnType<typeof body>) => {

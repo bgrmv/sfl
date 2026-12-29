@@ -423,3 +423,16 @@ describe('Halves: the metrics as the code counts them now', () => {
     }
   });
 });
+
+describe('The half-time before S26/27 (S10.225)', () => {
+  it('changes nothing in a game without a transfer, wherever it stands', () => {
+    const example = { ...EXAMPLES['H-04'], season: 2026 };
+    const game = gameOf(example);
+    const unknown = calculateGameMetadata({ ...game, halfTimeAfter: null });
+    for (const halfTimeAfter of game.events!.map((_, i) => i + 1).concat(0)) {
+      expect(calculateGameMetadata({ ...game, halfTimeAfter })).toEqual(
+        unknown,
+      );
+    }
+  });
+});

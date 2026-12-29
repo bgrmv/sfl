@@ -18,7 +18,7 @@ import {
   startingPosition,
   goalkeeperViolations,
   halvesViolations,
-  transferHalvesViolations,
+  earlierHalvesViolations,
   transferPlayerIds,
   HALVES_RULE_MESSAGES,
   type HalvesRule,
@@ -1620,7 +1620,7 @@ const gameInputFields = {
   fanIds: z.optional(z.array(z.uuid())),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
-  /** The half-time divider (S10.104): goals before the break; required to publish from S26/27. */
+  /** The half-time divider (S10.104): goals before the break; required to publish (S10.225). */
   halfTimeAfter: z.pipe(
     z.nullish(z.int().check(z.gte(0))),
     z.transform(value => value ?? null),
@@ -1640,9 +1640,9 @@ export type GameToCheck = {
   /** The medals of MVP are checked only when the season is known. */
   season?: number;
   teams: { id: string }[];
-  /** The half-time divider: goals before the break (S10.104); checked from S26/27. */
+  /** The half-time divider: goals before the break (S10.104). */
   halfTimeAfter?: number | null;
-  /** The order of the goals; from S26/27 a published game with goals needs all of it (P-09). */
+  /** The order of the goals; a published game with goals needs all of it (P-09). */
   events?: readonly unknown[] | null;
   /** The fans (S10.141): not in the squads, each once. */
   fanIds?: readonly string[] | null;
@@ -1791,11 +1791,9 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
         ),
       );
     } else {
-      // Before S26/27 there are no positions (S10.127); only a transfer player is checked
-      // by halves (S10.118)
-      violations.push(
-        ...transferHalvesViolations(halvesGame).filter(v => v.rule !== 'P-03'),
-      );
+      // Before S26/27 the half-time and the order (S10.225), and the halves of a transfer
+      // player (S10.118); there are no positions (S10.127)
+      violations.push(...earlierHalvesViolations(halvesGame));
     }
   }
 

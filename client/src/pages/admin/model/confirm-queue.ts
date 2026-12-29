@@ -2,9 +2,7 @@ import { confirmationRefusal, gameAuthor, scoreMismatches } from '@sfl/domain';
 import {
   gameRuleViolations,
   hasPositions,
-  isHalvesSeason,
   MVP_MEDALS_FROM_SEASON,
-  transferPlayerIds,
 } from '@sfl/schemas';
 import { EnumGameStatus, type IGameDTO } from '@entities/game';
 import { countToCheck, toCheckText, type ToCheck } from './to-check';
@@ -55,28 +53,23 @@ export function requiredOf(
           },
         ]
       : []),
-    // From S26/27 (S10.104), and with a transfer in every season (S10.118): the half-time,
-    // the goal order and who played which half
-    ...(isHalvesSeason(game.season) || transferPlayerIds(game.statistics).size
-      ? [
-          {
-            id: 'order',
-            text: 'The goal order is complete',
-            ok: !broken('P-09'),
-          },
-          {
-            id: 'halves',
-            text: 'The half-time is marked, every half has its players',
-            ok: !violations.some(
-              v =>
-                v.rule.startsWith('P-') &&
-                v.rule !== 'P-03' &&
-                v.rule !== 'P-09' &&
-                v.rule !== 'P-10',
-            ),
-          },
-        ]
-      : []),
+    // In every season (S10.225): the half-time, the goal order and who played which half
+    {
+      id: 'order',
+      text: 'The goal order is complete',
+      ok: !broken('P-09'),
+    },
+    {
+      id: 'halves',
+      text: 'The half-time is marked, every half has its players',
+      ok: !violations.some(
+        v =>
+          v.rule.startsWith('P-') &&
+          v.rule !== 'P-03' &&
+          v.rule !== 'P-09' &&
+          v.rule !== 'P-10',
+      ),
+    },
     // From S26/27 (S10.157); before it nobody may be MVP (S10.97), so it is no check
     ...(game.season >= MVP_MEDALS_FROM_SEASON
       ? [{ id: 'mvp', text: 'An MVP is chosen', ok: !broken('mvp-missing') }]
