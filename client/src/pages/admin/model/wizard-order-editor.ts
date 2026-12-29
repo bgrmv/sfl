@@ -350,11 +350,7 @@ export class WizardOrderEditor {
         authorId,
         kind,
         teamId,
-        meta: this.live()
-          ? ''
-          : free
-            ? `${free} left`
-            : 'will be added to the totals',
+        meta: this.live() ? '' : free ? `${free} left` : 'new in totals',
       };
     });
   }

@@ -996,7 +996,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         expect(order(w)[0]).toMatchObject({ kind: 'head', authorId: 'a' });
         expect(w.field('Last touch')!.value).toBe('P-a');
         expect(w.optionsOf('Who scored?')).toHaveLength(2);
-        w.choose('Who scored?', 'P-c', 'will be added');
+        w.choose('Who scored?', 'P-c', 'new in totals');
 
         expect(order(w)[0]).toEqual({
           n: 1,
