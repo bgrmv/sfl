@@ -48,6 +48,7 @@ describe('API: input and public answers', () => {
   describe('a public game is a list of allowed fields', () => {
     const PUBLIC = [
       'description',
+      'events',
       'fans',
       'halfTimeAfter',
       'id',

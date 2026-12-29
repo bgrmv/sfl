@@ -104,7 +104,7 @@ export function gameBody(
     number?: number;
     season?: number;
   };
-  return {
+  const body = {
     number,
     season,
     playedAt: overrides.playedAt ?? gameDay(season, number),
@@ -127,6 +127,60 @@ export function gameBody(
     ],
     ...overrides,
   };
+  // From S26/27 the tests name the order themselves, with the halves
+  return season < 2027 && !('events' in overrides)
+    ? { ...withOrder(body), ...overrides }
+    : body;
+}
+
+const COUNTERS = [
+  ['goalsByFoot', 'goal'],
+  ['goalsByHead', 'head'],
+  ['goalsByPenalty', 'penalty'],
+  ['goalsByOwn', 'own'],
+] as const;
+
+/**
+ * The half-time and an order of the goals that agrees with the totals: a published game of any
+ * season needs them (S10.225). An assist goes to a goal by foot when there is one: before a header
+ * it would weigh 2.
+ */
+export function withOrder<T extends object>(body: T) {
+  const { statistics, teams } = body as unknown as {
+    statistics: Record<string, unknown>[];
+    teams: { id: string }[];
+  };
+  const events = statistics.flatMap(s =>
+    COUNTERS.flatMap(([key, kind]) =>
+      Array.from({ length: Number(s[key] ?? 0) }, () => ({
+        n: 0,
+        kind,
+        teamId: String(
+          kind === 'own' ? teams.find(x => x.id !== s.teamId)?.id : s.teamId,
+        ),
+        authorId: String(s.playerId),
+        assistIds: [] as string[],
+      })),
+    ),
+  );
+  events.forEach((e, i) => (e.n = i + 1));
+  const byFootFirst = [...events].sort(
+    (a, b) => Number(a.kind !== 'goal') - Number(b.kind !== 'goal'),
+  );
+  for (const s of statistics) {
+    const id = String(s.playerId);
+    byFootFirst
+      .filter(
+        e =>
+          (e.kind === 'goal' || e.kind === 'head') &&
+          e.teamId === s.teamId &&
+          e.authorId !== id &&
+          e.assistIds.length < 3,
+      )
+      .slice(0, Number(s.assists ?? 0))
+      .forEach(e => e.assistIds.push(id));
+  }
+  return { ...body, halfTimeAfter: Math.ceil(events.length / 2), events };
 }
 
 /**

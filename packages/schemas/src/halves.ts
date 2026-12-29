@@ -87,7 +87,7 @@ export function startingPosition(
   };
 }
 
-/** The checks of the halves before a game S26/27 is published (P-01…P-09). */
+/** The checks of the halves before a game is published (P-01…P-09). */
 export const HALVES_RULE_MESSAGES = {
   'P-01': 'Mark the half-time in the order of the goals',
   'P-02': 'The half-time is after more goals than the game has',
@@ -99,7 +99,7 @@ export const HALVES_RULE_MESSAGES = {
   'P-07': 'The player was injured in the 1st half and played on',
   'P-08':
     'Two rows of one player are the 1st half for one team and the 2nd for the other',
-  'P-09': 'Enter the order of the goals: from S26/27 it is required',
+  'P-09': 'Enter the order of all the goals',
   'P-10': 'Each team needs exactly one goalkeeper in each half',
 } as const;
 
@@ -239,16 +239,15 @@ export function transferPlayerIds(
 }
 
 /**
- * The checks of the halves of a game before S26/27 (S10.118): the halves were always there,
- * so a transfer player needs his halves, the divider and the order of the goals in every
- * season. Only the checks of the game and of the transfer players; none without a transfer.
+ * The checks of the halves of a game before S26/27: the halves were always there, so every game
+ * needs the divider and the order of its goals (owner 2026-12-29, S10.225). Nobody but a transfer
+ * player has halves of his own written down (S10.118), and there are no positions (S10.127).
  */
-export function transferHalvesViolations(
+export function earlierHalvesViolations(
   game: GameHalvesToCheck,
 ): HalvesViolation[] {
   const transfers = transferPlayerIds(game.statistics);
-  if (!transfers.size) return [];
   return halvesViolations(game).filter(
-    v => !v.playerId || transfers.has(v.playerId),
+    v => v.rule !== 'P-03' && (!v.playerId || transfers.has(v.playerId)),
   );
 }

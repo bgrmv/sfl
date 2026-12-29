@@ -514,6 +514,16 @@ export const routes: Routes = [
           import('@pages/admin').then(c => c.AdminServerPageComponent),
       },
       {
+        path: 'visits',
+        title: 'Visits',
+        canActivate: [
+          permissionGuard('visits.read'),
+          pageGuard('/admin/visits'),
+        ],
+        loadComponent: () =>
+          import('@pages/admin').then(c => c.AdminVisitsPageComponent),
+      },
+      {
         path: 'backups',
         title: 'Backups',
         canActivate: [

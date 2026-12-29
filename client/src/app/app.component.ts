@@ -65,6 +65,7 @@ import { FooterComponent } from './footer';
 import { PageFocusService } from './page-focus';
 import { SiteMenuComponent } from './site-menu';
 import { UserMenuComponent } from './user-menu';
+import { VisitCounterService } from './visit-counter';
 
 interface NavLink {
   readonly name: string;
@@ -211,6 +212,7 @@ export class AppComponent {
   constructor() {
     void this.app.whenStable().then(preloadNotifier);
     this.pageFocus.watch(inject(DestroyRef));
+    inject(VisitCounterService).watch(inject(DestroyRef));
   }
 
   /** Not by the browser: with `<base href="/">` the link `#main` is the home page (S11.11) */

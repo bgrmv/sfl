@@ -86,6 +86,7 @@ describe('API: anonymize a player (S8.4)', () => {
         nickname: 'OwnNickOfA2',
         surnameHidden: true,
         nicknameHidden: true,
+        lastVisitOn: new Date(),
       },
     );
     await t.api().post(`/rest/players/${player.id}/anonymize`).set(auth());
@@ -101,6 +102,7 @@ describe('API: anonymize a player (S8.4)', () => {
     // The choices go with the names (S10.168, S10.218)
     expect(stored).not.toHaveProperty('surnameHidden');
     expect(stored).not.toHaveProperty('nicknameHidden');
+    expect(stored).not.toHaveProperty('lastVisitOn');
   });
 
   it('the games and the statistics of the player stay', async () => {

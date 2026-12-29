@@ -44,7 +44,7 @@ const DRAFT_GAME = { season: 2027, number: 12 };
 const REVOKED_GAME = { season: 2027, number: 11 };
 /** Confirmed by its creator, the admin: it waits for the vote of the moderator (S10.142). */
 const REVIEW_GAME = { season: 2027, number: 10 };
-/** Games of the oldest season have no order of the goals: the way old games are stored. */
+/** Some games of the oldest season have no order nor half-time: published before S10.225. */
 const NO_EVENTS = (season: number, number: number) =>
   season === 2024 && number % 4 === 0;
 
@@ -479,11 +479,8 @@ function playGame(
     ...event,
     n: i + 1,
   }));
-  // From S26/27 the half-time is always marked (P-01)
-  const halfTimeAfter =
-    dual || isHalvesSeason(season)
-      ? before.length + Math.floor(middle.length / 2)
-      : null;
+  // The half-time is always marked (P-01, S10.225)
+  const halfTimeAfter = before.length + Math.floor(middle.length / 2);
 
   // The totals of the players come from the goals in order, so they always agree
   const statistics: Stat[] = ([0, 1] as const).flatMap(t =>
