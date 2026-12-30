@@ -61,10 +61,10 @@ describe('the birthdays the site tells about', () => {
     birthdayVisibility: visibility as never,
   });
 
-  it('from today to a week ahead, the nearest first', () => {
+  it('from today to the end of the third month ahead, the nearest first (S10.235)', () => {
     const people = [
-      person('week', '1990-01-01', 'day'),
-      person('later', '1990-01-02', 'day'),
+      person('last', '1990-03-31', 'day'),
+      person('later', '1990-04-01', 'day'),
       person('today', '1990-12-25', 'day'),
       person('past', '1990-12-24', 'day'),
     ];
@@ -72,8 +72,22 @@ describe('the birthdays the site tells about', () => {
       birthdaysAhead(people, today).map(b => [b.id, b.on, b.inDays]),
     ).toEqual([
       ['today', '2026-12-25', 0],
-      ['week', '2027-01-01', 7],
+      ['last', '2027-03-31', 96],
     ]);
+  });
+
+  it('the whole last month, whatever the day of today is', () => {
+    const born = [
+      person('a', '1990-04-30', 'day'),
+      person('b', '1990-05-01', 'day'),
+    ];
+    for (const now of ['2027-01-01', '2027-01-31']) {
+      expect(birthdaysAhead(born, day(now)).map(b => b.id)).toEqual(['a']);
+    }
+    // 29 February is told as the 28th, the last day of a window that ends in February
+    expect(
+      birthdaysAhead([person('leap', '1992-02-29', 'day')], day('2026-11-30')),
+    ).toMatchObject([{ on: '2027-02-28' }]);
   });
 
   it('nobody without the own consent, whatever the date', () => {

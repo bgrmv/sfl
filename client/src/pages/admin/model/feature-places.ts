@@ -77,7 +77,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PUBLIC_HOME_FORM: block('Home, goals and wins of the teams', '/home'),
   FF_PUBLIC_HOME_ON_THIS_DAY: block('Home, On this day', '/home'),
   FF_PUBLIC_HOME_BIRTHDAYS: block(
-    'Home, Birthdays of the coming week; not of who hides it',
+    'Home, Birthdays of this month and the next three; not of who hides it',
     '/home',
   ),
   FF_PUBLIC_HOME_MINI_CALENDAR: block(

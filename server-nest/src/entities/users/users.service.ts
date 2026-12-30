@@ -454,7 +454,7 @@ export class UsersService {
     return this.birthdayOf(id);
   }
 
-  /** The birthdays of the coming week (S10.180): who is shown and may sign in; `id` is the account. */
+  /** The birthdays of this month and the next three (S10.235): who is shown and may sign in; `id` is the account. */
   async birthdays(today = new Date()): Promise<ShownBirthday[]> {
     const users = await this.userModel
       .find(

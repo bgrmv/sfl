@@ -96,14 +96,15 @@ export const LV: HomeTexts = {
     later: 'Atveriet lapu vēlreiz nedaudz vēlāk.',
     happy: name => `Daudz laimes dzimšanas dienā, ${name}!`,
     turnsToday: age => `Šodien aprit ${years(age)}.`,
-    week: 'Tuvākajā nedēļā',
     turns: age => `apritēs ${years(age)}`,
     tomorrow: 'Rīt',
     inDays: n =>
       `Pēc ${n} ${plural('lv', n, { zero: 'dienām', one: 'dienas', other: 'dienām' })}`,
-    empty: 'Tuvākajā nedēļā dzimšanas dienu nav',
+    empty: 'Tuvākajos mēnešos dzimšanas dienu nav',
     emptyText:
-      'Apsveikums šeit parādās nedēļu pirms spēlētāja dzimšanas dienas.',
+      'Šeit parādīsies šī mēneša un nākamo trīs mēnešu dzimšanas dienas.',
+    all: n => `Rādīt visas, ${n}`,
+    less: 'Rādīt mazāk',
     own: 'Mana dzimšanas diena',
   },
 };

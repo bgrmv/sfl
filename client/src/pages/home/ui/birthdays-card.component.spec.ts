@@ -7,6 +7,12 @@ import { PlayersService } from '@entities/player';
 import { FeatureState } from '@shared/config/feature-state';
 import { BirthdaysCardComponent } from './birthdays-card.component';
 
+interface Person {
+  label: string;
+  link: string[];
+  letters: string;
+}
+
 function setup(answer: Observable<ShownBirthdayDTO[]>, signedIn = false) {
   TestBed.configureTestingModule({
     providers: [
@@ -17,9 +23,13 @@ function setup(answer: Observable<ShownBirthdayDTO[]>, signedIn = false) {
   const fixture = TestBed.createComponent(BirthdaysCardComponent);
   fixture.componentRef.setInput(
     'names',
-    new Map([
-      ['p1', { label: 'Falcon', link: ['/players', 'p1'] }],
-      ['p2', { label: 'Owl', link: ['/players', 'p2'] }],
+    new Map<string, Person>([
+      ['p1', { label: 'Falcon', link: ['/players', 'p1'], letters: 'FA' }],
+      ['p2', { label: 'Owl', link: ['/players', 'p2'], letters: 'OW' }],
+      ...Array.from({ length: 10 }, (_, i): [string, Person] => [
+        `n${i}`,
+        { label: `Bird ${i}`, link: ['/players', `n${i}`], letters: 'BI' },
+      ]),
     ]),
   );
   fixture.componentRef.setInput('signedIn', signedIn);
@@ -29,7 +39,7 @@ function setup(answer: Observable<ShownBirthdayDTO[]>, signedIn = false) {
 }
 
 describe('Birthdays on the home page (S10.180)', () => {
-  it('greets on the day and lists the coming week', () => {
+  it('greets on the day and lists who is next with a picture instead of the date (S10.235)', () => {
     const { el, text } = setup(
       of([
         { playerId: 'p1', on: '2026-12-25', inDays: 0, turns: 32 },
@@ -38,7 +48,11 @@ describe('Birthdays on the home page (S10.180)', () => {
     );
     expect(text).toContain('Happy birthday, Falcon!');
     expect(text).toContain('Turns 32 today');
-    expect(text).toContain('Monday, 28 December 2026');
+    expect(text).toContain('December');
+    expect(text).not.toContain('28');
+    expect(
+      [...el.querySelectorAll('sfl-avatar')].map(a => a.textContent?.trim()),
+    ).toEqual(['FA', 'OW']);
     expect(text).toContain('In 3 days');
     expect(text).not.toContain('turns');
     expect(el.querySelector('a[href="/players/p2"]')).not.toBeNull();
@@ -53,8 +67,33 @@ describe('Birthdays on the home page (S10.180)', () => {
     expect(text).not.toContain('Happy birthday');
   });
 
+  it('goes by month, over the New Year too, and folds a long list (S10.235)', () => {
+    const { el, fixture } = setup(
+      of(
+        Array.from({ length: 10 }, (_, i) => ({
+          playerId: `n${i}`,
+          on: i < 2 ? '2026-12-30' : i < 9 ? '2027-01-15' : '2027-03-01',
+          inDays: 5 + i,
+        })),
+      ),
+    );
+    const titles = () =>
+      [...el.querySelectorAll('h3')].map(h => h.textContent?.trim());
+    const button = el.querySelector('button')!;
+    expect(titles()).toEqual(['December', 'January']);
+    expect(el.querySelectorAll('li')).toHaveLength(8);
+    expect(button.textContent).toContain('Show all, 10');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['December', 'January', 'March']);
+    expect(el.querySelectorAll('li')).toHaveLength(10);
+    expect(button.textContent).toContain('Show fewer');
+  });
+
   it('says so when nobody has one, and that is not a failure', () => {
-    expect(setup(of([])).text).toContain('No birthdays in the coming week');
+    expect(setup(of([])).text).toContain('No birthdays in the coming months');
     TestBed.resetTestingModule();
     expect(setup(throwError(() => new Error('no'))).text).toContain(
       'Birthdays did not load',

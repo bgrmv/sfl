@@ -127,7 +127,7 @@ export class PlayersService {
     return this.#httpService.delete(`players/${id}/photo`);
   }
 
-  /** The birthdays of the coming week, of the players who agreed (S10.180). */
+  /** The birthdays of this month and the next three (S10.235). */
   birthdays(): Observable<ShownBirthdayDTO[]> {
     return this.#httpService
       .get<unknown>('players/birthdays')

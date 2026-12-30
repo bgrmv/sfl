@@ -92,14 +92,14 @@ export const EN = {
     later: 'Open the page again a little later.',
     happy: (name: string) => `Happy birthday, ${name}!`,
     turnsToday: (age: number) => `Turns ${age} today.`,
-    week: 'In the coming week',
     turns: (age: number) => `turns ${age}`,
     tomorrow: 'Tomorrow',
     inDays: (n: number) =>
       `In ${n} ${plural('en', n, { one: 'day', other: 'days' })}`,
-    empty: 'No birthdays in the coming week',
-    emptyText:
-      'A greeting appears here a week before the birthday of a player.',
+    empty: 'No birthdays in the coming months',
+    emptyText: 'The birthdays of this month and the next three appear here.',
+    all: (n: number) => `Show all, ${n}`,
+    less: 'Show fewer',
     own: 'My birthday',
   },
 };

@@ -2,8 +2,8 @@ import type { BirthdayVisibility } from '@sfl/schemas';
 
 const DAY_MS = 86_400_000;
 
-/** How many days ahead the site tells about a birthday. */
-export const BIRTHDAY_DAYS_AHEAD = 7;
+/** The site tells the birthdays of the current month and of so many whole months after it (S10.235). */
+export const BIRTHDAY_MONTHS_AHEAD = 3;
 
 const startOfUtcDay = (date: Date) =>
   Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
@@ -48,18 +48,23 @@ export interface ShownBirthday {
   turns?: number;
 }
 
-/** The birthdays of who does not hide them, from today to a week ahead, the nearest first. */
+/** The birthdays of who does not hide them, from today to the end of the third month after this one, the nearest first. */
 export function birthdaysAhead(
   people: readonly BirthdayPerson[],
   today: Date,
 ): ShownBirthday[] {
+  const until = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth() + BIRTHDAY_MONTHS_AHEAD + 1,
+    0,
+  );
   return people
     .flatMap(({ id, birthDate, birthdayVisibility }): ShownBirthday[] => {
       const shown =
         birthdayVisibility === 'day' || birthdayVisibility === 'age';
       if (!birthDate || !shown) return [];
       const { on, inDays, turns } = birthdayAhead(birthDate, today);
-      if (inDays > BIRTHDAY_DAYS_AHEAD) return [];
+      if (on.getTime() > until) return [];
       return [
         {
           id,
