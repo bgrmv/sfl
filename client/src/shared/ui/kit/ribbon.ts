@@ -34,6 +34,8 @@ export interface RibbonCell {
   mark: string;
   /** Full name of the winner for the title and the screen reader, `Team Gromov`. */
   winner?: string;
+  /** The player id of the captain of the winners; none in a draw or when he is not recorded. */
+  captain?: string;
   link: string | null;
   /** Query parameters of the link, `{ date: '2026-01-24' }`. */
   query?: Readonly<Record<string, string>>;

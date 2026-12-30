@@ -31,6 +31,8 @@ export const RU: HomeTexts = {
       `${season}: сыграно ${played} из ${total} суббот`,
     label: 'Субботы сезона',
     link: 'Все матчи',
+    wins: n =>
+      `${n} ${plural('ru', n, { one: 'победа', few: 'победы', many: 'побед', other: 'победы' })}`,
     marks: {
       yellow: 'Победы жёлтых:',
       red: 'Победы красных:',

@@ -65,6 +65,7 @@ describe('seasonRibbon', () => {
       mark: 'Gromov',
       winner: 'Team Gromov',
       side: 0,
+      captain: 'a',
     });
   });
 

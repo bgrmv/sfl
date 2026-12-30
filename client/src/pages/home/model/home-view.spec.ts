@@ -75,26 +75,76 @@ describe('Home (S10.199)', () => {
     ]);
   });
 
-  it('the strip counts the wins of the colours, not of the drafts', () => {
-    const strip = seasonStrip([
-      cell(1, { side: 0 }),
-      cell(2, { side: 1 }),
-      cell(3, { side: 1 }),
-      cell(4, { side: null }),
-      cell(5, { state: 'missed', score: null }),
-      cell(6, { state: 'skipped', score: null }),
-      cell(7, { state: 'next', score: null }),
-      cell(8, { state: 'future', score: null }),
-    ]);
+  const people = new Map([
+    ['a', { label: 'Otter O.', avatar: '/a.webp', letters: 'OO' }],
+    ['b', { label: 'Wolf W.', avatar: null, letters: 'WW' }],
+  ]);
+
+  it('a win shows the captain of the winners, the legend counts it (S10.233)', () => {
+    const strip = seasonStrip(
+      [
+        cell(1, { side: 0, captain: 'a', winner: 'Team Otter O.' }),
+        cell(2, { side: 1, captain: 'b' }),
+        cell(3, { side: 0, captain: 'b' }),
+        cell(4, { side: null, mark: '=' }),
+        cell(5, { state: 'missed', score: null }),
+        cell(6, { state: 'skipped', score: null }),
+        cell(7, { state: 'next', score: null }),
+        cell(8, { state: 'future', score: null }),
+      ],
+      people,
+    );
     expect(strip).toMatchObject({ played: 4, total: 8 });
-    expect(strip.cells[0].title).toBe('Game 1 · 2 January 2027 · 2:1');
+    expect(strip.cells.map(c => c.face?.id)).toEqual([
+      'a',
+      'b',
+      'b',
+      ...Array(5).fill(undefined),
+    ]);
+    expect(strip.cells[0].face).toMatchObject({
+      name: 'Otter O.',
+      src: '/a.webp',
+      letters: 'OO',
+    });
+    expect(strip.legend.map(l => `${l.face?.name ?? ''}|${l.text}`)).toEqual([
+      'Wolf W.|2 wins',
+      'Otter O.|1 win',
+      '|Draws 1',
+      '|Not published 1',
+      '|No game 1',
+      '|Next Saturday',
+    ]);
+  });
+
+  it('a cell says in words what happened and leads to its game (S10.233)', () => {
+    const link = '/games/details/2027/1';
+    const { cells } = seasonStrip(
+      [
+        cell(1, { side: 0, captain: 'a', winner: 'Team Otter O.', link }),
+        cell(2, { side: null, mark: '=', score: '2:2', link }),
+        cell(3, { state: 'draft', score: null, link }),
+        cell(4, { state: 'future', score: null }),
+      ],
+      people,
+    );
+    expect(cells.map(c => c.title)).toEqual([
+      'Game 1 · 2 January 2027 · 2:1, Team Otter O. won',
+      'Game 2 · 2 January 2027 · 2:2, draw',
+      'Game 3 · 2 January 2027 · waiting for others to confirm',
+      'Game 4 · 2 January 2027 · planned',
+    ]);
+    expect(cells.map(c => c.link)).toEqual([link, link, link, null]);
+  });
+
+  it('a win without a known captain keeps the colour of the team', () => {
+    const strip = seasonStrip([
+      cell(1, { side: 0, mark: 'BMW' }),
+      cell(2, { side: 1, captain: 'gone', mark: 'HONDA' }),
+    ]);
+    expect(strip.cells.map(c => c.mark)).toEqual(['yellow', 'red']);
     expect(strip.legend.map(l => l.text)).toEqual([
       'Yellow won 1',
-      'Red won 2',
-      'Draws 1',
-      'Not published 1',
-      'No game 1',
-      'Next Saturday',
+      'Red won 1',
     ]);
   });
 });

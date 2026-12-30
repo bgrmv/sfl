@@ -25,6 +25,21 @@ function medal(place: number): string {
   );
 }
 
+/**
+ * A draw (S10.233), of the family of the medals: a square plate of its own metal, the outline, the
+ * hatching in the corners and two hands that meet.
+ */
+function draw(): string {
+  const on = 'var(--icon-on, var(--sfl-on-medal, #0D0C0A))';
+  return (
+    '<rect data-icon-draw x="0" y="0" width="24" height="24" rx="1.5" fill="currentColor" stroke="none"/>' +
+    `<path data-hatch d="M2 6.5L6.5 2M2 9L9 2M2 4L4 2M17.5 22L22 17.5M15 22L22 15M20 22L22 20" stroke="${on}" stroke-width=".7" stroke-opacity=".6"/>` +
+    `<rect data-outline x="1.7" y="1.7" width="20.6" height="20.6" rx=".6" stroke="${on}" stroke-width=".9"/>` +
+    `<path d="M3.2 7.6L6 6.7L8.3 14L5.5 14.9zM20.8 7.6L18 6.7L15.7 14L18.5 14.9z" fill="${on}" stroke="none"/>` +
+    `<path d="M7.2 8.4L10.6 7.5L12.4 8.3L16.8 8.4M12.4 8.3L9.3 10.9A1.2 1.2 0 0 0 10.9 12.7L13.2 11.1L16.4 13.9M8 13.6L11.4 16.7A1.2 1.2 0 0 0 13 16.6L16.4 13.9M12.2 14.2L14 15.8" stroke="${on}" stroke-width="1.5"/>`
+  );
+}
+
 const PATHS: Record<string, string> = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   theme:
@@ -142,6 +157,7 @@ const PATHS: Record<string, string> = {
   'medal-1': medal(1),
   'medal-2': medal(2),
   'medal-3': medal(3),
+  draw: draw(),
   injury:
     '<path d="M8.5 3h7M9.5 3L12 14M14.5 3L12 14M10.4 8.5h3.2M12 14v7M10.5 21h3"/>',
   captain:
@@ -182,6 +198,16 @@ export const ICON_NAMES = Object.keys(PATHS);
 @Component({
   selector: 'sfl-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    /* class="fill": the place of the icon gives the size */
+    :host(.fill) {
+      width: 100%;
+    }
+    :host(.fill) svg {
+      width: 100%;
+      height: auto;
+    }
+  `,
   template: `
     <!-- eslint-disable no-restricted-syntax -- drawings of this file, not data of people -->
     <svg

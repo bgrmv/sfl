@@ -47,6 +47,7 @@ export function seasonRibbon(
         score: `${m.scoreFirstDraft ?? 0}:${m.scoreSecondDraft ?? 0}`,
         mark: (name || team?.name) ?? '=',
         ...(winner ? { winner } : {}),
+        ...(captain ? { captain: captain.playerId } : {}),
         side: team ? sideOf(team.color, at) : null,
         link: `/games/details/${season}/${card.number}`,
       };

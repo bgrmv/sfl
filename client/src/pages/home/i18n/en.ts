@@ -31,6 +31,8 @@ export const EN = {
       `${season}: ${played} of ${total} Saturdays`,
     label: 'The Saturdays of the season',
     link: 'All games',
+    wins: (n: number) =>
+      `${n} ${plural('en', n, { one: 'win', other: 'wins' })}`,
     marks: {
       yellow: 'Yellow won',
       red: 'Red won',
