@@ -44,7 +44,7 @@ const transform = (_doc, ret: Record<string, any>) => {
   delete ret.googleSub; // the field before S8.19, until the migration runs
   delete ret.createdAt;
   delete ret.updatedAt;
-  // Told only by `GET /me/birthday` and, with the consent, `GET /players/birthdays` (S10.180)
+  // Told only by `GET /me/birthday` and, unless hidden, `GET /players/birthdays` (S10.180)
   delete ret.birthDate;
   delete ret.birthdayVisibility;
   // Stored for the profile, shown to nobody yet (S10.33, S8.4)
@@ -107,7 +107,10 @@ export class User implements IUser {
   @Prop({ type: Date })
   birthDate?: Date | null;
 
-  /** The own choice of the person, nobody else sets it (S10.180); none is no consent. */
+  /**
+   * Who is told the birthday (S10.180). `day` comes with the date (S10.234), the person may
+   * change it; a date without it is from before S10.234 and is not shown.
+   */
   @Prop({ type: String, enum: BIRTHDAY_VISIBILITIES })
   birthdayVisibility?: BirthdayVisibility | null;
 

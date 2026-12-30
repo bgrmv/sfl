@@ -35,7 +35,7 @@ export function birthdayAhead(
 export interface BirthdayPerson {
   id: string;
   birthDate?: Date | null;
-  /** The own choice of the person; none is no consent. */
+  /** Who is told; none: a date from before S10.234, not shown. */
   birthdayVisibility?: BirthdayVisibility | null;
 }
 
@@ -48,7 +48,7 @@ export interface ShownBirthday {
   turns?: number;
 }
 
-/** The birthdays of who agreed to show them, from today to a week ahead, the nearest first. */
+/** The birthdays of who does not hide them, from today to a week ahead, the nearest first. */
 export function birthdaysAhead(
   people: readonly BirthdayPerson[],
   today: Date,

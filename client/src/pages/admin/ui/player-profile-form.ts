@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -17,7 +18,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { PLAYER_NOTE_MAX, PLAYER_START_YEAR_MIN } from '@sfl/schemas';
-import { KIT } from '@shared/ui/kit';
+import { FeatureService, KIT } from '@shared/ui/kit';
 import type { PlayerProfileFields } from '../model/player-profile';
 
 /** The fields that may be wrong: a tick is always right. */
@@ -337,8 +338,14 @@ const MESSAGES: Record<Field, Record<string, string>> = {
             </div>
           }
           <p class="k-hint">
-            Everyone sees the first name and the last name. The birth date is
-            seen only by the staff, unless the person chose to show it.
+            Everyone sees the first name and the last name.
+            @if (features.isOn('FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE')) {
+              A week before the birthday the site tells everyone the day and the
+              month, unless the person chose to hide it.
+            } @else {
+              A week before the birthday the site tells everyone the day and the
+              month.
+            }
           </p>
         </sfl-card>
       </div>
@@ -382,6 +389,7 @@ export class PlayerProfileFormComponent {
   /** Every keystroke: the page looks for the same person while he is typed. */
   readonly edited = output<PlayerProfileFields>();
 
+  protected readonly features = inject(FeatureService);
   protected readonly noteMax = PLAYER_NOTE_MAX;
   protected readonly form = new FormGroup({
     nickname: new FormControl('', {

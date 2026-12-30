@@ -620,6 +620,45 @@ export class MigrationsService {
   }
 
   /**
+   * S10.234: the birthdays are shown to everybody. Who has a birth date and no choice gets the
+   * day and the month, never the age. `hidden` stays unless `includeHidden`: it was stored
+   * also when the person saved the date and did not touch the choice, the data cannot tell.
+   * Counts only, no names. Idempotent; dry run unless `apply`.
+   */
+  async showBirthdays({
+    apply,
+    includeHidden = false,
+  }: {
+    apply: boolean;
+    includeHidden?: boolean;
+  }) {
+    const dated = { birthDate: { $type: 'date' as const } };
+    const target = {
+      ...dated,
+      birthdayVisibility: includeHidden ? { $in: [null, 'hidden'] } : null,
+    };
+    const count = (filter: object) => this.userModel.countDocuments(filter);
+
+    const report = {
+      applied: apply,
+      includeHidden,
+      withDate: await count(dated),
+      toShow: await count(target),
+      hidden: await count({ ...dated, birthdayVisibility: 'hidden' }),
+      usersChanged: 0,
+    };
+    if (apply) {
+      report.usersChanged = (
+        await this.userModel
+          .updateMany(target as object, { $set: { birthdayVisibility: 'day' } })
+          .exec()
+      ).modifiedCount;
+      this.logger.info('Birthdays shown', report);
+    }
+    return report;
+  }
+
+  /**
    * S10.97: BMW is yellow, HONDA red. The old colour `WHITE` becomes `YELLOW` in
    * `teams` and in the copies of the teams in `games`. Idempotent; dry run unless `apply`.
    */

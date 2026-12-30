@@ -77,7 +77,7 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   FF_PUBLIC_HOME_FORM: block('Home, goals and wins of the teams', '/home'),
   FF_PUBLIC_HOME_ON_THIS_DAY: block('Home, On this day', '/home'),
   FF_PUBLIC_HOME_BIRTHDAYS: block(
-    'Home, Birthdays of the coming week; with the consent of the player',
+    'Home, Birthdays of the coming week; not of who hides it',
     '/home',
   ),
   FF_PUBLIC_HOME_MINI_CALENDAR: block(
@@ -292,6 +292,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_PUBLIC_PROFILE_BIRTHDAY: block(
     'My profile, Birthday; only with a linked player',
+    '/profile',
+  ),
+  FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE: block(
+    'My profile, Birthday, the choice to hide it; also the note under the date in the card of a player in the admin area',
     '/profile',
   ),
   FF_PUBLIC_PROFILE_PREFERENCES: block(

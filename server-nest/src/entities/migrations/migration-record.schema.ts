@@ -114,6 +114,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'the nickname is of the person: players.nickname is copied to users.nickname when the user has none; an own one and a taken one stay',
   },
   {
+    name: 'show-birthdays',
+    kind: 'once',
+    story: 'S10.234',
+    description:
+      'a person with a birth date and no choice yet shows the day and the month; the stored hidden stays unless includeHidden',
+  },
+  {
     name: 'media-copies',
     kind: 'once',
     story: 'S15.3',

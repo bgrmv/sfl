@@ -99,8 +99,8 @@ export const EN = {
       `In ${n} ${plural('en', n, { one: 'day', other: 'days' })}`,
     empty: 'No birthdays in the coming week',
     emptyText:
-      'A greeting appears here a week before the day, for players who chose to show it.',
-    own: 'Show my birthday',
+      'A greeting appears here a week before the birthday of a player.',
+    own: 'My birthday',
   },
 };
 

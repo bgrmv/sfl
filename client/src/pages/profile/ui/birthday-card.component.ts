@@ -20,7 +20,10 @@ import { PROFILE_TEXTS } from '../i18n';
 
 const CHOICES: readonly BirthdayVisibility[] = ['hidden', 'day', 'age'];
 
-/** The own birth date and who is told (S10.180): hidden until the person chooses. */
+/**
+ * The own birth date and who is told (S10.180). The choice itself is behind a flag (S10.234):
+ * without it the card still says who sees the date, and the stored choice stays as it is.
+ */
 @Component({
   selector: 'sfl-birthday-card',
   imports: [...KIT],
@@ -66,6 +69,7 @@ const CHOICES: readonly BirthdayVisibility[] = ['hidden', 'day', 'age'];
           <div class="k-field">
             <span class="k-label">{{ t().show }}</span>
             <sfl-segmented
+              *sflFeature="'FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE'"
               [label]="t().show"
               aria-describedby="birthday-who"
               [options]="choices"
@@ -122,7 +126,7 @@ export class BirthdayCardComponent {
   protected readonly birthDate = signal('');
   /** The three parts are typed one by one: a half of a date is no mistake yet. */
   protected readonly left = signal(false);
-  protected readonly visibility = signal<BirthdayVisibility>('hidden');
+  protected readonly visibility = signal<BirthdayVisibility>('day');
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal('');
@@ -143,8 +147,13 @@ export class BirthdayCardComponent {
     const stored = this.stored();
     return birthDate !== stored?.birthDate || visibility !== stored?.visibility;
   });
+  /** A stored date may always be emptied: there is no other way to take it off the site. */
   protected readonly ready = computed(
-    () => this.valid() && this.changed() && !this.needsDate() && !this.busy(),
+    () =>
+      this.valid() &&
+      this.changed() &&
+      !(this.needsDate() && !this.stored()?.birthDate) &&
+      !this.busy(),
   );
 
   constructor() {

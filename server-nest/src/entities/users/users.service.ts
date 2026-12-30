@@ -115,12 +115,15 @@ export class UsersService {
       throw new BadRequestException('A user needs at least one role');
     }
 
+    // The day and the month are shown unless the person hides them (S10.234)
+    const birthday = user.birthDate ? { birthdayVisibility: 'day' } : {};
     // A duplicate email is a MongoDB error 11000, the exception filter makes it 409
     // `roles` are role ids as strings: Mongoose casts them to ObjectId
     // No password: the person signs in with Google under the email, if one is set (S8.19)
     const { email, ...rest } = user;
     return await this.userModel.create({
       ...rest,
+      ...birthday,
       ...(email ? { email } : {}),
     } as unknown as IUser);
   }
@@ -432,23 +435,26 @@ export class UsersService {
     if (!user) throw new NotFoundException(refusal('USER_NOT_FOUND'));
     return {
       birthDate: user.birthDate?.toISOString().slice(0, 10) ?? null,
-      visibility: user.birthdayVisibility ?? 'hidden',
+      // A date from before S10.234 is not shown until the migration `show-birthdays`
+      visibility:
+        user.birthdayVisibility ?? (user.birthDate ? 'hidden' : 'day'),
     };
   }
 
-  /** The person sets the date and who is told; without a date there is nothing to show. */
+  /** The person sets the date and who is told; without a date only "hide" is worth keeping. */
   async setBirthday(
     id: string,
     { birthDate, visibility }: BirthdayInput,
   ): Promise<Birthday> {
     await this.patch(id, {
       birthDate: birthDate ? new Date(`${birthDate}T00:00:00.000Z`) : null,
-      birthdayVisibility: birthDate ? visibility : null,
+      birthdayVisibility:
+        birthDate || visibility === 'hidden' ? visibility : null,
     });
     return this.birthdayOf(id);
   }
 
-  /** The birthdays of the coming week (S10.180): who agreed and may sign in; `id` is the account. */
+  /** The birthdays of the coming week (S10.180): who is shown and may sign in; `id` is the account. */
   async birthdays(today = new Date()): Promise<ShownBirthday[]> {
     const users = await this.userModel
       .find(
@@ -810,12 +816,24 @@ export class UsersService {
       if (value === null) unset[key] = '';
       else set[key] = value;
     }
-    // The consent was for the date that goes (S10.180)
-    if (body.birthDate === null) unset.birthdayVisibility = '';
+    const _id = new mongoose.Types.UUID(id);
+    if (!('birthdayVisibility' in body) && 'birthDate' in body) {
+      // A new date is shown (S10.234); without a date nothing stays but the choice to hide
+      await this.userModel
+        .updateOne(
+          body.birthDate
+            ? { _id, birthdayVisibility: { $exists: false } }
+            : { _id, birthdayVisibility: { $ne: 'hidden' } },
+          body.birthDate
+            ? { $set: { birthdayVisibility: 'day' } }
+            : { $unset: { birthdayVisibility: '' } },
+        )
+        .exec();
+    }
 
     const user = await this.userModel
       .findOneAndUpdate(
-        { _id: new mongoose.Types.UUID(id) },
+        { _id },
         {
           ...(Object.keys(set).length ? { $set: set } : {}),
           ...(Object.keys(unset).length ? { $unset: unset } : {}),

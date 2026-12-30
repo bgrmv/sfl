@@ -364,11 +364,17 @@ export async function mergeUsers(
             f => isEmpty(target[f]) && !isEmpty(source[f]),
           ).map(f => [f, source[f]]),
         );
-        // The consent goes only with the date it was given for (S10.180)
+        // The choice goes with its date (S10.180)
         if (filled.birthDate && source.birthdayVisibility) {
           filled.birthdayVisibility = source.birthdayVisibility;
         }
-        // Hidden by either of the two stays hidden (S10.168, S10.218)
+        // Hidden by either of the two stays hidden (S10.168, S10.218, S10.234)
+        if (
+          source.birthdayVisibility === 'hidden' ||
+          target.birthdayVisibility === 'hidden'
+        ) {
+          filled.birthdayVisibility = 'hidden';
+        }
         if (source.surnameHidden) filled.surnameHidden = true;
         if (source.nicknameHidden) filled.nicknameHidden = true;
         await connection

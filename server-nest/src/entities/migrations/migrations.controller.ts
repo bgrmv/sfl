@@ -37,6 +37,15 @@ export const RecalculateGamesDTO = z
 // A request without a body is a valid dry run
 export const RecalculateGamesBody = RecalculateGamesDTO.prefault({});
 
+// S10.234: `includeHidden` also opens who is stored as hidden
+export const ShowBirthdaysDTO = z
+  .object({
+    apply: z.boolean().default(false),
+    includeHidden: z.boolean().default(false),
+  })
+  .strict();
+export const ShowBirthdaysBody = ShowBirthdaysDTO.prefault({});
+
 @ApiTags('migrations')
 // The report of every migration is its own: counts and ids
 @Answers({ type: 'object', additionalProperties: true })
@@ -336,6 +345,33 @@ export class MigrationsController {
     const report = await this.migrationsService.copyNicknameToUser(body);
     if (body.apply)
       await this.migrationsService.record('copy-nickname-to-user', report);
+    return report;
+  }
+
+  // S10.234. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('show-birthdays')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: {
+        apply: { type: 'boolean', default: false },
+        includeHidden: { type: 'boolean', default: false },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many people have a birth date, how many of them made no choice and get the day and the month shown, how many hide it: they stay hidden unless `includeHidden` is true',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async showBirthdays(
+    @Body(new ZodValidationPipe(ShowBirthdaysBody))
+    body: z.output<typeof ShowBirthdaysDTO>,
+  ) {
+    const report = await this.migrationsService.showBirthdays(body);
+    if (body.apply)
+      await this.migrationsService.record('show-birthdays', report);
     return report;
   }
 
