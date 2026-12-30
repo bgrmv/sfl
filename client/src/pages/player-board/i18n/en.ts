@@ -155,6 +155,12 @@ export const EN = {
   showAllGames: (n: number) => `Show all ${n} games`,
   saturdaysHint:
     'The number is points. Yellow: a win, red: a loss, grey: the rest.',
+  friendly: {
+    title: 'Friendly games',
+    record: (goals: number, assists: number) =>
+      `goals: ${goals} · assists: ${assists}`,
+    hint: 'They count for nothing in the league and are not in the numbers of this page.',
+  },
   openGame: 'Press a game to open it.',
   yearsHint:
     'Points; under the season: games, goals + assists. Press a season to see its games.',

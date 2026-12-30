@@ -39,6 +39,8 @@ export const EN = {
     media: 'Photo and video',
     comments: 'Comments',
   },
+  friendly:
+    'A friendly game: its goals, points and results do not count in the league.',
   noOrder: 'The order of goals is not recorded for this game.',
   mapHint:
     'The beach pitch in Jūrmala: the sea is on the north side, the dunes on the south side.',

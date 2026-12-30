@@ -40,6 +40,7 @@ const statisticView = (row: Partial<IPlayerStatisticDTO>) => ({
 /** Both sides go through this, so `undefined`, `null` and `''` do not differ. */
 const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   id: game.id,
+  kind: game.kind ?? 'league',
   number: game.number,
   season: game.season,
   playedAt: new Date(game.playedAt).getTime(),

@@ -30,7 +30,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { gameAuthor } from '@sfl/domain';
+import { friendlyDay, gameAuthor } from '@sfl/domain';
 import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
 import { EnumGameStatus, GamesStore, SeasonStore } from '@entities/game';
@@ -100,6 +100,7 @@ export const NewGameStore = signalStore(
             // a position for every player of a published game
             ...validateGameRules({
               status: game().status,
+              kind: game().kind,
               season: game().season,
               halfTimeAfter: game().halfTimeAfter,
               events: game().events,
@@ -231,6 +232,7 @@ export const NewGameStore = signalStore(
       const buildGameDTO = (): IGameDTO => {
         const {
           id,
+          kind,
           status,
           number,
           season,
@@ -260,6 +262,8 @@ export const NewGameStore = signalStore(
 
         return {
           id,
+          // Of a friendly game only (S10.227): a game without a kind is of the league
+          ...(kind === 'friendly' ? { kind } : null),
           status,
           number,
           season,
@@ -519,6 +523,9 @@ export const NewGameStore = signalStore(
                           .find({
                             season: Number(season),
                             number: Number(number),
+                            ...(friendlyDay(Number(number))
+                              ? { kind: 'friendly' as const }
+                              : null),
                           })
                           .pipe(
                             map(games => {

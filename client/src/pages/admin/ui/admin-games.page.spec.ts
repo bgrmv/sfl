@@ -43,6 +43,8 @@ interface Options {
   /** The list with "Need work" first (S10.197); off is the former table. */
   work?: boolean;
   season?: number;
+  /** The friendly games of the season: the store has the league only (S10.228). */
+  friendly?: unknown[];
 }
 
 function setup(games: unknown[], options: Options = {}) {
@@ -52,6 +54,7 @@ function setup(games: unknown[], options: Options = {}) {
     unconfirm: vi.fn(() => of({})),
     revoke: vi.fn(() => of({})),
     patchTodo: vi.fn(() => of({})),
+    find: vi.fn(() => of(options.friendly ?? [])),
   };
   const store = {
     loading: signal(options.loading ?? false),
@@ -896,5 +899,80 @@ describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_QUEUE)', 
     });
     expect(button('Revoke publication')).toBeUndefined();
     expect(el.querySelector('sfl-card sfl-more-menu')).not.toBeNull();
+  });
+});
+
+describe('the friendly games (S10.228)', () => {
+  const friendly = (over: Record<string, unknown> = {}) =>
+    game({
+      id: 'f1',
+      number: 20260101,
+      kind: 'friendly',
+      playedAt: '2026-01-01T00:00:00.000Z',
+      createdBy: 'me',
+      statistics: [
+        { playerId: 'a', teamId: 't1', isCaptain: true, isMVP: true },
+        { playerId: 'b', teamId: 't2', isCaptain: true },
+      ],
+      ...over,
+    });
+  const league = [
+    game({ id: 'g4', number: 4, status: 'published' }),
+    game({ id: 'g5', number: 5, status: 'published' }),
+  ];
+  const text = (e: Element | null) =>
+    e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+  it('stand between the Saturdays, one press publishes them', () => {
+    const { el, service, fixture } = setup(league, { friendly: [friendly()] });
+    expect(service.find).toHaveBeenCalledWith({
+      season: 2026,
+      kind: 'friendly',
+    });
+    const rows = [...el.querySelectorAll('[data-season-table] tbody tr')];
+    expect(rows.map(r => text(r.querySelector('td')))).toEqual([
+      'Game 4',
+      'Friendly game',
+      'Game 5',
+    ]);
+    const publish = [...rows[1].querySelectorAll('button')].find(
+      b => text(b) === 'Publish',
+    )!;
+    expect(publish.disabled).toBe(false);
+    publish.click();
+    fixture.detectChanges();
+    expect(service.confirm).toHaveBeenCalledWith('f1', undefined);
+    // Both lists are read again
+    expect(service.find).toHaveBeenCalledTimes(2);
+  });
+
+  it('a card asks for one confirmation and names no number', () => {
+    const { el } = setup([], { friendly: [friendly()], view: 'cards' });
+    expect(text(el.querySelector('.cards'))).toContain(
+      'Friendly game · 1 January 2026',
+    );
+    expect(text(el.querySelector('.pub-count'))).toContain('0 of 1');
+    expect(el.querySelectorAll('.slot')).toHaveLength(1);
+    expect(text(el.querySelector('.cards'))).not.toMatch(
+      /position|goal order/i,
+    );
+  });
+
+  it('are not a week of the calendar', () => {
+    const { el } = setup(league, { friendly: [friendly()], view: 'calendar' });
+    expect(el.innerHTML).not.toContain('20260101');
+  });
+
+  it('in the list by need: marked Friendly, a published one is edited without a revoke', () => {
+    const { el } = setup(league, {
+      friendly: [friendly({ status: 'published' })],
+      work: true,
+    });
+    const row = el.querySelector('[data-number="20260101"]')!;
+    expect(text(row)).toContain('Friendly');
+    expect(text(row)).toContain('counts for nothing');
+    row.querySelector<HTMLButtonElement>('sfl-more-menu button')!.click();
+    TestBed.tick();
+    expect(document.body.textContent).not.toContain('Add photos or text');
   });
 });

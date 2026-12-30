@@ -24,6 +24,7 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { EnumGameStatus, GameService } from '@entities/game';
 import { RouterLink } from '@angular/router';
 import {
   PlayersService,
@@ -67,6 +68,7 @@ import {
   positionRows,
   radarAxes,
 } from '../model/profile-view';
+import { friendlyOf } from '../model/friendly';
 import { figuresOf, saturdayGames } from '../model/player-summary';
 import { type Fact, PlayerFactsComponent } from './player-facts';
 import { PlayerSaturdaysComponent } from './player-saturdays';
@@ -110,7 +112,7 @@ type ProfileLoad = Load<PlayerProfileDTO>;
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [PlayersService, PlayersStatsStore, MediaService],
+  providers: [GameService, PlayersService, PlayersStatsStore, MediaService],
   styles: `
     /* MVP medals of the footballer (S10.101): the place is on the icon, not only the colour */
     .medals {
@@ -669,6 +671,20 @@ type ProfileLoad = Load<PlayerProfileDTO>;
             </sfl-section>
           }
 
+          @if (friendly(); as f) {
+            <sfl-section
+              flag="FF_PUBLIC_GAMES_FRIENDLY"
+              [title]="t().friendly.title"
+              data-friendly
+            >
+              <p class="k-small">
+                {{ l().games(f.games) }} ·
+                {{ t().friendly.record(f.goals, f.assists) }}
+              </p>
+              <p class="k-hint">{{ t().friendly.hint }}</p>
+            </sfl-section>
+          }
+
           @if (meta()) {
             <sfl-section
               *sflFeature="'FF_PUBLIC_PLAYER_RIVALS'"
@@ -1092,6 +1108,26 @@ export class PlayerBoardPageComponent {
       catchError(() => of([] as MediaDTO[])),
     ),
     { initialValue: [] as MediaDTO[] },
+  );
+  private readonly gameService = inject(GameService);
+  /** The published friendly games of the league, read once: there are few of them (S10.228). */
+  private readonly friendlyGames = toSignal(
+    toObservable(
+      computed(() => this.features.isOn('FF_PUBLIC_GAMES_FRIENDLY')),
+    ).pipe(
+      switchMap(on =>
+        on
+          ? this.gameService
+              .find({ kind: 'friendly', status: EnumGameStatus.Published })
+              .pipe(catchError(() => of([])))
+          : of([]),
+      ),
+    ),
+    { initialValue: [] },
+  );
+  /** His friendly games of the period shown, beside his numbers and never in them. */
+  protected readonly friendly = computed(() =>
+    friendlyOf(this.friendlyGames(), this.id(), this.key()),
   );
   private readonly tagsService = inject(TagsService);
   /** The tags of the league, read once; without them the page simply has no tags. */

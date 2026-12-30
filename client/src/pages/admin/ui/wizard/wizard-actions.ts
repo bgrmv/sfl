@@ -676,6 +676,8 @@ export class WizardActionsComponent {
       steps: this.w.steps,
       step: this.w.step(),
       next: this.w.next(),
+      previous: this.w.previous(),
+      numberOf: step => this.w.numberOf(step),
       nextOpen: this.w.open()[this.w.next()] ?? false,
       mark: this.w.marks()[this.w.step()] ?? 'none',
       waitsFor: this.w.waitsFor(),
@@ -737,7 +739,7 @@ export class WizardActionsComponent {
     if (a.disabled) return;
     switch (a.id) {
       case 'back':
-        this.w.go(this.w.step() - 1);
+        this.w.go(this.w.previous());
         break;
       case 'next':
         this.w.go(this.w.next());

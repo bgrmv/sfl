@@ -1,4 +1,4 @@
-import { seasonLabel, weeksInSeason } from '@sfl/domain';
+import { friendlyDay, seasonLabel, weeksInSeason } from '@sfl/domain';
 import type { TagDTO } from '@sfl/schemas';
 
 /** What the chat is told about the game: only what the public page shows. */
@@ -60,7 +60,7 @@ export function tagPrompt(facts: TagFacts, known: readonly TagDTO[]): string {
     '',
     `Existing tags: ${existing.join(', ') || 'none yet'}`,
     '',
-    `Game ${number} of ${weeks}, season ${seasonLabel(season)}.${place}`,
+    `${friendlyDay(number) ? 'Friendly game' : `Game ${number} of ${weeks}`}, season ${seasonLabel(season)}.${place}`,
     `Score: ${teams[0]} ${score[0]} : ${score[1]} ${teams[1]}`,
     ...(facts.captains.length
       ? [`Captains: ${facts.captains.join(', ')}`]

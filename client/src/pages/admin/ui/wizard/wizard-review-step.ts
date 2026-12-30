@@ -154,8 +154,14 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
         </div>
       }
       <div class="k-row k-between wz-system">
-        <span class="k-muted">Points · {{ w.system() }} system</span>
-        <sfl-system-switch [season]="w.game().season" />
+        @if (w.friendly()) {
+          <span class="k-muted">
+            The points are of this game only: the league does not count them
+          </span>
+        } @else {
+          <span class="k-muted">Points · {{ w.system() }} system</span>
+          <sfl-system-switch [season]="w.game().season" />
+        }
       </div>
       <sfl-wizard-stats-table [readonly]="true" />
     </section>

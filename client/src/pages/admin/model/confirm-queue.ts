@@ -1,4 +1,9 @@
-import { confirmationRefusal, gameAuthor, scoreMismatches } from '@sfl/domain';
+import {
+  confirmationRefusal,
+  gameAuthor,
+  isFriendly,
+  scoreMismatches,
+} from '@sfl/domain';
 import {
   gameRuleViolations,
   hasPositions,
@@ -14,7 +19,9 @@ import { countToCheck, toCheckText, type ToCheck } from './to-check';
 export function requiredOf(
   game: IGameDTO,
 ): { id: string; text: string; ok: boolean }[] {
+  const friendly = isFriendly(game);
   const violations = gameRuleViolations({
+    kind: game.kind,
     status: EnumGameStatus.Published,
     season: game.season,
     halfTimeAfter: game.halfTimeAfter,
@@ -37,7 +44,7 @@ export function requiredOf(
         game.teams.every(t => game.statistics.some(s => s.teamId === t.id)),
     },
     // Positions exist from S26/27 only (S10.127)
-    ...(hasPositions(game.season)
+    ...(hasPositions(game.season) && !friendly
       ? [
           {
             id: 'positions',
@@ -54,22 +61,27 @@ export function requiredOf(
         ]
       : []),
     // In every season (S10.225): the half-time, the goal order and who played which half
-    {
-      id: 'order',
-      text: 'The goal order is complete',
-      ok: !broken('P-09'),
-    },
-    {
-      id: 'halves',
-      text: 'The half-time is marked, every half has its players',
-      ok: !violations.some(
-        v =>
-          v.rule.startsWith('P-') &&
-          v.rule !== 'P-03' &&
-          v.rule !== 'P-09' &&
-          v.rule !== 'P-10',
-      ),
-    },
+    // A friendly game has none of them (S10.227)
+    ...(friendly
+      ? []
+      : [
+          {
+            id: 'order',
+            text: 'The goal order is complete',
+            ok: !broken('P-09'),
+          },
+          {
+            id: 'halves',
+            text: 'The half-time is marked, every half has its players',
+            ok: !violations.some(
+              v =>
+                v.rule.startsWith('P-') &&
+                v.rule !== 'P-03' &&
+                v.rule !== 'P-09' &&
+                v.rule !== 'P-10',
+            ),
+          },
+        ]),
     // From S26/27 (S10.157); before it nobody may be MVP (S10.97), so it is no check
     ...(game.season >= MVP_MEDALS_FROM_SEASON
       ? [{ id: 'mvp', text: 'An MVP is chosen', ok: !broken('mvp-missing') }]

@@ -1,5 +1,10 @@
+import { friendlyDay } from '@sfl/domain';
 import { plural } from '@shared/i18n';
 import type { NotificationTexts } from './en';
+
+/** A friendly game has a day instead of a number (S10.228). */
+const named = (game: number) =>
+  friendlyDay(game) ? 'Draudzības spēle' : `${game}. spēle`;
 
 export const LV: NotificationTexts = {
   title: 'Paziņojumi',
@@ -25,15 +30,15 @@ export const LV: NotificationTexts = {
   nothingHere: 'Šeit nekā nav',
   nothingYet: 'Paziņojumu vēl nav',
   kinds: {
-    confirm: game => `${game}. spēle gaida jūsu apstiprinājumu`,
-    returned: game => `${game}. spēle ir atgriezta jums ar labojumiem`,
-    question: game => `${game}. spēle: jautājums vai komentārs jums`,
-    reply: game => `${game}. spēle: atbilde uz jūsu jautājumu vai komentāru`,
-    closed: game => `${game}. spēle: jūsu jautājums vai komentārs ir slēgts`,
-    changed: game => `${game}. spēle ir mainīta`,
-    'vote-lost': game => `${game}. spēle ir mainīta, jūsu balss ir atcelta`,
-    published: game => `${game}. spēle ir publicēta`,
-    revoked: game => `${game}. spēle vairs nav publicēta`,
+    confirm: game => `${named(game)} gaida jūsu apstiprinājumu`,
+    returned: game => `${named(game)} ir atgriezta jums ar labojumiem`,
+    question: game => `${named(game)}: jautājums vai komentārs jums`,
+    reply: game => `${named(game)}: atbilde uz jūsu jautājumu vai komentāru`,
+    closed: game => `${named(game)}: jūsu jautājums vai komentārs ir slēgts`,
+    changed: game => `${named(game)} ir mainīta`,
+    'vote-lost': game => `${named(game)} ir mainīta, jūsu balss ir atcelta`,
+    published: game => `${named(game)} ir publicēta`,
+    revoked: game => `${named(game)} vairs nav publicēta`,
   },
   times: count =>
     `${count} ${plural('lv', count, {

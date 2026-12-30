@@ -1,3 +1,4 @@
+import { placeInSeason } from './season-calendar.js';
 import { EnumGameStatus, gameRuleViolations } from '@sfl/schemas';
 import { describe, expect, it } from 'vitest';
 
@@ -187,5 +188,21 @@ describe('the own tag of a friendly game', () => {
       number: 20261231,
     });
     expect(readGameTag('2026-13-31')).toBeNull();
+  });
+});
+
+describe('the place of a game in its season', () => {
+  it('a league game stands by its number', () => {
+    expect(placeInSeason(1)).toBe(1);
+    expect(placeInSeason(52)).toBe(52);
+  });
+  it('a friendly game stands between the Saturdays around its day', () => {
+    // 26 December 2026 is game 4, 2 January 2027 is game 5
+    expect(placeInSeason(20261231)).toBeGreaterThan(4);
+    expect(placeInSeason(20261231)).toBeLessThan(5);
+  });
+  it('one on a Saturday stands right after the league game of that day', () => {
+    expect(placeInSeason(20261226)).toBeGreaterThan(4);
+    expect(placeInSeason(20261226)).toBeLessThan(placeInSeason(20261227));
   });
 });

@@ -115,6 +115,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Games, the preview on the posters and in Season; a game without photos has none',
     '/games',
   ),
+  FF_PUBLIC_GAMES_FRIENDLY: block(
+    'Games, the friendly games between the Saturdays; their pages and the line on the page of a player',
+    '/games',
+  ),
   FF_PUBLIC_GAME_SCOREBOARD: block(
     'A game, the score, the halves and what stands out',
     '/games',
@@ -406,6 +410,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_ADMIN_WIZARD_LIVE_SCORER: element(
     'The wizard, "Live scorer" on the step Goal order',
+    '/admin/wizard',
+  ),
+  FF_ADMIN_WIZARD_FRIENDLY: element(
+    'The wizard, the choice of a friendly game on the step Game',
     '/admin/wizard',
   ),
   FF_ADMIN_WIZARD_SCORE_CHECK: element(

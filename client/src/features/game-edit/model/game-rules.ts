@@ -27,6 +27,7 @@ type StatisticToCheck = GameToCheck['statistics'][number] & {
  */
 export function validateGameRules({
   status,
+  kind,
   season,
   halfTimeAfter,
   events,
@@ -34,6 +35,7 @@ export function validateGameRules({
   statistics,
 }: {
   status: string;
+  kind?: GameToCheck['kind'];
   season?: number;
   halfTimeAfter?: number | null;
   /** The order of the goals: required to publish a game S26/27 with goals (P-09). */
@@ -52,6 +54,7 @@ export function validateGameRules({
 
   const violations = gameRuleViolations({
     status: status as EnumGameStatus,
+    kind,
     season,
     halfTimeAfter,
     events,

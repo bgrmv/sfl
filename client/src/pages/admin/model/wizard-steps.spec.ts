@@ -300,3 +300,15 @@ describe('defaultGameDay: where a new game starts', () => {
     );
   });
 });
+
+describe('a friendly game (S10.228)', () => {
+  it('has no goal order to wait for', () => {
+    const marks = wizardStepMarks({
+      ...complete,
+      noOrder: true,
+      orderProblems: 4,
+    });
+    expect(marks[4]).toBe('ok');
+    expect(openSteps(marks, false)).toEqual(Array(7).fill(true));
+  });
+});

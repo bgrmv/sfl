@@ -20,6 +20,8 @@ export interface WizardStepInput {
   /** Any goal, own goal or assist is entered: a game that ended 0:0 has none, and needs no MVP or goal order. */
   hasScoring: boolean;
   goals: number;
+  /** A friendly game has no goal order (S10.228): the step is not there, nothing waits for it. */
+  noOrder?: boolean;
   orderProblems: number;
   /** The story of the game is written (S10.128): an optional step. */
   story: boolean;
@@ -52,8 +54,9 @@ export function wizardStepMarks(i: WizardStepInput): StepMark[] {
   const hasPlayers = i.squads.some(n => n > 0);
   const statistics: StepMark =
     hasPlayers && !i.withoutPosition && !i.goalkeeperProblems ? 'ok' : 'none';
-  const order: StepMark =
-    i.orderProblems > 0
+  const order: StepMark = i.noOrder
+    ? 'ok'
+    : i.orderProblems > 0
       ? 'error'
       : i.goals > 0 || (!i.hasScoring && statistics === 'ok')
         ? 'ok'

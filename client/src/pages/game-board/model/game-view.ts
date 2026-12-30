@@ -163,7 +163,7 @@ export function gameView(
   const nameOf = (id: string) => names.get(id) ?? league.unknown;
   const numberOf = (id: string) => people.get(id)?.number || null;
   const meta = game.metadata ?? {};
-  const positions = hasPositions(game.season);
+  const positions = hasPositions(game.season) && game.kind !== 'friendly';
   // "Team <captain>" as the league says it, else its colour
   const labels = teamLabels(game, id => names.get(id));
   const teamName = (id: string | undefined) => (id && labels.get(id)) ?? '';

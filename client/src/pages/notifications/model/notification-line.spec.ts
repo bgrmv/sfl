@@ -46,4 +46,12 @@ describe('notificationLine (S10.159)', () => {
       '/admin/wizard',
     );
   });
+
+  it('a friendly game has a name instead of a number (S10.228)', () => {
+    const line = notificationLine(
+      one({ game: { id: 'f', number: 20261231, season: 2027 } }),
+    );
+    expect(line.text).toBe('The friendly game changed');
+    expect(line.link).toEqual(['/admin/wizard', '2027', '20261231']);
+  });
 });

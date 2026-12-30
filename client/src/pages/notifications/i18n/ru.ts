@@ -1,5 +1,10 @@
+import { friendlyDay } from '@sfl/domain';
 import { plural } from '@shared/i18n';
 import type { NotificationTexts } from './en';
+
+/** A friendly game has a day instead of a number (S10.228). */
+const named = (game: number) =>
+  friendlyDay(game) ? 'Дружеский матч' : `Матч ${game}`;
 
 export const RU: NotificationTexts = {
   title: 'Уведомления',
@@ -25,15 +30,15 @@ export const RU: NotificationTexts = {
   nothingHere: 'Здесь пусто',
   nothingYet: 'Уведомлений пока нет',
   kinds: {
-    confirm: game => `Матч ${game} ждёт вашего подтверждения`,
-    returned: game => `Матч ${game} вернулся к вам с правками`,
-    question: game => `Матч ${game}: вопрос или комментарий для вас`,
-    reply: game => `Матч ${game}: ответ на ваш вопрос или комментарий`,
-    closed: game => `Матч ${game}: ваш вопрос или комментарий закрыт`,
-    changed: game => `Матч ${game} изменён`,
-    'vote-lost': game => `Матч ${game} изменён, ваш голос снят`,
-    published: game => `Матч ${game} опубликован`,
-    revoked: game => `Матч ${game} снят с публикации`,
+    confirm: game => `${named(game)} ждёт вашего подтверждения`,
+    returned: game => `${named(game)} вернулся к вам с правками`,
+    question: game => `${named(game)}: вопрос или комментарий для вас`,
+    reply: game => `${named(game)}: ответ на ваш вопрос или комментарий`,
+    closed: game => `${named(game)}: ваш вопрос или комментарий закрыт`,
+    changed: game => `${named(game)} изменён`,
+    'vote-lost': game => `${named(game)} изменён, ваш голос снят`,
+    published: game => `${named(game)} опубликован`,
+    revoked: game => `${named(game)} снят с публикации`,
   },
   times: count =>
     `${count} ${plural('ru', count, {

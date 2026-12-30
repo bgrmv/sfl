@@ -3,15 +3,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { type Observable } from 'rxjs';
+import { catchError, type Observable, of } from 'rxjs';
 import {
   confirmationRefusal,
+  friendlyDay,
+  isFriendly,
   openTodos,
+  placeInSeason,
   seasonLabel,
   sendsBack,
   statusAfterConfirmation,
@@ -71,6 +75,7 @@ import { RevokeFormComponent } from './revoke-form';
 import { SeasonCloseBannerComponent } from './season-close-banner';
 import { closersOf, toCheckText } from '../model/to-check';
 import { OpenTodosComponent, type TodoClose } from './open-todos';
+import { gameName } from '@shared/lib/game-name';
 import { dayText } from '@shared/lib/dates';
 
 /**
@@ -84,12 +89,17 @@ function slotsOf(g: IGameDTO, me: string | undefined): (string | null)[] {
   const names = (g.confirmations ?? []).map(c =>
     c.accountId === me ? 'you' : (c.name ?? 'someone'),
   );
+  // One person publishes a friendly game (S10.227)
+  if (isFriendly(g)) return [names[0] ?? null];
   return [names[0] ?? null, names[1] ?? null, ...names.slice(2)];
 }
 
 /** What comes next for the publication, said to the signed-in person (S10.142). */
 function noteOf(g: IGameDTO, me: string | undefined): string {
-  if (g.status === 'published') return 'Published · counts in the ratings';
+  if (g.status === 'published')
+    return isFriendly(g)
+      ? 'Published · counts for nothing in the league'
+      : 'Published · counts in the ratings';
   if (g.confirmations?.some(c => c.accountId === me))
     return authorOf(g) === me
       ? 'You sent it to review · waits for another person'
@@ -456,7 +466,7 @@ const MARKS: readonly GameMark[] = [
                     [attr.data-status]="r.statusKey"
                     [attr.aria-busy]="r.id && busy() === r.id ? 'true' : null"
                   >
-                    <td>Game {{ r.number }}</td>
+                    <td>{{ gameName(r.no) }}</td>
                     <td class="k-muted date">{{ r.date }}</td>
                     <td>
                       @if (r.sides; as sides) {
@@ -482,7 +492,7 @@ const MARKS: readonly GameMark[] = [
                               variant="secondary"
                               routerLink="/admin/wizard"
                               [queryParams]="{ date: r.iso }"
-                              [attr.aria-label]="'Fill game ' + r.number"
+                              [attr.aria-label]="'Fill game ' + r.no"
                             >
                               Fill
                             </a>
@@ -505,38 +515,29 @@ const MARKS: readonly GameMark[] = [
                             >
                               {{ r.asked }} to check
                               <span class="k-visually-hidden">
-                                in game {{ r.number }}
+                                in {{ r.name }}
                               </span>
                             </button>
                           }
                           <a
-                            *sflPage="['/games/details', r.season, r.number]"
+                            *sflPage="['/games/details', r.season, r.no]"
                             sflBtn
                             size="sm"
                             variant="ghost"
-                            [routerLink]="[
-                              '/games/details',
-                              r.season,
-                              r.number,
-                            ]"
-                            [attr.aria-label]="'Review game ' + r.number"
+                            [routerLink]="['/games/details', r.season, r.no]"
+                            [attr.aria-label]="'Review ' + r.name"
                           >
                             Review
                           </a>
                           @if (canEdit() || (r.toVote && isModerator())) {
                             <a
-                              *sflPage="['/admin/wizard', r.season, r.number]"
+                              *sflPage="['/admin/wizard', r.season, r.no]"
                               sflBtn
                               size="sm"
                               variant="secondary"
-                              [routerLink]="[
-                                '/admin/wizard',
-                                r.season,
-                                r.number,
-                              ]"
+                              [routerLink]="['/admin/wizard', r.season, r.no]"
                               [attr.aria-label]="
-                                (canEdit() ? 'Edit game ' : 'Check game ') +
-                                r.number
+                                (canEdit() ? 'Edit ' : 'Check ') + r.name
                               "
                             >
                               {{ canEdit() ? 'Edit' : 'Check' }}
@@ -550,11 +551,17 @@ const MARKS: readonly GameMark[] = [
                               [disabled]="!!busy() || r.mark !== 'confirm'"
                               [title]="r.note"
                               [attr.aria-label]="
-                                'Confirm game ' + r.number + ': ' + r.note
+                                'Confirm ' + r.name + ': ' + r.note
                               "
                               (click)="confirm(r.id!)"
                             >
-                              {{ r.back ? 'Send back' : 'Confirm' }}
+                              {{
+                                r.back
+                                  ? 'Send back'
+                                  : r.friendly
+                                    ? 'Publish'
+                                    : 'Confirm'
+                              }}
                             </button>
                           }
                         }
@@ -623,7 +630,7 @@ const MARKS: readonly GameMark[] = [
       @let g = card(i.game);
       <sfl-card
         flag="FF_ADMIN_PAGE_GAMES"
-        [title]="'Game ' + g.number + ' · ' + g.date"
+        [title]="gameName(g.number) + ' · ' + g.date"
         [state]="
           g.mine || g.published
             ? 'done'
@@ -637,7 +644,11 @@ const MARKS: readonly GameMark[] = [
           <section
             class="pub"
             [attr.aria-label]="
-              'Publication: ' + g.confirmations + ' of 2 confirmations'
+              'Publication: ' +
+              g.confirmations +
+              ' of ' +
+              g.needed +
+              ' confirmations'
             "
           >
             <div class="pub-head">
@@ -648,7 +659,7 @@ const MARKS: readonly GameMark[] = [
             </div>
             <div class="pub-body">
               <p class="pub-count">
-                <b>{{ g.confirmations }} of 2</b>
+                <b>{{ g.confirmations }} of {{ g.needed }}</b>
                 <span>confirmations</span>
               </p>
               <ul
@@ -726,9 +737,11 @@ const MARKS: readonly GameMark[] = [
               {{
                 g.back
                   ? 'Send back to the author'
-                  : g.status === 'review'
-                    ? 'Confirm: the game is correct'
-                    : 'Confirm and send to review'
+                  : g.friendly
+                    ? 'Publish'
+                    : g.status === 'review'
+                      ? 'Confirm: the game is correct'
+                      : 'Confirm and send to review'
               }}
             </button>
           }
@@ -825,6 +838,7 @@ export class AdminGamesPageComponent {
   });
 
   protected readonly seasonName = seasonLabel;
+  protected readonly gameName = gameName;
   private readonly seasonStore = inject(SeasonStore);
   protected readonly season = this.seasonStore.season;
   private readonly me = computed(() => this.auth.user()?.id);
@@ -867,6 +881,25 @@ export class AdminGamesPageComponent {
   private readonly saved = computed(() =>
     this.games.gamesEntities().filter(isSaved),
   );
+  /**
+   * The friendly games of the season stand between the Saturdays (S10.228). The store keeps the
+   * league only: the ribbon, the calendar and the missing weeks are of it.
+   */
+  private readonly friendlyRead = signal(0);
+  private readonly friendly = signal<readonly IGameDTO[]>([]);
+  private readonly loadFriendly = effect(onCleanup => {
+    this.friendlyRead();
+    const season = this.season();
+    const sub = this.service
+      .find({ season, kind: 'friendly' })
+      .pipe(catchError(() => of<IGameDTO[]>([])))
+      .subscribe(games => this.friendly.set(games));
+    onCleanup(() => sub.unsubscribe());
+  });
+  private reload() {
+    this.games.initGamesStore({ season: this.season() });
+    this.friendlyRead.update(n => n + 1);
+  }
   private readonly missingNumbers = computed(() =>
     this.canMissing()
       ? (this.missing.seasons().find(s => s.season === this.season())
@@ -874,7 +907,12 @@ export class AdminGamesPageComponent {
       : [],
   );
   protected readonly items = computed(() =>
-    seasonItems(this.saved(), this.missingNumbers(), this.season(), this.me()),
+    seasonItems(
+      [...this.saved(), ...this.friendly()],
+      this.missingNumbers(),
+      this.season(),
+      this.me(),
+    ),
   );
 
   // ---- the list with what needs work first (S10.197); without its flag the former table
@@ -967,7 +1005,13 @@ export class AdminGamesPageComponent {
           id: i.game?.id,
           item: i,
           game: i.game,
-          number: i.number,
+          // To sort by; the row is named by `no`
+          number: placeInSeason(i.number),
+          no: i.number,
+          friendly: !!friendlyDay(i.number),
+          name: friendlyDay(i.number)
+            ? `the friendly game of ${this.dateOf(i.iso)}`
+            : `game ${i.number}`,
           season: this.season(),
           iso: i.iso,
           ts: i.game ? new Date(i.game.playedAt).getTime() : Date.parse(i.iso),
@@ -1067,6 +1111,8 @@ export class AdminGamesPageComponent {
       date: this.dateOf(g.playedAt),
       sides: scoreSides(g, this.nameOf()),
       confirmations: g.confirmations?.length ?? 0,
+      friendly: isFriendly(g),
+      needed: isFriendly(g) ? 1 : 2,
       mine: !!me && !!g.confirmations?.some(c => c.accountId === me),
       slots: slotsOf(g, me),
       revokedReason: g.status === 'draft' ? g.revoked?.reason : undefined,
@@ -1088,7 +1134,7 @@ export class AdminGamesPageComponent {
   }
 
   protected confirm(id: string) {
-    const seen = this.games.gamesEntities().find(g => g.id === id);
+    const seen = this.items().find(i => i.game?.id === id)?.game;
     this.run(id, this.service.confirm(id, seen?.version), 'Confirmed');
   }
 
@@ -1108,12 +1154,12 @@ export class AdminGamesPageComponent {
       result.match({
         ok: () => {
           this.notify.success(done);
-          this.games.initGamesStore({ season: this.season() });
+          this.reload();
         },
         err: error => {
           this.notify.error(error);
           // The game may have changed since the list was read (S13.6)
-          this.games.initGamesStore({ season: this.season() });
+          this.reload();
         },
       });
     });

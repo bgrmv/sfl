@@ -12,7 +12,7 @@ import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { PreferencesStore } from '@shared/store/preferences.store';
-import { seasonLabel, seasonOf } from '@sfl/domain';
+import { saturdaysOfSeason, seasonLabel, seasonOf } from '@sfl/domain';
 import { NEVER, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FeatureService } from '@shared/ui/kit';
@@ -179,7 +179,13 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     )!;
     box.click();
     el.fixture.detectChanges();
-    expect(el.findPublished).toHaveBeenLastCalledWith(season, 0, 10, true);
+    expect(el.findPublished).toHaveBeenLastCalledWith(
+      season,
+      0,
+      10,
+      true,
+      'all',
+    );
     const rows = [...el.querySelectorAll('tbody tr')].map(r =>
       r.textContent?.replace(/\s+/g, ' ').trim(),
     );
@@ -202,7 +208,13 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     select.dispatchEvent(new Event('change'));
     el.fixture.detectChanges();
     TestBed.tick();
-    expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
+    expect(el.findPublished).toHaveBeenLastCalledWith(
+      season - 1,
+      0,
+      10,
+      false,
+      'all',
+    );
     expect(el.textContent).toContain(names[1]);
   });
 
@@ -284,13 +296,19 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       [...el.querySelectorAll('tbody tr td:first-child')].map(td =>
         td.textContent?.trim(),
       );
-    expect(el.findPublished).toHaveBeenCalledWith(season, 0);
+    expect(el.findPublished).toHaveBeenCalledWith(season, 0, 10, false, 'all');
     expect(numbers()).toHaveLength(10);
     expect(numbers()[0]).toBe('Game 12');
 
     (el.querySelector('[data-more]') as HTMLButtonElement).click();
     el.fixture.detectChanges();
-    expect(el.findPublished).toHaveBeenLastCalledWith(season, 10);
+    expect(el.findPublished).toHaveBeenLastCalledWith(
+      season,
+      10,
+      10,
+      false,
+      'all',
+    );
     expect(numbers()).toHaveLength(12);
     expect(el.querySelector('[data-more]')).toBeNull();
     expect(el.textContent).toContain('All games of the season are here.');
@@ -318,7 +336,13 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       expect(seen.length).toBeGreaterThan(0);
       fire([{ isIntersecting: true }]);
       el.fixture.detectChanges();
-      expect(el.findPublished).toHaveBeenLastCalledWith(season, 10);
+      expect(el.findPublished).toHaveBeenLastCalledWith(
+        season,
+        10,
+        10,
+        false,
+        'all',
+      );
     } finally {
       vi.unstubAllGlobals();
     }
@@ -373,7 +397,13 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
     expect(opened).toHaveBeenCalledWith(String(season - 1));
     el.fixture.detectChanges();
     TestBed.tick();
-    expect(el.findPublished).toHaveBeenLastCalledWith(season - 1, 0);
+    expect(el.findPublished).toHaveBeenLastCalledWith(
+      season - 1,
+      0,
+      10,
+      false,
+      'all',
+    );
     el.fixture.detectChanges();
     expect(state().textContent).toContain('No games in this season');
     expect(state().textContent).not.toContain('The next Saturday is');
@@ -688,5 +718,50 @@ describe('the list of games in another language (S10.210)', () => {
     );
     expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(el.querySelector('tbody')?.textContent).toContain('Матч 2');
+  });
+});
+
+describe('the friendly games in the list (S10.228)', () => {
+  // The Saturday of game 4 and the day after it
+  const saturday = game(4, 'published');
+  const day = new Date(saturdaysOfSeason(season)[3].getTime() + 86_400_000);
+  const friendly = {
+    ...game(
+      Number(day.toISOString().slice(0, 10).replaceAll('-', '')),
+      'published',
+    ),
+    id: 'f',
+    kind: 'friendly',
+    playedAt: day,
+  };
+  const games = [game(5, 'published'), friendly, saturday];
+
+  it('stand between the Saturdays by their day, with a name for a number', () => {
+    const el = render(games);
+    const rows = [...el.querySelectorAll('tbody tr')].map(r =>
+      r.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('Game 5');
+    expect(rows[1]).toContain('Friendly game');
+    expect(rows[2]).toContain('Game 4');
+    expect(
+      [...el.querySelectorAll('tbody a')].some(a =>
+        a.getAttribute('href')?.endsWith(`/${friendly.number}`),
+      ),
+    ).toBe(true);
+    expect(el.textContent).not.toContain(`Game ${friendly.number}`);
+  });
+
+  it('a poster names it too', () => {
+    const el = render(games, false, undefined, 'posters');
+    expect(el.textContent).toContain('Friendly game');
+    expect(el.textContent).not.toContain(`Game ${friendly.number}`);
+  });
+
+  it('the view Goals has none of them', () => {
+    const el = render(games, false, undefined, 'goals');
+    expect(el.innerHTML).not.toContain(String(friendly.number));
+    expect(el.textContent).not.toContain('Friendly game');
   });
 });

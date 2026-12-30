@@ -215,3 +215,27 @@ describe('checklistOf: what the confirming person looks at', () => {
     });
   });
 });
+
+describe('a friendly game (S10.228)', () => {
+  const rows = (over = {}) => [
+    { playerId: 'a', teamId: 't1', isCaptain: true, isMVP: true, ...over },
+    { playerId: 'b', teamId: 't2', isCaptain: true },
+  ];
+  it('asks for no positions, goal order and half-time', () => {
+    const friendly = game({
+      kind: 'friendly',
+      number: 20261231,
+      season: 2027,
+      createdBy: 'ann',
+      statistics: rows(),
+    } as never);
+    expect(checklistOf(friendly).every(c => c.ok)).toBe(true);
+    expect(
+      checklistOf(friendly)
+        .map(c => c.text)
+        .join(),
+    ).not.toMatch(/position|order|half/i);
+    // Any one person publishes it, not its creator only
+    expect(waitsFor(friendly, 'me')).toBe(true);
+  });
+});

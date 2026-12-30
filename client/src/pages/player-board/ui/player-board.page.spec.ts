@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { GameService } from '@entities/game';
 import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { TagsService } from '@entities/tag';
@@ -32,6 +33,7 @@ function open(
   service: object = {},
   off: FeatureKey[] = [],
   summary = false,
+  friendly: object[] = [],
 ) {
   const load = vi.fn();
   TestBed.configureTestingModule({
@@ -59,6 +61,7 @@ function open(
           provide: PlayersService,
           useValue: { profile: () => of(NO_PROFILE), ...service },
         },
+        { provide: GameService, useValue: { find: () => of(friendly) } },
         {
           provide: PlayersStatsStore,
           useValue: {
@@ -579,5 +582,37 @@ describe('PlayerBoardPageComponent: the summary first (S10.192)', () => {
     detect();
     expect(pressed()).toBeUndefined();
     expect(el.querySelector('sfl-player-saturdays')).toBeNull();
+  });
+});
+
+describe('the friendly games of a player (S10.228)', () => {
+  const player = { id: 'p1', displayName: 'Anna', user: {} };
+  const friendly = {
+    season: 2027,
+    statistics: [
+      {
+        playerId: 'p1',
+        goalsByFoot: 1,
+        goalsByHead: 1,
+        goalsByPenalty: 0,
+        assists: 3,
+      },
+    ],
+  };
+  const line = (el: HTMLElement) => el.querySelector('[data-friendly]');
+
+  it('have their own line, apart from the numbers', () => {
+    const { el } = open(null, [player], {}, [], false, [friendly]);
+    expect(line(el)?.textContent).toContain('goals: 2 · assists: 3');
+    expect(line(el)?.textContent).toContain('1 game');
+  });
+
+  it('nobody without them has the line, nor anybody when they are off', () => {
+    expect(line(open(null, [player]).el)).toBeNull();
+    TestBed.resetTestingModule();
+    const off = open(null, [player], {}, ['FF_PUBLIC_GAMES_FRIENDLY'], false, [
+      friendly,
+    ]);
+    expect(line(off.el)).toBeNull();
   });
 });

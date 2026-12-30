@@ -1,5 +1,6 @@
 import {
   confirmationRefusal,
+  isFriendly,
   sendsBack,
   statusAfterConfirmation,
 } from '@sfl/domain';
@@ -27,7 +28,10 @@ export function waitReason(
   game: IGameDTO,
   { me, canConfirm }: { me: string | undefined; canConfirm: boolean },
 ): string {
-  if (game.status === 'published') return 'Counts in the ratings';
+  if (game.status === 'published')
+    return isFriendly(game)
+      ? 'On the site; counts for nothing'
+      : 'Counts in the ratings';
   if (game.status === 'skipped')
     return game.skipReason || 'No game that Saturday';
   if (!game.statistics.length) return 'Squads are not drafted';

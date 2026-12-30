@@ -145,6 +145,11 @@ export const LV: PlayerPageTexts = {
   showAllGames: n => `Rādīt visas spēles: ${n}`,
   saturdaysHint:
     'Skaitlis ir punkti. Dzeltens – uzvara, sarkans – zaudējums, pelēks – pārējās spēles.',
+  friendly: {
+    title: 'Draudzības spēles',
+    record: (goals, assists) => `vārti: ${goals} · piespēles: ${assists}`,
+    hint: 'Līgas ieskaitē tās neietilpst, un šīs lapas skaitļos to nav.',
+  },
   openGame: 'Lai atvērtu spēli, nospiediet uz tās.',
   yearsHint:
     'Punkti; zem sezonas: spēles, vārti + rezultatīvas piespēles. Nospiediet uz sezonas, lai redzētu tās spēles.',

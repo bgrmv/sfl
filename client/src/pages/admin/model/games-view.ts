@@ -1,4 +1,11 @@
-import { gameWeek, isGameDay, saturdaysOfSeason, seasonOf } from '@sfl/domain';
+import {
+  friendlyDay,
+  gameWeek,
+  isGameDay,
+  placeInSeason,
+  saturdaysOfSeason,
+  seasonOf,
+} from '@sfl/domain';
 import type { IGameDTO } from '@entities/game';
 import type { RibbonState } from '@shared/ui/kit';
 import {
@@ -81,7 +88,7 @@ export function seasonItems(
   return [
     ...games.filter(isSaved).map(game => ({
       number: game.number,
-      iso: iso(game.number),
+      iso: friendlyDay(game.number) ?? iso(game.number),
       game,
       mark: markOf(game, me),
     })),
@@ -90,7 +97,7 @@ export function seasonItems(
       iso: iso(number),
       mark: 'missed' as const,
     })),
-  ].sort((a, b) => a.number - b.number);
+  ].sort((a, b) => placeInSeason(a.number) - placeInSeason(b.number));
 }
 
 export function shows(

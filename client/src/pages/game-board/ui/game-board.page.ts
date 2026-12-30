@@ -39,6 +39,7 @@ import { LINEUP } from '@shared/dummy';
 import { RatingSystemStore } from '@shared/store/rating-system.store';
 import { seasonLabel } from '@shared/lib/season-label';
 import { KIT_TEXTS } from '@shared/i18n/kit';
+import { friendlyDay } from '@sfl/domain';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { fanGamesText, FeatureService, KIT } from '@shared/ui/kit';
 import { GAME_PAGE_TEXTS } from '../i18n';
@@ -363,6 +364,14 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             </a>
           }
         </sfl-page-head>
+        @if (friendly()) {
+          <p
+            class="k-small k-muted"
+            data-friendly
+          >
+            {{ t().friendly }}
+          </p>
+        }
         @if (stage(); as s) {
           <!-- Only those who confirm games get it from the server (S10.164) -->
           <p
@@ -561,13 +570,14 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                 <li class="k-muted">{{ kit().goals.none }}</li>
               }
             </ul>
-            @if (v.scorers.length) {
+            @if (v.scorers.length && !friendly()) {
               <p class="k-hint">
                 {{ t().noOrder }}
               </p>
             }
           }
-          @if (v.scorers.length) {
+          <!-- What a goal weighs is of the rating -->
+          @if (v.scorers.length && !friendly()) {
             <sfl-goal-legend [items]="v.legend" />
           }
         </sfl-section>
@@ -892,7 +902,13 @@ export class GameBoardPageComponent {
   protected readonly failed = computed(() => !!this.games.error());
   /** `/games/details/abc/1` is a wrong link: there is no next or previous game to offer. */
   protected readonly validAddress = computed(
-    () => Number(this.season()) > 0 && Number(this.number()) > 0,
+    () =>
+      Number(this.season()) > 0 &&
+      Number(this.number()) > 0 &&
+      !this.friendly(),
+  );
+  protected readonly friendly = computed(
+    () => !!friendlyDay(Number(this.number())),
   );
 
   constructor() {
@@ -902,7 +918,11 @@ export class GameBoardPageComponent {
   protected load() {
     const season = Number(this.season());
     if (season) {
-      this.games.initGamesStore({ season });
+      // The day of a friendly game is its number: that game alone is read (S10.228)
+      if (this.friendly()) {
+        if (!this.features.isOn('FF_PUBLIC_GAMES_FRIENDLY')) return;
+        this.games.initGamesStore({ season, number: Number(this.number()) });
+      } else this.games.initGamesStore({ season });
     }
   }
 
@@ -1053,7 +1073,8 @@ export class GameBoardPageComponent {
   );
   /** The address to ask the duel of: a published game or a Saturday that has not passed. */
   private readonly duelOf = computed(() => {
-    if (!this.duelOn() || this.loading() || this.failed()) return '';
+    if (!this.duelOn() || this.friendly() || this.loading() || this.failed())
+      return '';
     const day = this.games
       .gamesEntities()
       .find(g => g.number === Number(this.number()));

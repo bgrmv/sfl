@@ -21,6 +21,9 @@ export interface WizardActionsInput {
   steps: readonly string[];
   step: number;
   next: number;
+  /** The step before this one, and the number a step is shown with: a friendly game skips one (S10.228). */
+  previous?: number;
+  numberOf?: (step: number) => number;
   nextOpen: boolean;
   mark: StepMark;
   waitsFor: string | null;
@@ -35,6 +38,8 @@ export interface WizardActionsInput {
  * that stood in the steps became icons, so the step keeps its room on a small screen.
  */
 export function wizardActions(i: WizardActionsInput): WizardAction[] {
+  const previous = i.previous ?? i.step - 1;
+  const numberOf = i.numberOf ?? ((step: number) => step + 1);
   const back: WizardAction = {
     id: 'back',
     icon: 'arrowLeft',
@@ -42,7 +47,7 @@ export function wizardActions(i: WizardActionsInput): WizardAction[] {
     hint:
       i.step === 0
         ? 'This is the first step'
-        : `Returns to the step ${i.step} · ${i.steps[i.step - 1]}`,
+        : `Returns to the step ${numberOf(previous)} · ${i.steps[previous]}`,
     disabled: i.step === 0,
     tone: 'ghost',
   };
@@ -89,7 +94,7 @@ export function wizardActions(i: WizardActionsInput): WizardAction[] {
     hint:
       i.mark === 'error'
         ? `This step has a problem; you can still go on to ${target}`
-        : `Goes on to the step ${i.next + 1} · ${target}`,
+        : `Goes on to the step ${numberOf(i.next)} · ${target}`,
     disabled: !i.nextOpen,
     tone: i.mark === 'error' ? 'danger' : i.mark === 'ok' ? 'ready' : 'primary',
     waits: i.nextOpen ? null : i.waitsFor,

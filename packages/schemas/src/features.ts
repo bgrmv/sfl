@@ -98,6 +98,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_GAMES_COVERS: live(
     'GET /media/covers: the preview of each game on its poster (S15.21)',
   ),
+  FF_PUBLIC_GAMES_FRIENDLY: live(
+    'GET /games?kind=all: the friendly games in Games, their pages and the line of a player (S10.228)',
+  ),
   FF_PUBLIC_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
   ),
@@ -320,6 +323,9 @@ export const FEATURE_CATALOG = {
   FF_ADMIN_WIZARD_LIVE_SCORER: live(
     '"Live scorer" on the step Goal order: a goal at a time during the game (S10.224)',
   ),
+  FF_ADMIN_WIZARD_FRIENDLY: live(
+    'POST /games with the kind: a friendly game, any day, published by one person (S10.228)',
+  ),
   FF_ADMIN_WIZARD_SCORE_CHECK: live(
     'The final score against the statistics on the step Statistics (S10.85)',
   ),
@@ -426,6 +432,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_VIEWS: true,
   FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAMES_COVERS: true,
+  FF_PUBLIC_GAMES_FRIENDLY: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,
@@ -516,6 +523,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_AVATAR_EDIT: true,
   FF_ADMIN_WIZARD_TAGS: true,
   FF_ADMIN_WIZARD_LIVE_SCORER: false,
+  FF_ADMIN_WIZARD_FRIENDLY: true,
   FF_ADMIN_WIZARD_SCORE_CHECK: false,
   FF_ADMIN_PAGE_SERVER: true,
   FF_ADMIN_PAGE_VISITS: true,
@@ -589,6 +597,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_VIEWS: true,
   FF_PUBLIC_GAMES_LADDER: true,
   FF_PUBLIC_GAMES_COVERS: true,
+  FF_PUBLIC_GAMES_FRIENDLY: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,
@@ -679,6 +688,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_AVATAR_EDIT: true,
   FF_ADMIN_WIZARD_TAGS: true,
   FF_ADMIN_WIZARD_LIVE_SCORER: false,
+  FF_ADMIN_WIZARD_FRIENDLY: true,
   FF_ADMIN_WIZARD_SCORE_CHECK: true,
   FF_ADMIN_PAGE_SERVER: true,
   FF_ADMIN_PAGE_VISITS: true,

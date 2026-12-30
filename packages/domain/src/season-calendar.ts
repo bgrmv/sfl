@@ -12,7 +12,7 @@
  */
 import type { GameKind } from '@sfl/schemas';
 
-import { friendlyNumber, isFriendly } from './game-kind.js';
+import { friendlyDay, friendlyNumber, isFriendly } from './game-kind.js';
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -95,4 +95,17 @@ export function matchesSeasonCalendar(game: {
     : gameWeek(game.playedAt);
   if (number !== game.number) return { ok: false, reason: 'number' };
   return { ok: true };
+}
+
+/**
+ * Where a game stands among the Saturdays of its season: a game of the league at its number, a
+ * friendly one between two of them by its day, on a Saturday right after the game of the league
+ * (S10.228). To sort by, not to show.
+ */
+export function placeInSeason(number: number): number {
+  const day = friendlyDay(number);
+  if (!day) return number;
+  const date = new Date(`${day}T00:00:00.000Z`);
+  const start = seasonStart(seasonOf(date)).getTime();
+  return (date.getTime() - start) / WEEK_MS + 1 + 0.01;
 }
