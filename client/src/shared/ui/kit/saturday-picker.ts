@@ -213,7 +213,7 @@ interface Cell {
       @for (d of dows; track d) {
         <span
           class="dow"
-          [class.sat]="d === 'Sat'"
+          [class.sat]="d === 'Sat' && !friendly()"
         >
           {{ d }}
         </span>
@@ -230,7 +230,7 @@ interface Cell {
             [class.closed]="!c.open"
             [class.selected]="c.selected"
             [class.taken]="c.taken"
-            [class.first]="c.first"
+            [class.first]="c.first && c.open"
             [class.outside]="c.outside"
             [disabled]="!c.open || c.taken || c.outside"
             [attr.aria-pressed]="c.open ? c.selected : null"
@@ -238,7 +238,7 @@ interface Cell {
             (click)="pick(c)"
           >
             {{ c.day }}
-            @if (c.saturday) {
+            @if (c.saturday && c.open) {
               <span
                 class="wk"
                 aria-hidden="true"
