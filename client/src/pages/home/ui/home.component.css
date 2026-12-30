@@ -1,6 +1,10 @@
 :host {
   display: block;
 }
+/* They wait together with the blocks of the layout above them (S10.232) */
+sfl-home-layout.waits ~ * {
+  visibility: hidden;
+}
 .score-title {
   font: 600 32px/1.1 var(--sfl-font-head);
   letter-spacing: 0.03em;
