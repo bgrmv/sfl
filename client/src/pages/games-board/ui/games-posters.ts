@@ -11,8 +11,10 @@ import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
 
 /**
- * The games as posters (S10.181): the colour is the team that won, a draw has both. The newest
- * game takes the whole width with its scorers. A game with photos shows its preview (S15.21).
+ * The games as posters (S10.181, S15.30), all of one build, the main thing first: the photo with
+ * the score on it, the teams and who scored, the MVPs, then the date. The half of the team that won
+ * has its colour, in a draw both do; a game without a photo has these colours in its place.
+ * The cards of a row share their lines (subgrid), so names stand level whatever the words are.
  */
 @Component({
   selector: 'sfl-games-posters',
@@ -21,20 +23,25 @@ import { GAMES_TEXTS } from '../i18n';
   styles: `
     :host {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 16px;
       container-type: inline-size;
     }
     a {
       display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
       min-width: 0;
       border-radius: var(--sfl-radius);
       text-decoration: none;
     }
     /* A board, dark in both themes; the outline of the link stays outside, on the page */
     .board {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
       min-width: 0;
       border-radius: inherit;
       overflow: hidden;
@@ -45,251 +52,219 @@ import { GAMES_TEXTS } from '../i18n';
       outline: 2px solid var(--sfl-text);
       outline-offset: 2px;
     }
+    .stage {
+      position: relative;
+      display: grid;
+      min-height: 124px;
+    }
     sfl-game-cover {
-      --cover-ratio: 4 / 3;
-    }
-    .hero sfl-game-cover {
       --cover-ratio: 16 / 9;
+      --count-inset: 8px 8px auto auto;
     }
-    .digits {
-      font: 700 76px / 0.95 var(--sfl-font-head);
+    /* The digits are read on any photo */
+    .photo::after {
+      content: '';
+      position: absolute;
+      inset: 35% 0 0;
+      background: linear-gradient(transparent, rgb(0 0 0 / 80%));
+    }
+    .score {
+      position: absolute;
+      z-index: 1;
+      inset: auto 0 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 14px 8px;
+      font: 700 88px / 1 var(--sfl-font-head);
+    }
+    .photo .score {
+      font-size: 72px;
+      color: #fff;
+    }
+    .lost {
+      opacity: 0.6;
+    }
+    .note {
+      position: absolute;
+      z-index: 1;
+      top: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      border-radius: var(--sfl-radius);
+      background: rgb(0 0 0 / 72%);
+      color: #fff;
+      font: 600 var(--sfl-fs-xs) / 1.3 var(--sfl-font-body);
+    }
+    .teams {
+      display: grid;
+      grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    }
+    /* A name of two lines at one side: the scorers still start level */
+    .team {
+      display: grid;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+      row-gap: 6px;
+      min-width: 0;
+      padding: 10px 14px 12px;
+      border-top: 4px solid var(--team);
+    }
+    .team:last-child {
+      text-align: right;
     }
     .name {
-      font: 600 var(--sfl-fs-h3) / 1.15 var(--sfl-font-head);
+      font: 600 var(--sfl-fs-h3) / 1.2 var(--sfl-font-head);
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }
-    .lost .digits {
-      opacity: 0.5;
+    .scorers {
+      font-size: var(--sfl-fs-sm);
+      line-height: 1.4;
+    }
+    .scorers > * {
+      display: block;
+    }
+    sfl-game-mvps {
+      flex-direction: column;
+      padding: 12px 14px;
+    }
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+      min-height: 44px;
+      margin: 0 14px;
+      padding: 8px 0;
+      border-top: 1px solid var(--sfl-border);
+      font-size: var(--sfl-fs-sm);
+      color: var(--sfl-muted);
     }
     .hero {
       grid-column: 1 / -1;
     }
-    .halves {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-    .half {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-      padding: 16px;
-      background: var(--sfl-surface-2);
-    }
-    .half:last-child {
-      align-items: flex-end;
-      text-align: right;
-    }
-    .hero .digits {
-      font-size: clamp(140px, 38cqw, 300px);
+    .hero .score {
+      font-size: 104px;
     }
     .hero .name {
-      font-size: clamp(var(--sfl-fs-h2-compact), 4.5cqw, var(--sfl-fs-h1));
+      font-size: var(--sfl-fs-h2-compact);
     }
-    .scorers {
-      font-size: var(--sfl-fs-sm);
-      font-weight: 600;
-      line-height: 1.4;
-    }
-    .field {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 8px;
-      padding: 10px 12px;
-    }
-    .field > .when {
-      display: flex;
-      flex-wrap: wrap;
-      grid-column: 1 / -1;
-      justify-content: space-between;
-      gap: 0 8px;
-    }
-    .field > :nth-child(odd):not(.when) {
-      text-align: right;
-    }
-    .field .name {
-      align-self: end;
-      min-height: 2.3em;
-      display: flex;
-      align-items: flex-end;
-    }
-    .field .name:last-child {
-      justify-content: flex-end;
-    }
-    .when {
-      font-size: var(--sfl-fs-xs);
-      font-weight: 600;
-    }
-    .foot {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px 12px;
-    }
-    /* Beside posters with a picture the colour takes its place */
-    .bare .field {
-      flex: 1;
-      align-content: space-between;
-    }
-    .bare .foot {
-      flex: none;
-    }
-    .hero .foot {
-      flex-flow: row wrap;
-      align-items: center;
-      gap: 8px 20px;
-      padding: 14px 16px;
-    }
-    .note {
-      font-size: var(--sfl-fs-xs);
-      color: var(--sfl-muted);
-      margin-top: auto;
-    }
-    .hero .note {
-      margin: 0;
-      font-size: var(--sfl-fs-h3);
-      font-weight: 600;
-      color: var(--sfl-text);
-    }
-    .hero .when {
-      margin-left: auto;
-      font-size: var(--sfl-fs-sm);
-      color: var(--sfl-muted);
-    }
-    @media (min-width: 800px) {
-      sfl-game-cover {
-        --cover-ratio: 16 / 9;
+    /* Beside a photo there is much of the colour: the digits take it */
+    @container (min-width: 640px) {
+      .stage:not(.photo) {
+        min-height: 164px;
       }
-      .hero sfl-game-cover {
-        --cover-ratio: 21 / 9;
-      }
-      :host {
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-        gap: 12px;
-      }
-      .digits {
-        font-size: 112px;
-      }
-      .field,
-      .foot {
-        padding: 14px 18px;
-      }
-      .field .name {
-        min-height: 0;
-        font-size: var(--sfl-fs-h2-compact);
+      .stage:not(.photo) .score {
+        font-size: 136px;
       }
     }
-    @container (min-width: 700px) {
-      .half {
-        padding: 24px 28px;
+    /* The newest game on a wide page: the photo at the left, the words at the right */
+    @container (min-width: 800px) {
+      .hero .board {
+        grid-template: 1fr auto auto / minmax(0, 3fr) minmax(0, 2fr);
+      }
+      .hero .stage {
+        grid-row: 1 / -1;
+      }
+      .hero .board > :not(.stage) {
+        grid-column: 2;
+      }
+      .hero .score {
+        padding: 0 24px 16px;
+        font-size: 176px;
+      }
+      .hero .team {
+        padding: 20px 24px;
+      }
+      .hero .name {
+        font-size: var(--sfl-fs-h2);
+      }
+      .hero .scorers {
+        font-size: inherit;
+      }
+      .hero sfl-game-mvps {
+        padding: 20px 24px;
+      }
+      .hero .foot {
+        margin: 0 24px;
       }
     }
   `,
   template: `
-    @for (g of games(); track g.number; let first = $first) {
-      @if (first) {
-        <a
-          class="hero"
-          data-poster
-          [routerLink]="g.link | sflPage"
+    @for (g of games(); track g.id; let first = $first) {
+      <a
+        data-poster
+        [class.hero]="first"
+        [routerLink]="g.link | sflPage"
+      >
+        <span
+          class="board"
+          data-theme="dark"
         >
+          @let cover = covers().get(g.id);
           <span
-            class="board"
-            data-theme="dark"
+            class="stage"
+            [class.photo]="cover"
+            [style.background]="cover ? null : field(g)"
           >
-            @if (covers().get(g.id); as c) {
+            @if (cover) {
               <sfl-game-cover
-                sizes="(max-width: 1200px) 100vw, 1200px"
-                [cover]="c"
-                [eager]="true"
+                [cover]="cover"
+                [eager]="first"
+                [sizes]="first ? heroSizes : cardSizes"
               />
             }
-            <span class="halves">
+            @if (g.note) {
+              <span class="note">{{ g.note }}</span>
+            }
+            <span class="score">
               @for (s of g.sides; track $index) {
                 <span
-                  class="half"
-                  [style.background]="g.winner === $index ? s.color : null"
-                  [style.color]="g.winner === $index ? s.ink : null"
+                  [class.lost]="lost(g, $index)"
+                  [style.color]="cover ? null : g.sides[g.winner ?? $index].ink"
                 >
-                  <sfl-team-name
-                    class="name"
-                    [name]="s.label"
-                    [person]="s.captainId"
-                  />
-                  <span class="digits">{{ s.score }}</span>
-                  <span class="scorers">
-                    <sfl-people-text
-                      [text]="s.scorers"
-                      [people]="s.scorerPeople"
-                    />
-                  </span>
+                  {{ s.score }}
                 </span>
               }
-            </span>
-            <span class="foot">
-              <sfl-game-mvps [mvps]="g.mvps" />
-              @if (g.note) {
-                <span class="note">{{ g.note }}</span>
-              }
-              @if (g.draft) {
-                <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
-              }
-              <span class="when">
-                {{ league().game(g.number) }}, {{ g.date }}
-              </span>
             </span>
           </span>
-        </a>
-      } @else {
-        <a
-          data-poster
-          [routerLink]="g.link | sflPage"
-        >
-          <span
-            class="board"
-            [class.bare]="covers().size && !covers().get(g.id)"
-            data-theme="dark"
-          >
-            @if (covers().get(g.id); as c) {
-              <sfl-game-cover [cover]="c" />
-            }
-            <span
-              class="field"
-              [style.background]="field(g)"
-              [style.color]="g.sides[g.winner ?? 0].ink"
-            >
-              <span class="when">
-                <span>{{ g.date }}</span>
-                <span>{{ league().game(g.number) }}</span>
-              </span>
-              @for (s of g.sides; track $index) {
-                <span [class.lost]="lost(g, $index)">
-                  <span class="digits">{{ s.score }}</span>
-                </span>
-              }
-              @for (s of g.sides; track $index) {
+          <span class="teams">
+            @for (s of g.sides; track $index) {
+              <span
+                class="team"
+                [style.--team]="s.color"
+                [style.background]="lost(g, $index) ? null : s.color"
+                [style.color]="lost(g, $index) ? null : s.ink"
+              >
                 <span class="name">
                   <sfl-person-name
                     [of]="s.captainId"
                     [text]="s.name"
                   />
                 </span>
-              }
-            </span>
-            <span class="foot">
-              <sfl-game-mvps [mvps]="g.mvps" />
-              @if (g.draft) {
-                <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
-              }
-              @if (g.note) {
-                <span class="note">{{ g.note }}</span>
-              }
-            </span>
+                @if (s.scorers) {
+                  <span class="scorers">
+                    @for (one of scorersOf(s); track $index) {
+                      <sfl-people-text
+                        [text]="one"
+                        [people]="s.scorerPeople"
+                      />
+                    }
+                  </span>
+                }
+              </span>
+            }
           </span>
-        </a>
-      }
+          <sfl-game-mvps [mvps]="g.mvps" />
+          <span class="foot">
+            <span>{{ league().game(g.number) }}, {{ g.date }}</span>
+            @if (g.draft) {
+              <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
+            }
+          </span>
+        </span>
+      </a>
     }
   `,
 })
@@ -299,14 +274,21 @@ export class GamesPostersComponent {
   /** Newest first. */
   readonly games = input.required<readonly GameCard[]>();
   readonly covers = input<GameCovers>(new Map());
+  protected readonly heroSizes = '(max-width: 860px) 100vw, 720px';
+  protected readonly cardSizes = '(max-width: 660px) 100vw, 400px';
 
   protected lost(g: GameCard, at: number): boolean {
     return g.winner !== null && g.winner !== at;
   }
 
+  /** One in a line: "Kris ×2 (1 header, 1 pen.)" keeps its own comma. */
+  protected scorersOf({ scorers }: GameSide): string[] {
+    return scorers.split(/, (?![^(]*\))/);
+  }
+
   protected field(g: GameCard): string {
     if (g.winner !== null) return g.sides[g.winner].color;
     const [a, b]: readonly GameSide[] = g.sides;
-    return `linear-gradient(100deg, ${a.color} 0 49.5%, var(--sfl-bg) 49.5% 50.5%, ${b.color} 50.5%)`;
+    return `linear-gradient(90deg, ${a.color} 50%, ${b.color} 50%)`;
   }
 }

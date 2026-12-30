@@ -188,7 +188,10 @@ describe('injectCovers', () => {
     expect(ask).not.toHaveBeenCalled();
     show('g1', 'g2');
     show('g1', 'g2', 'g3');
-    expect(ask.mock.calls).toEqual([[['g1', 'g2']], [['g3']]]);
+    expect(ask.mock.calls).toEqual([
+      [['g1', 'g2'], false],
+      [['g3'], false],
+    ]);
     expect([...got().keys()]).toEqual(['g1', 'g2', 'g3']);
   });
 

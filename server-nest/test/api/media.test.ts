@@ -600,6 +600,27 @@ describe('API: media', () => {
       ]);
     });
 
+    it('the staff see the preview of a draft, with a key; a visitor asks in vain (S15.30)', async () => {
+      const draft = await game('draft');
+      const { id } = await add({ gameId: draft });
+      const ask = (gameId: string, headers = {}) =>
+        t
+          .api()
+          .get(`/rest/media/covers?drafts=1&gameIds=${gameId}`)
+          .set(headers);
+      expect((await ask(draft)).body.data).toEqual([]);
+      const [{ cover }] = (await ask(draft, auth())).body.data;
+      expect(cover.id).toBe(id);
+      const file = `/rest/media/${id}/file?size=320`;
+      expect((await t.api().get(file)).status).toBe(404);
+      expect((await t.api().get(`${file}&key=${cover.key}`)).status).toBe(200);
+
+      const gameId = await game('published');
+      await add({ gameId });
+      const open = await ask(gameId, auth());
+      expect(open.body.data[0].cover.key).toBeUndefined();
+    });
+
     it('needs a game; leaving the game ends it, one by one and in bulk', async () => {
       expect((await patch((await add()).id, { cover: true })).status).toBe(400);
       const [from, to] = [await game('published'), await game('published')];

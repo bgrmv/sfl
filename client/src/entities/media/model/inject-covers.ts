@@ -13,6 +13,8 @@ export type GameCovers = ReadonlyMap<string, GameCover>;
  */
 export function injectCovers(
   gameIds: Signal<readonly string[]>,
+  /** The staff look at the drafts too (S15.30). */
+  drafts: Signal<boolean> = signal(false),
 ): Signal<GameCovers> {
   const media = inject(MediaService);
   const covers = signal<GameCovers>(new Map());
@@ -26,7 +28,7 @@ export function injectCovers(
           .slice(0, MEDIA_COVERS_MAX);
         if (!fresh.length) return EMPTY;
         fresh.forEach(id => asked.add(id));
-        return media.covers(fresh).pipe(catchError(() => EMPTY));
+        return media.covers(fresh, drafts()).pipe(catchError(() => EMPTY));
       }),
       takeUntilDestroyed(),
     )

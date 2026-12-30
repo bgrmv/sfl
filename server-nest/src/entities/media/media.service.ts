@@ -448,20 +448,23 @@ export class MediaService implements OnModuleInit {
   }
 
   /** The preview of each of the games: the chosen one, else the first photo, else a video (S15.21). */
-  async covers(gameIds: readonly string[]): Promise<GameCover[]> {
+  async covers(
+    gameIds: readonly string[],
+    staff = false,
+  ): Promise<GameCover[]> {
     const count = (kind: Media['kind']) => ({
       $sum: { $cond: [{ $eq: ['$kind', kind] }, 1, 0] },
     });
     const games = await this.games
       .find({
         _id: { $in: gameIds },
-        status: EnumGameStatus.Published,
+        ...(staff ? null : { status: EnumGameStatus.Published }),
         deletedAt: null,
       })
-      .select('number')
+      .select('number status')
       .lean()
       .exec();
-    const numbers = new Map(games.map(g => [String(g._id), g.number]));
+    const byId = new Map(games.map(g => [String(g._id), g]));
     const rows = await this.model
       .aggregate<{
         _id: Types.ObjectId;
@@ -493,7 +496,11 @@ export class MediaService implements OnModuleInit {
       ...counts,
       cover: {
         ...(this.model.hydrate(cover).toJSON() as unknown as MediaDTO),
-        gameNumber: numbers.get(String(_id)) ?? null,
+        gameNumber: byId.get(String(_id))?.number ?? null,
+        // `<img>` sends no token: the photo of a draft opens by its key
+        ...(byId.get(String(_id))?.status !== EnumGameStatus.Published && {
+          key: this.keyOf(String(cover._id)),
+        }),
       },
     }));
   }

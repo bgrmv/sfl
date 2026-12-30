@@ -259,12 +259,21 @@ export class MediaController {
     type: String,
     description: 'Up to 60 ids by commas',
   })
+  @ApiQuery({
+    name: 'drafts',
+    required: false,
+    enum: ['1'],
+    description: 'Of the drafts too; nothing more without `media.manage`',
+  })
   @ApiOkResponse({ schema: openApiRef('MediaCovers') })
   async covers(
+    @Req() req: Request,
     @Query(new ZodValidationPipe(mediaCoversQuerySchema))
-    { gameIds }: MediaCoversQuery,
+    { gameIds, drafts }: MediaCoversQuery,
   ) {
-    return await this.media.covers(gameIds);
+    const staff =
+      !!drafts && (await this.permissions.allows(rolesOf(req), 'media.manage'));
+    return await this.media.covers(gameIds, staff);
   }
 
   @Can('media.manage')
