@@ -47,6 +47,7 @@ export const RU: GamePageTexts = {
   captain: 'Капитан',
   pick: n => `выбор ${n}`,
   fan: 'Болельщик',
+  invited: 'Приглашённый',
   photos: 'Все фото матча',
   writtenBy: name => `Автор: ${name}`,
   less: 'Свернуть',

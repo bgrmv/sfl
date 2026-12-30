@@ -10,6 +10,7 @@ import {
 import {
   countsInLeague,
   friendlyDay,
+  invitedRowId,
   friendlyNumber,
   isFriendly,
 } from './game-kind.js';
@@ -205,5 +206,13 @@ describe('the place of a game in its season', () => {
   it('one on a Saturday stands right after the league game of that day', () => {
     expect(placeInSeason(20261226)).toBeGreaterThan(4);
     expect(placeInSeason(20261226)).toBeLessThan(placeInSeason(20261227));
+  });
+});
+
+describe('the id of an invited player in the rows', () => {
+  it('has the form of the id of a player and is the same for the same person', () => {
+    const user = '0A1B2C3D-4e5f-4678-9abc-def012345678';
+    expect(invitedRowId(user)).toBe('0a1b2c3d4e5f46789abcdef0');
+    expect(invitedRowId(user.toLowerCase())).toBe(invitedRowId(user));
   });
 });

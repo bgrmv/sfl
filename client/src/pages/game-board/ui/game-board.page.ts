@@ -462,14 +462,24 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                     />
                     <span class="who">
                       <span>
-                        <a [routerLink]="['/players', m.id] | sflPage">
-                          <b>
-                            <sfl-person-name
-                              [of]="m.id"
-                              [text]="m.name"
-                            />
-                          </b>
-                        </a>
+                        @if (m.page) {
+                          <a [routerLink]="['/players', m.page] | sflPage">
+                            <b>
+                              <sfl-person-name
+                                [of]="m.page"
+                                [text]="m.name"
+                              />
+                            </b>
+                          </a>
+                        } @else {
+                          <b>{{ m.name }}</b>
+                        }
+                        @if (m.invited) {
+                          &ngsp;
+                          <sfl-badge tone="outline">
+                            {{ t().invited }}
+                          </sfl-badge>
+                        }
                         @if (m.deceased) {
                           <sfl-memorial-ribbon />
                         }
@@ -688,12 +698,22 @@ import { GAME_PAGE_TEXTS } from '../i18n';
                         [named]="true"
                       />
                       <span class="name">
-                        <a [routerLink]="['/players', p.id] | sflPage">
-                          <sfl-person-name
-                            [of]="p.id"
-                            [text]="p.name"
-                          />
-                        </a>
+                        @if (p.page) {
+                          <a [routerLink]="['/players', p.page] | sflPage">
+                            <sfl-person-name
+                              [of]="p.page"
+                              [text]="p.name"
+                            />
+                          </a>
+                        } @else {
+                          <span>{{ p.name }}</span>
+                        }
+                        @if (p.invited) {
+                          &ngsp;
+                          <sfl-badge tone="outline">
+                            {{ t().invited }}
+                          </sfl-badge>
+                        }
                         &ngsp;
                         @if (p.deceased) {
                           <sfl-memorial-ribbon />

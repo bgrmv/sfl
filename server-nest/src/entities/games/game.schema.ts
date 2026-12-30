@@ -55,6 +55,8 @@ export interface IGame {
   skipReason?: string;
   /** The fans (S10.141): the accounts of the people; they count for nothing. */
   fanIds?: string[];
+  /** The invited players (S10.229): the id in the rows and the account. */
+  invited?: { id: string; userId: string }[];
   /** The tags (S14.2): their own route changes them. */
   tagIds?: unknown[];
   metadata: IGameMetadata;
@@ -319,6 +321,16 @@ export class Game implements IGame {
    */
   @Prop({ type: [String], default: undefined })
   fanIds?: string[];
+
+  /**
+   * The invited players of a friendly game (S10.229): people without a player of the league. The id
+   * is the one in `statistics`; the names are made for the answer, as those of the fans.
+   */
+  @Prop({
+    type: [{ _id: false, id: String, userId: String }],
+    default: undefined,
+  })
+  invited?: { id: string; userId: string }[];
 
   /** The tags of the game (S14.2, ADR 0033): changed only by `PUT /games/:id/tags`. */
   @Prop({ type: [ObjectId], default: undefined })

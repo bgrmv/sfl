@@ -4804,5 +4804,129 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         vi.useRealTimers();
       }
     });
+
+    describe('the invited players (S10.229)', () => {
+      const draft = (w: ReturnType<typeof setup>) => {
+        w.click('3 · Draft');
+        w.fixture.detectChanges();
+      };
+      const button = (w: ReturnType<typeof setup>, text: string) =>
+        [...w.el.querySelectorAll('button')].find(
+          b => b.textContent?.trim() === text,
+        ) as HTMLButtonElement;
+      const write = (
+        w: ReturnType<typeof setup>,
+        id: string,
+        value: string,
+      ) => {
+        const input = w.el.querySelector(`#${id}`) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        w.fixture.detectChanges();
+      };
+      const sent = (w: ReturnType<typeof setup>) => {
+        // The server answers with what it was sent
+        w.games.update.mockImplementation((_id, body) =>
+          of({ ...friendly, ...(body as object) }),
+        );
+        w.store.updateGame();
+        const call = w.games.update.mock.calls.at(-1)!;
+        return call[1] as {
+          invited: unknown[];
+          fanIds: string[];
+          statistics: { playerId: string }[];
+        };
+      };
+
+      it('a person of the site: no player of the league is offered, the game gets him with his row', () => {
+        const w = open({
+          fanIds: ['u-zoe'],
+          fans: [{ userId: 'u-zoe', name: 'Zoe K.', playerId: null }],
+        });
+        draft(w);
+        const search = w.el.querySelector<HTMLInputElement>(
+          'input[aria-label="Invite a player"]',
+        )!;
+        search.dispatchEvent(new Event('focus'));
+        w.fixture.detectChanges();
+        const options = [
+          ...w.el.querySelectorAll<HTMLElement>('[role="option"]'),
+        ];
+        expect(options.map(o => o.textContent?.trim())).toEqual([
+          'Anna Ozola',
+          'Zoe Kalna',
+        ]);
+        options[1].click();
+        w.fixture.detectChanges();
+        // Offered in the pool with the mark, not in the game yet
+        const line = [...w.el.querySelectorAll('.wz-pool-list li')].find(li =>
+          li.textContent?.includes('Zoe Kalna'),
+        )!;
+        expect(line.textContent).toContain('Invited');
+        expect(sent(w).invited).toEqual([]);
+
+        line.querySelector<HTMLButtonElement>('.wz-pick')!.click();
+        w.fixture.detectChanges();
+        const body = sent(w);
+        expect(body.invited).toEqual([{ id: 'uzoe', userId: 'u-zoe' }]);
+        expect(body.statistics.map(s => s.playerId)).toContain('uzoe');
+        // Who plays is no longer a fan
+        expect(body.fanIds).toEqual([]);
+        expect(w.state.fans()).toEqual([]);
+        // A photo is marked with players of the league only
+        expect(w.state.squadToMark().map(p => p.id)).not.toContain('uzoe');
+      });
+
+      it('a new person is written down once and may be the captain', () => {
+        const w = open();
+        w.click('2 · Captains');
+        button(w, '+ New person').click();
+        w.fixture.detectChanges();
+        expect(button(w, 'Invite').disabled).toBe(true);
+        write(w, 'wz-invited-name', ' Juris ');
+        write(w, 'wz-invited-surname', 'Ozols');
+        button(w, 'Invite').click();
+        w.fixture.detectChanges();
+        expect(w.games.createFan).toHaveBeenCalledWith({
+          name: 'Juris',
+          surname: 'Ozols',
+        });
+        const team = w.state.teams()[0].id;
+        expect(w.state.captainOptions(team).map(o => o.label)).toContain(
+          'Juris Ozols',
+        );
+        w.state.setCaptain(team, 'unew');
+        w.fixture.detectChanges();
+        expect(w.state.teamName(team)).toBe('Team Juris Ozols');
+        expect(sent(w).invited).toEqual([{ id: 'unew', userId: 'u-new' }]);
+      });
+
+      it('a saved one opens with his row, and leaves the game with it', () => {
+        const row = { ...friendly.statistics[1], playerId: 'uzoe', id: 'z' };
+        const w = open({
+          statistics: [...friendly.statistics, row],
+          invited: [
+            { id: 'uzoe', userId: 'u-zoe', name: 'Zoe K.', playerId: null },
+          ],
+        });
+        expect(w.state.rows().map(r => r.playerId)).toContain('uzoe');
+        expect(w.state.nameOf('uzoe')).toBe('Zoe K.');
+        const own = w.state.rows().find(r => r.playerId === 'uzoe')!;
+        w.state.removeFromTeam(own);
+        expect(sent(w).invited).toEqual([]);
+      });
+
+      it('the league invites nobody: he goes with the kind', () => {
+        const w = setup();
+        kind(w, FRIENDLY);
+        w.state.loadFanOptions();
+        w.state.invite('u-zoe');
+        w.state.addToTeam('uzoe', w.state.teams()[0].id);
+        expect(w.state.rows()).toHaveLength(1);
+        kind(w, LEAGUE);
+        expect(w.state.rows()).toHaveLength(0);
+        expect(w.state.players().map(p => p.id)).not.toContain('uzoe');
+      });
+    });
   });
 });

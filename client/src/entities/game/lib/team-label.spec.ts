@@ -56,3 +56,14 @@ describe('scoreLine (S10.97)', () => {
     expect(scoreLine(game, () => undefined)).toBe('Yellow 0 : 0 Red');
   });
 });
+
+describe('a team of an invited captain (S10.229)', () => {
+  it('is named after him by the game itself', () => {
+    const game = {
+      teams: [{ id: 'Y', name: 'BMW', color: 'YELLOW' }],
+      statistics: [{ playerId: 'guest', teamId: 'Y', isCaptain: true }],
+      invited: [{ id: 'guest', name: 'Juris Ozols' }],
+    };
+    expect(teamLabels(game, () => undefined).get('Y')).toBe('Team Juris Ozols');
+  });
+});

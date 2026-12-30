@@ -792,4 +792,34 @@ describe('the page of a friendly game (S10.228)', () => {
     expect(el.textContent).not.toContain('20261014');
     expect(el.textContent).not.toMatch(/order of goals is not recorded/);
   });
+
+  it('an invited player is named and marked, without a page of his own', () => {
+    const withInvited = (playerId: string | null) => {
+      const view = {
+        ...friendly,
+        events: [],
+        metadata: { ...friendly.metadata, mvpListIds: ['guest'] },
+        statistics: [
+          ...friendly.statistics,
+          { ...friendly.statistics[0], playerId: 'guest', isCaptain: false },
+        ],
+        invited: [{ id: 'guest', name: 'Juris Ozols', playerId }],
+      };
+      TestBed.resetTestingModule();
+      return render(view as never, false, '2027');
+    };
+    const el = withInvited(null);
+    const card = [...el.querySelectorAll('.cards li')].find(li =>
+      li.textContent?.includes('Juris Ozols'),
+    )!;
+    expect(card.textContent).toContain('Invited');
+    expect(card.querySelector('a')).toBeNull();
+    const mvp = el.querySelector('[data-mvp]')!;
+    expect(mvp.textContent).toContain('Juris Ozols');
+    expect(mvp.querySelector('a')).toBeNull();
+    // He joined the league since: the name leads to his page
+    expect(
+      withInvited('b').querySelector('[data-mvp] a')?.getAttribute('href'),
+    ).toBe('/players/b');
+  });
 });

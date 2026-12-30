@@ -153,6 +153,8 @@ describe('gameView: the game page (S10.102, S10.104)', () => {
         place: 1,
         medal: 'Gold MVP',
         reason: '',
+        page: 'x',
+        invited: false,
         deceased: false,
       },
     ]);
