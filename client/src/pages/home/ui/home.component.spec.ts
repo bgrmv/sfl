@@ -191,6 +191,34 @@ describe('Home (S10.199)', () => {
     ).not.toBeNull();
   });
 
+  it('the season is told by the faces of the winners, a draw by a handshake (S10.233)', () => {
+    const draw = game(3);
+    draw.metadata = {
+      ...draw.metadata,
+      scoreSecondDraft: 3,
+      teamWon: null as unknown as string,
+    };
+    const strip = render({ games: [game(1), draw] }).querySelector(
+      'sfl-home-season-strip',
+    )!;
+    const links = [...strip.querySelectorAll('.cells a')];
+    expect(links.map(a => a.getAttribute('href'))).toEqual([
+      '/games/details/2027/1',
+      '/games/details/2027/3',
+    ]);
+    expect(links[0].getAttribute('aria-label')).toMatch(
+      /^Game 1 · .* · 3:1, Team Otter O\. won$/,
+    );
+    expect(textOf(links[0].querySelector('sfl-avatar'))).toBe('OT');
+    expect(links[1].querySelector('[data-icon-draw]')).not.toBeNull();
+    expect(links[1].getAttribute('aria-label')).toMatch(/3:3, draw$/);
+    // A Saturday without a game is not a link and says nothing to a screen reader
+    expect(
+      strip.querySelectorAll('.cells li:not(:has(a)):not([aria-hidden])'),
+    ).toHaveLength(0);
+    expect(textOf(strip.querySelector('ul'))).toContain('Otter O. 1 win');
+  });
+
   it('puts the two captains of the next Saturday side by side', () => {
     const duel = textOf(render().querySelector('sfl-captains-next'));
     expect(duel).toContain('Otter O.');

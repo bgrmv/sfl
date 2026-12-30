@@ -92,6 +92,7 @@ describe('SymbolsPageComponent', () => {
         'remove-player',
         'mvp',
         'medal-1',
+        'draw',
       ]),
     );
     expect(symbols(el, 'symbols-marks')).toEqual([

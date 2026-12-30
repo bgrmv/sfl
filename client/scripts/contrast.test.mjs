@@ -93,6 +93,8 @@ describe('contrast of the themes (WCAG 2.2 AA)', () => {
     ['gold', 'surface', 3],
     ['silver', 'surface', 3],
     ['bronze', 'surface', 3],
+    ['draw', 'surface', 3],
+    ['on-medal', 'draw', 4.5],
     ['on-medal', 'gold', 4.5],
     ['on-medal', 'silver', 4.5],
     ['on-medal', 'bronze', 4.5],

@@ -32,6 +32,8 @@ export const LV: HomeTexts = {
       `${season}: ${plural('lv', played, { zero: 'aizvadītas', one: 'aizvadīta', other: 'aizvadītas' })} ${played} no ${total} sestdienām`,
     label: 'Sezonas sestdienas',
     link: 'Visas spēles',
+    wins: n =>
+      `${n} ${plural('lv', n, { zero: 'uzvaru', one: 'uzvara', other: 'uzvaras' })}`,
     marks: {
       yellow: 'Dzelteno uzvaras:',
       red: 'Sarkano uzvaras:',

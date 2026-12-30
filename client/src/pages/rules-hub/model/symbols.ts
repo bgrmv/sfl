@@ -42,7 +42,7 @@ export interface IconSymbol {
   name: string;
   meaning: string;
   /** A colour of the theme, when the icon is coloured where it is used (medals). */
-  tone?: 'gold' | 'silver' | 'bronze' | 'accent';
+  tone?: 'gold' | 'silver' | 'bronze' | 'draw' | 'accent';
 }
 
 export interface MarkSymbol<K extends string> {
@@ -233,6 +233,12 @@ export const PEOPLE_SYMBOLS: readonly IconSymbol[] = [
   },
   { icon: 'medal-2', name: '2-е место', meaning: 'Серебро.', tone: 'silver' },
   { icon: 'medal-3', name: '3-е место', meaning: 'Бронза.', tone: 'bronze' },
+  {
+    icon: 'draw',
+    name: 'Ничья',
+    meaning: 'Рукопожатие: матч закончился вничью, победителя нет.',
+    tone: 'draw',
+  },
 ];
 
 export const MARK_SYMBOLS: readonly MarkSymbol<RuleMarkKind>[] = [

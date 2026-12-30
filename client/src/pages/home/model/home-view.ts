@@ -13,6 +13,7 @@ import {
 } from '@entities/player';
 import type { RibbonCell } from '@shared/ui/kit';
 import { byName } from '@shared/i18n';
+import { KIT_TEXTS } from '@shared/i18n/kit';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { HOME_TEXTS } from '../i18n';
 
@@ -59,7 +60,21 @@ export function winRuns(
 }
 
 export type StripMark =
-  'yellow' | 'red' | 'draw' | 'waiting' | 'skipped' | 'next' | 'rest';
+  'won' | 'yellow' | 'red' | 'draw' | 'waiting' | 'skipped' | 'next' | 'rest';
+
+/** The captain of the winners, as the strip draws him. */
+export interface StripFace {
+  id: string;
+  name: string;
+  letters: string;
+  src: string | null;
+  deceased: boolean;
+}
+
+type People = ReadonlyMap<
+  string,
+  { label: string; letters: string; avatar: string | null; deceased?: boolean }
+>;
 
 function markOf(cell: RibbonCell): StripMark {
   switch (cell.state) {
@@ -76,32 +91,85 @@ function markOf(cell: RibbonCell): StripMark {
   }
 }
 
+function faceOf(cell: RibbonCell, people: People): StripFace | undefined {
+  const id = cell.state === 'played' ? cell.captain : undefined;
+  const person = id ? people.get(id) : undefined;
+  return id && person
+    ? {
+        id,
+        name: person.label,
+        letters: person.letters,
+        src: person.avatar,
+        deceased: !!person.deceased,
+      }
+    : undefined;
+}
+
+function wordsOf(cell: RibbonCell): string {
+  const { ribbon } = KIT_TEXTS();
+  if (!cell.score) return ribbon.states[cell.state];
+  const result =
+    cell.side == null ? ribbon.draw : ribbon.won(cell.winner ?? cell.mark);
+  return `${cell.score}, ${result}`;
+}
+
 export interface SeasonStrip {
   played: number;
   total: number;
-  cells: { number: number; mark: StripMark; title: string }[];
-  legend: { mark: StripMark; text: string }[];
+  cells: {
+    number: number;
+    mark: StripMark;
+    title: string;
+    link: string | null;
+    face?: StripFace;
+  }[];
+  legend: { mark: StripMark; text: string; face?: StripFace }[];
 }
 
-/** The season in one line (S10.199): a mark per Saturday, the colour is the team that won. */
-export function seasonStrip(ribbon: readonly RibbonCell[]): SeasonStrip {
-  const { marks } = HOME_TEXTS().season;
+/**
+ * The season in one strip (S10.199): a mark per Saturday. A win is the face of the captain of the
+ * winners (S10.233); when he is not known, the colour of the team.
+ */
+export function seasonStrip(
+  ribbon: readonly RibbonCell[],
+  people: People = new Map(),
+): SeasonStrip {
+  const { marks, wins } = HOME_TEXTS().season;
   const { game } = LEAGUE_TEXTS();
-  const cells = ribbon.map(c => ({
-    number: c.number,
-    mark: markOf(c),
-    title: [game(c.number), c.date, c.score].filter(Boolean).join(' · '),
-  }));
+  const cells = ribbon.map(c => {
+    const face = faceOf(c, people);
+    return {
+      number: c.number,
+      mark: face ? ('won' as const) : markOf(c),
+      title: [game(c.number), c.date, wordsOf(c)].join(' · '),
+      link: c.link,
+      ...(face ? { face } : {}),
+    };
+  });
   const count = (mark: StripMark) => cells.filter(c => c.mark === mark).length;
+
+  const winners = new Map<string, { face: StripFace; wins: number }>();
+  for (const { face } of cells) {
+    if (face)
+      winners.set(face.id, {
+        face,
+        wins: (winners.get(face.id)?.wins ?? 0) + 1,
+      });
+  }
   return {
     played: ribbon.filter(c => c.state === 'played').length,
     total: ribbon.length,
     cells,
-    legend: (Object.keys(marks) as (keyof typeof marks)[])
-      .filter(mark => count(mark))
-      .map(mark => ({
-        mark,
-        text: mark === 'next' ? marks[mark] : `${marks[mark]} ${count(mark)}`,
-      })),
+    legend: [
+      ...[...winners.values()]
+        .sort((a, b) => b.wins - a.wins || byName(a.face.name, b.face.name))
+        .map(w => ({ mark: 'won' as const, text: wins(w.wins), face: w.face })),
+      ...(Object.keys(marks) as (keyof typeof marks)[])
+        .filter(mark => count(mark))
+        .map(mark => ({
+          mark,
+          text: mark === 'next' ? marks[mark] : `${marks[mark]} ${count(mark)}`,
+        })),
+    ],
   };
 }

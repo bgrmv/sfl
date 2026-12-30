@@ -58,6 +58,9 @@ import { RulesTabsComponent } from './rules-tabs';
     .bronze {
       color: var(--sfl-bronze);
     }
+    .draw {
+      color: var(--sfl-draw);
+    }
     .accent {
       color: var(--sfl-accent);
     }

@@ -22,6 +22,7 @@ import {
   allSeasons,
   captainRows,
   gamesToActivity,
+  playerLinks,
   rankingRows,
   type PlayerLike,
 } from '@entities/player';
@@ -425,15 +426,17 @@ export class HomeLayoutComponent {
 
   // ---- the season
   protected readonly seasonName = computed(() => seasonLabel(this.season()));
+  private readonly people = computed(() => playerLinks(this.players()));
   protected readonly strip = computed(() =>
     seasonStrip(
       seasonRibbon(
         this.real(),
         this.season(),
         this.today(),
-        undefined,
+        id => this.people().get(id)?.label,
         this.around()?.skipped.map(w => w.number),
       ),
+      this.people(),
     ),
   );
 
