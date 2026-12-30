@@ -1,4 +1,4 @@
-import { FIRST_SEASON, seasonOf, seasonStart } from '@sfl/domain';
+import { FIRST_SEASON, isGameDay, seasonOf, seasonStart } from '@sfl/domain';
 
 export type StepMark = 'ok' | 'error' | 'none';
 
@@ -113,4 +113,20 @@ export function defaultGameDay(today: Date, recent: number | null): Date {
   const start = seasonStart(latest).getTime();
   const weeks = Math.floor((day.getTime() - start) / WEEK_MS);
   return new Date(start + Math.max(0, weeks) * WEEK_MS);
+}
+
+/**
+ * The day a new friendly game opens on (S10.231): today, or tomorrow when today is a Saturday; in a
+ * past season the last day of December, the usual New Year game.
+ */
+export function defaultFriendlyDay(today: Date, recent: number | null): Date {
+  let day = new Date(
+    Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),
+  );
+  let away = 1;
+  if (recent !== null && recent >= FIRST_SEASON && recent < seasonOf(day)) {
+    day = new Date(Date.UTC(recent - 1, 11, 31));
+    away = -1;
+  }
+  return isGameDay(day) ? new Date(day.getTime() + away * (WEEK_MS / 7)) : day;
 }

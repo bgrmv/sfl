@@ -166,7 +166,12 @@ import {
   type WizardFan,
   type WizardInvited,
 } from './wizard-fans';
-import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
+import {
+  defaultFriendlyDay,
+  defaultGameDay,
+  openSteps,
+  wizardStepMarks,
+} from './wizard-steps';
 import { summarySides } from './wizard-summary';
 import { goalsToPlace, orderComplete } from './goal-pool';
 import { defaultHalfTime } from './goal-sequence';
@@ -1016,7 +1021,9 @@ export class WizardState {
       out.push({
         id: 'date',
         text: 'The date of the game',
-        hint: 'The saved date is not a Saturday of the season: pick it again',
+        hint: this.friendly()
+          ? 'The saved date is a Saturday, a day of the league: pick it again'
+          : 'The saved date is not a Saturday of the season: pick it again',
         state: 'error',
         optional: false,
         step: 0,
@@ -2250,11 +2257,6 @@ export class WizardState {
     this.friendly() ? this.otherFriendly() : this.otherGames(),
   );
   readonly takenDays = computed(() => [...this.takenBy().keys()]);
-  /** A friendly game on a Saturday: said, not refused (S10.228). */
-  readonly onSaturday = computed(() => {
-    const day = this.pickedDay();
-    return this.friendly() && !!day && isGameDay(day);
-  });
   setKind(kind: GameKind) {
     if (!this.kindOpen() || (kind === 'friendly') === this.friendly()) return;
     const day = this.pickedDay();
@@ -2272,7 +2274,11 @@ export class WizardState {
     );
     if (kind === 'friendly') {
       if (this.skipped()) this.setSkipped(false);
-      this.setDay(day ?? defaultGameDay(new Date(), this.working.season()));
+      this.setDay(
+        day && !isGameDay(day)
+          ? day
+          : defaultFriendlyDay(new Date(), this.working.season()),
+      );
       return;
     }
     this.setDay(
@@ -2295,7 +2301,7 @@ export class WizardState {
     const day = new Date(
       Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()),
     );
-    return this.friendly() || isGameDay(day) ? day : null;
+    return this.friendly() !== isGameDay(day) ? day : null;
   });
   readonly seasonName = seasonLabel;
   readonly dayText = computed(() => {
