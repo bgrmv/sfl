@@ -55,3 +55,7 @@ export enum EnumPlayerStatus {
   Injured = 'INJURED',
   Active = 'ACTIVE',
 }
+
+/** A game of the league counts in the ratings, a friendly one does not (S10.227). */
+export const GAME_KINDS = ['league', 'friendly'] as const;
+export type GameKind = (typeof GAME_KINDS)[number];

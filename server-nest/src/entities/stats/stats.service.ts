@@ -31,6 +31,7 @@ import type {
 } from '@sfl/schemas';
 import { Model, Types } from 'mongoose';
 import { EnumGameStatus, Game, type IGame } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players/players.schema';
 import { PublishedGamesCache } from '../statistics';
 import { playerNames } from '../players/utils/player-names';
@@ -238,7 +239,7 @@ export class StatsService {
   /** The games with these statuses, read once for every period of the league (S13.8). */
   private async readLeague(statuses: EnumGameStatus[]): Promise<League> {
     const found = await this.games
-      .find({ status: { $in: statuses }, deletedAt: null })
+      .find({ ...LEAGUE_GAMES, status: { $in: statuses }, deletedAt: null })
       .select('season number playedAt status metadata teams.color')
       .lean()
       .exec();

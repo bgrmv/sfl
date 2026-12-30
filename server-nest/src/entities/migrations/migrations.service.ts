@@ -1,4 +1,4 @@
-import { ROLE_RANK } from '@sfl/domain';
+import { countsInLeague, ROLE_RANK } from '@sfl/domain';
 import type { CareerForms, RankedRole } from '@sfl/domain';
 import {
   BadRequestException,
@@ -27,6 +27,7 @@ import {
   IGame,
   IGameMetadata,
 } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players';
 import { KNOWN_MIGRATIONS, MigrationRecord } from './migration-record.schema';
 import { User } from '../users';
@@ -917,8 +918,8 @@ export class MigrationsService {
           throw new TypeError('The game has no teams or statistics');
         }
         if (
-          game.status === EnumGameStatus.Published &&
-          // Positions exist from S26/27 only (S10.127)
+          countsInLeague(game) &&
+          // Positions exist from S26/27 only (S10.127), a friendly game has none (S10.227)
           hasPositions(game.season) &&
           game.statistics.some(stat => !stat.position)
         ) {
@@ -1045,7 +1046,7 @@ export class MigrationsService {
 
     const games = this.gameModel
       .find(
-        { status: EnumGameStatus.Published },
+        { ...LEAGUE_GAMES, status: EnumGameStatus.Published },
         {
           season: 1,
           number: 1,

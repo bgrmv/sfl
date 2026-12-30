@@ -1,17 +1,21 @@
-import { seasonLabel } from './season-calendar.js';
+import { friendlyDay, friendlyNumber } from './game-kind.js';
+import { seasonLabel, seasonOf } from './season-calendar.js';
 
 /** A season has 53 Saturdays at most. */
 const LAST_GAME = 53;
 
 /**
  * The tag a photo or a video has by itself (GLOSSARY: Own tag, S15.26): `S26/27-43`, without a
- * game `S26/27`, without a season nothing. It is made of the links of the file and never stored.
+ * game `S26/27`, without a season nothing. A friendly game has its day,
+ * `2026-12-31` (S10.227). It is made of the links of the file and never stored.
  */
 export function gameTag(
   season: number | null | undefined,
   number?: number | null,
 ): string {
   if (!season) return '';
+  const day = number ? friendlyDay(number) : null;
+  if (day) return day;
   return number ? `${seasonLabel(season)}-${number}` : seasonLabel(season);
 }
 
@@ -21,6 +25,8 @@ export const gameTagSlug = (season: number, number?: number | null): string =>
 
 /** How people write the same tag: a list that is searched by a part of the text finds it by any. */
 export function gameTagSpellings(season: number, number?: number): string[] {
+  const day = number === undefined ? null : friendlyDay(number);
+  if (day) return [day, day.split('-').reverse().join('.')];
   const years = seasonLabel(season).slice(1);
   const names = [
     `S${years}`,
@@ -50,6 +56,12 @@ export function readGameTag(
     .toLowerCase()
     .replace(/[–—]/g, '-')
     .replace(/^#\s*/, '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rest)) {
+    const day = Number(rest.replace(/-/g, ''));
+    if (!friendlyDay(day)) return null;
+    const date = new Date(`${rest}T00:00:00.000Z`);
+    return { season: seasonOf(date), number: friendlyNumber(date) };
+  }
   const found: { season?: number; number?: number } = {};
 
   const years = SEASON.exec(rest);

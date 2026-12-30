@@ -29,6 +29,7 @@ import {
 import { ClientSession, Model, Types } from 'mongoose';
 
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players/players.schema';
 import { PlayerMetadataService, TransactionService } from '../statistics';
 import { IUser, User } from '../users/users.schema';
@@ -68,7 +69,12 @@ export class SeasonsService {
     const [last, started] = await Promise.all([
       this.games
         .find(
-          { season: current, number: weeksInSeason(current), deletedAt: null },
+          {
+            ...LEAGUE_GAMES,
+            season: current,
+            number: weeksInSeason(current),
+            deletedAt: null,
+          },
           { number: 1, status: 1 },
         )
         .lean()
@@ -103,7 +109,7 @@ export class SeasonsService {
     // One after another: a session takes one operation at a time
     const found = await this.games
       .find(
-        { season, deletedAt: null },
+        { ...LEAGUE_GAMES, season, deletedAt: null },
         {
           number: 1,
           status: 1,

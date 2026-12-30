@@ -21,16 +21,20 @@ import {
   rebuildGameSequence,
   revertGame,
   SeasonGameInput,
+  countsInLeague,
 } from '@sfl/domain';
 import { ClientSession, FlattenMaps, Model, Types } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players/players.schema';
 import { TransactionService } from './transaction.service';
 
 /** A game as the statistics see it: only a published game has a contribution. */
 export interface GameSnapshot {
   id: string;
+  /** A friendly game is no part of the statistics (S10.227). */
+  kind?: IGame['kind'];
   season: number;
   status: EnumGameStatus;
   metadata: IGameMetadata;
@@ -158,8 +162,8 @@ export class PlayerMetadataService {
     { before, after }: GameChange,
     session?: ClientSession,
   ): Promise<void> {
-    const oldGame = before?.status === EnumGameStatus.Published ? before : null;
-    const newGame = after?.status === EnumGameStatus.Published ? after : null;
+    const oldGame = countsInLeague(before) ? before : null;
+    const newGame = countsInLeague(after) ? after : null;
     const playerIds = new Set([
       ...Object.keys(oldGame?.metadata?.players ?? {}),
       ...Object.keys(newGame?.metadata?.players ?? {}),
@@ -289,7 +293,11 @@ export class PlayerMetadataService {
     // With planned changes the status is not in the filter: every game is read
     const found = await this.gameModel
       .find(
-        overrides ? { season } : { season, status: EnumGameStatus.Published },
+        {
+          ...LEAGUE_GAMES,
+          season,
+          ...(overrides ? {} : { status: EnumGameStatus.Published }),
+        },
         { number: 1, metadata: 1, status: 1 },
       )
       .sort({ number: 1 })
@@ -436,7 +444,7 @@ export class PlayerMetadataService {
   ): Promise<string> {
     const rows = await this.gameModel.aggregate(
       [
-        { $match: { season } },
+        { $match: { ...LEAGUE_GAMES, season } },
         { $sort: { _id: 1 } },
         { $project: { updatedAt: 1 } },
       ],
@@ -496,7 +504,7 @@ export class PlayerMetadataService {
     session?: ClientSession,
   ): Promise<string[]> {
     const fromGames = await this.gameModel
-      .distinct('statistics.playerId', { season })
+      .distinct('statistics.playerId', { ...LEAGUE_GAMES, season })
       .session(session ?? null)
       .exec();
     const withMetadata = await this.playerModel
@@ -531,6 +539,7 @@ export class PlayerMetadataService {
         },
         {
           $match: {
+            ...LEAGUE_GAMES,
             season,
             // Only a published game counts (GLOSSARY: Game status)
             status: EnumGameStatus.Published,

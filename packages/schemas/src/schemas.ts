@@ -11,6 +11,8 @@ import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
   EnumTeamColor,
+  GAME_KINDS,
+  type GameKind,
 } from './enums.js';
 import {
   halvesOf,
@@ -1315,6 +1317,9 @@ const gameMetadataSchema: z.ZodMiniType<any> = z.catchall(
  */
 export const gameShape = z.object({
   id: z.string(),
+  /** A friendly game counts for nothing (S10.227); a game without a kind is of the league. */
+  kind: z.optional(z.enum(GAME_KINDS)),
+  /** The week of the season; of a friendly game its day, `20261231`. */
   number: z.number(),
   season: z.number(),
   playedAt: z.string(),
@@ -1608,8 +1613,14 @@ export function reviewLinkProblem(link: string): string | null {
 /** A score as people write it: two digits are more than any game had. */
 const writtenScore = z.nullable(z.int().check(z.gte(0), z.lte(99)));
 
+/** The weeks of a season; the number of a friendly game is its day, `20261231` (S10.227). */
+const MAX_WEEK = 53;
+const MAX_DAY_NUMBER = 99991231;
+
 const gameInputFields = {
-  number: z.int().check(z.gte(1), z.lte(53)),
+  /** Chosen when the game is created; it does not change. */
+  kind: z.optional(z.enum(GAME_KINDS)),
+  number: z.int().check(z.gte(1), z.lte(MAX_DAY_NUMBER)),
   season: z.int().check(z.gte(2010)),
   playedAt: z.pipe(
     z.iso.datetime({ offset: true }),
@@ -1656,6 +1667,8 @@ const gameInputFields = {
 
 export type GameToCheck = {
   status: EnumGameStatus;
+  /** A friendly game has no positions, no half-time and no order of the goals (S10.227). */
+  kind?: GameKind;
   /** The medals of MVP are checked only when the season is known. */
   season?: number;
   teams: { id: string }[];
@@ -1799,7 +1812,12 @@ export function gameRuleViolations(game: GameToCheck): GameRuleViolation[] {
       orderedGoals: game.events?.length ?? 0,
       statistics: game.statistics,
     };
-    if (isHalvesSeason(game.season)) {
+    if (game.kind === 'friendly') {
+      // Only a player of both teams has halves: one for each
+      violations.push(
+        ...earlierHalvesViolations(halvesGame).filter(v => v.playerId),
+      );
+    } else if (isHalvesSeason(game.season)) {
       // From S26/27 every half is checked (P-01…P-10); P-03 is the missing position,
       // P-10 the goalkeeper of each team in each half (S10.130)
       violations.push(...halvesViolations(halvesGame));
@@ -1998,26 +2016,41 @@ export function gameEventViolations(
   return out;
 }
 
-const gameRules = z.superRefine<GameToCheck & GameEventsToCheck>(
-  (game, ctx) => {
-    // One issue per broken rule, whatever the number of places
-    for (const rule of new Set(gameRuleViolations(game).map(v => v.rule))) {
-      ctx.addIssue({ code: 'custom', message: GAME_RULE_MESSAGES[rule] });
+const gameRules = z.superRefine<
+  GameToCheck & GameEventsToCheck & { number: number }
+>((game, ctx) => {
+  if (game.kind === 'friendly') {
+    if (game.status === EnumGameStatus.Skipped) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A friendly game is not a week to skip',
+        path: ['status'],
+      });
     }
-    // The order of the goals: every place has its own issue with a path (S10.27)
-    if (game.status !== EnumGameStatus.Skipped) {
-      for (const { path, message } of gameEventViolations(game)) {
-        ctx.addIssue({
-          code: 'custom',
-          message,
-          path: path
-            .split('.')
-            .map(part => (/^\d+$/.test(part) ? Number(part) : part)),
-        });
-      }
+  } else if (game.number > MAX_WEEK) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `The number of a game of the league is from 1 to ${MAX_WEEK}`,
+      path: ['number'],
+    });
+  }
+  // One issue per broken rule, whatever the number of places
+  for (const rule of new Set(gameRuleViolations(game).map(v => v.rule))) {
+    ctx.addIssue({ code: 'custom', message: GAME_RULE_MESSAGES[rule] });
+  }
+  // The order of the goals: every place has its own issue with a path (S10.27)
+  if (game.status !== EnumGameStatus.Skipped) {
+    for (const { path, message } of gameEventViolations(game)) {
+      ctx.addIssue({
+        code: 'custom',
+        message,
+        path: path
+          .split('.')
+          .map(part => (/^\d+$/.test(part) ? Number(part) : part)),
+      });
     }
-  },
-);
+  }
+});
 
 /** A game to create or replace (`POST /games`, `PUT /games/:id`). */
 export const gameInputSchema = z.object(gameInputFields).check(gameRules);

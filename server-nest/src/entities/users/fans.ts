@@ -3,6 +3,7 @@ import { fanTallies, rankFans, type FanTally } from '@sfl/domain';
 import type { FanInput, FanOption, GameFan, TopFan } from '@sfl/schemas';
 import { Connection, Types } from 'mongoose';
 
+import { LEAGUE_GAMES } from '../games/league-games';
 import { playersOf } from './players-of';
 import { CHOOSABLE } from './story-authors';
 import { FORMER_USER, PERSON_NAME_FIELDS, visitorName } from './visitor-name';
@@ -164,8 +165,12 @@ export async function assertFans(
   }
 }
 
-/** The games that count for a fan: published and not deleted. */
-const COUNTED_GAMES = { status: 'published', deletedAt: null };
+/** The games that count for a fan: of the league, published and not deleted. */
+const COUNTED_GAMES = {
+  ...LEAGUE_GAMES,
+  status: 'published',
+  deletedAt: null,
+};
 
 /**
  * The games the people came to as fans (S10.141), by season and over the career: one read of

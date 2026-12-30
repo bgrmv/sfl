@@ -34,6 +34,7 @@ import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
 import {
+  GAME_KINDS,
   gameAdditionsSchema,
   gameRevokeSchema,
   QUEUE_SHOWS,
@@ -65,6 +66,10 @@ import { refusal } from 'src/shared/utils/refusal';
 
 /** Weeks in one portion of the queue of old games. */
 const QUEUE_PORTION = 20;
+
+const LISTED_KINDS = [...GAME_KINDS, 'all'] as const;
+const isListedKind = (kind: string): kind is (typeof LISTED_KINDS)[number] =>
+  (LISTED_KINDS as readonly string[]).includes(kind);
 
 const ICS = 'text/calendar; charset=utf-8';
 const icsContent = {
@@ -158,6 +163,13 @@ export class GamesController {
     description:
       'By number: a season is oldest first by default, the whole list newest first',
   })
+  @ApiQuery({
+    name: 'kind',
+    enum: LISTED_KINDS,
+    required: false,
+    description:
+      '`league` by default; `friendly`: the games that count for nothing, `all`: both, by the day (S10.227)',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Get all games records',
@@ -176,6 +188,7 @@ export class GamesController {
     @Query('status') status?: string,
     @Query('order') order?: string,
     @Query('drafts') drafts?: string,
+    @Query('kind') kind: string = 'league',
   ) {
     if (
       (limit !== undefined && (limit < 1 || limit > MAX_GAMES_LIMIT)) ||
@@ -190,6 +203,11 @@ export class GamesController {
     }
     if (order !== undefined && order !== 'asc' && order !== 'desc') {
       throw new BadRequestException('order is asc or desc');
+    }
+    if (!isListedKind(kind)) {
+      throw new BadRequestException(
+        `kind is one of ${LISTED_KINDS.join(', ')}`,
+      );
     }
 
     const privileged = await this.canSeeDrafts(req!);
@@ -213,7 +231,12 @@ export class GamesController {
               }
             : { status: EnumGameStatus.Published }),
       },
-      { limit, offset, order: order as 'asc' | 'desc' | undefined },
+      {
+        limit,
+        offset,
+        order: order as 'asc' | 'desc' | undefined,
+        kind,
+      },
     );
     return this.shownAll(games, privileged);
   }

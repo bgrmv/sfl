@@ -21,6 +21,7 @@ import type {
   TournamentEntrants,
 } from '@sfl/schemas';
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Media } from '../media/media.schema';
 import { SeasonLockService } from '../seasons/season-lock.service';
 import { ImagesService } from 'src/shared/images/images.service';
@@ -208,7 +209,7 @@ export class PlayersService {
     const entrants = await this.tournamentEntrants(season);
     const games = await this.gameModel
       .find(
-        { season, status: EnumGameStatus.Published },
+        { ...LEAGUE_GAMES, season, status: EnumGameStatus.Published },
         {
           number: 1,
           status: 1,

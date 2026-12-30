@@ -2904,6 +2904,16 @@
             }
           },
           {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "`league` by default; `friendly`: the games that count for nothing, `all`: both, by the day (S10.227)",
+            "schema": {
+              "enum": ["league", "friendly", "all"],
+              "type": "string"
+            }
+          },
+          {
             "name": "offset",
             "required": false,
             "in": "query",
@@ -8003,6 +8013,10 @@
           "id": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": ["league", "friendly"]
+          },
           "number": {
             "type": "number"
           },
@@ -11268,10 +11282,14 @@
       "GameInput": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["league", "friendly"]
+          },
           "number": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 53
+            "maximum": 99991231
           },
           "season": {
             "type": "integer",
@@ -12000,10 +12018,14 @@
           "id": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": ["league", "friendly"]
+          },
           "number": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 53
+            "maximum": 99991231
           },
           "season": {
             "type": "integer",
