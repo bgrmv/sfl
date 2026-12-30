@@ -21,6 +21,7 @@ export {
   type GameCard,
   type GameSide,
 } from './lib/game-card';
+export { GameLookComponent, GameLookLabelComponent } from './ui/game-look';
 export { GameMvpsComponent } from './ui/game-mvps';
 export { seasonRibbon } from './lib/season-ribbon';
 export { ScoreLineComponent } from './ui/score-line';

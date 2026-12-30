@@ -59,3 +59,7 @@ export enum EnumPlayerStatus {
 /** A game of the league counts in the ratings, a friendly one does not (S10.227). */
 export const GAME_KINDS = ['league', 'friendly'] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
+
+/** How the card and the page of a game are dressed (S10.230); it says nothing about what counts. */
+export const GAME_LOOKS = ['plain', 'new-year'] as const;
+export type GameLook = (typeof GAME_LOOKS)[number];

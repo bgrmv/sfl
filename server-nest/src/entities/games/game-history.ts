@@ -45,6 +45,9 @@ export function contentOf(game: IGame) {
       ...Object.fromEntries(
         MARKED.map(field => [field, fingerprint(game[field])]),
       ),
+      // A plain look is no mark, as in the versions made before S10.230
+      ...(game.look &&
+        game.look !== 'plain' && { look: fingerprint(game.look) }),
       // Only when there is one: a version made before S10.85 has no such mark
       ...(game.finalScore?.length && {
         finalScore: fingerprint(game.finalScore.map(n => n ?? '-').join(':')),

@@ -13,6 +13,8 @@ import { catchError, of, startWith, switchMap } from 'rxjs';
 import {
   CaptainsDuelComponent,
   GameForecastComponent,
+  GameLookComponent,
+  GameLookLabelComponent,
   GameService,
   GamesStore,
   GameStageComponent,
@@ -57,6 +59,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
     GameAlbumComponent,
     GameCommentsComponent,
     GameForecastComponent,
+    GameLookComponent,
+    GameLookLabelComponent,
     GameStageComponent,
     GameStoryComponent,
     RouterLink,
@@ -65,6 +69,24 @@ import { GAME_PAGE_TEXTS } from '../i18n';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    /* Over the board of the score, under its words */
+    .look {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+    }
+    /* On a phone the names of the teams stand near the edge */
+    @media (max-width: 640px) {
+      .look {
+        --look-edge: 44px;
+      }
+    }
+    .look-label {
+      display: flex;
+      justify-content: center;
+      margin: 12px 0 0;
+    }
     .halves-score {
       display: flex;
       flex-wrap: wrap;
@@ -401,6 +423,17 @@ import { GAME_PAGE_TEXTS } from '../i18n';
           [aNumber]="v.a.number"
           [bNumber]="v.b.number"
         >
+          <span
+            backdrop
+            class="look"
+          >
+            <sfl-game-look [look]="v.look" />
+          </span>
+          @if (v.look !== 'plain') {
+            <p class="look-label">
+              <sfl-game-look-label [look]="v.look" />
+            </p>
+          }
           @if (v.halves) {
             <!-- The score of each half from the goal order and the half-time (S10.104) -->
             <p

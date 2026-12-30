@@ -6,6 +6,8 @@ export const EN = {
   comeback: (score: string) => `Comeback from ${score}`,
   draw: 'Draw',
   cleanSheet: 'Clean sheet',
+  /** The label of a look (S10.230); a plain game has none. */
+  looks: { 'new-year': 'New Year game' },
   noMvp: 'No MVP',
   stages: {
     next: {

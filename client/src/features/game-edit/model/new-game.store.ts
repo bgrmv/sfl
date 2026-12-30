@@ -243,6 +243,7 @@ export const NewGameStore = signalStore(
           description,
           storyAuthorId,
           staffNote,
+          look,
           skipReason,
           halfTimeAfter,
           finalScore,
@@ -284,6 +285,7 @@ export const NewGameStore = signalStore(
           // The account that wrote the story (S10.132); the server makes its name
           storyAuthorId: storyAuthorId ?? null,
           staffNote: staffNote ?? '',
+          look: look ?? 'plain',
           // Of a skipped week (S10.32): written on the page Schedule, kept by a save here
           skipReason: skipReason ?? '',
           // The fans (S10.141): the accounts of the people

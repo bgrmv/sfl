@@ -12,8 +12,10 @@ import {
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
   GAME_KINDS,
+  GAME_LOOKS,
   GAME_TODO_KINDS,
   type GameKind,
+  type GameLook,
   type GameTodoKind,
   type GameEvent,
   type HalfPosition,
@@ -51,6 +53,7 @@ export interface IGame {
   storyAuthorId?: string | null;
   /** The note of the staff (S10.103): not published. */
   staffNote?: string;
+  look?: GameLook;
   /** Why there was no game (S10.32): only in a skipped week. */
   skipReason?: string;
   /** The fans (S10.141): the accounts of the people; they count for nothing. */
@@ -247,6 +250,11 @@ export class Game implements IGame {
   @ApiProperty({ type: String, enum: GAME_KINDS, required: false })
   @Prop({ type: String, enum: GAME_KINDS, required: false })
   kind?: GameKind;
+
+  /** The dress of the card and the page (S10.230), an addition; none is plain. */
+  @ApiProperty({ type: String, enum: GAME_LOOKS, required: false })
+  @Prop({ type: String, enum: GAME_LOOKS, required: false })
+  look?: GameLook;
 
   /** The week of the season; of a friendly game its day, `20261231`. */
   @ApiProperty({ default: 1 })

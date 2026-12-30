@@ -12,6 +12,7 @@ import {
   EnumPlayerPositionDetail,
   EnumTeamColor,
   GAME_KINDS,
+  GAME_LOOKS,
   type GameKind,
 } from './enums.js';
 import {
@@ -1344,6 +1345,8 @@ export const gameShape = z.object({
   id: z.string(),
   /** A friendly game counts for nothing (S10.227); a game without a kind is of the league. */
   kind: z.optional(z.enum(GAME_KINDS)),
+  /** The dress of the card and the page (S10.230); a game without a look is plain. */
+  look: z.optional(z.enum(GAME_LOOKS)),
   /** The week of the season; of a friendly game its day, `20261231`. */
   number: z.number(),
   season: z.number(),
@@ -1671,6 +1674,8 @@ const gameInputFields = {
     z.transform(value => value ?? null),
   ),
   staffNote: z._default(text.check(z.maxLength(STAFF_NOTE_MAX)), ''),
+  /** The look (S10.230); left out, a save keeps the stored one. */
+  look: z.optional(z.enum(GAME_LOOKS)),
   /** Why there is no game that week (S10.32): public; kept only in a skipped week. */
   skipReason: z._default(text.check(z.maxLength(SKIP_REASON_MAX)), ''),
   /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
@@ -2100,6 +2105,7 @@ export const GAME_ADDITIONS = [
   'storyAuthorId',
   'staffNote',
   'fanIds',
+  'look',
 ] as const;
 
 /** `PATCH /games/:id/additions`: a field left out stays, any other field is refused. */
@@ -2116,6 +2122,7 @@ export const gameAdditionsSchema = z.strictObject({
   storyAuthorId: z.optional(z.nullable(z.uuid())),
   staffNote: z.optional(z.string().check(z.maxLength(STAFF_NOTE_MAX))),
   fanIds: z.optional(z.array(z.uuid())),
+  look: z.optional(z.enum(GAME_LOOKS)),
 });
 export type GameAdditions = z.infer<typeof gameAdditionsSchema>;
 

@@ -8,6 +8,7 @@ import type { GameDTO, GameFan, InvitedPlayer } from '@sfl/schemas';
 const PUBLIC_FIELDS = [
   'id',
   'kind',
+  'look',
   'number',
   'season',
   'playedAt',

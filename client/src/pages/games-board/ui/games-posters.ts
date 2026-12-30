@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { KIT } from '@shared/ui/kit';
 import {
+  GameLookComponent,
+  GameLookLabelComponent,
   GameMvpsComponent,
   type GameCard,
   type GameSide,
@@ -19,7 +21,14 @@ import { HATCH, hatch } from '../model/hatch';
  */
 @Component({
   selector: 'sfl-games-posters',
-  imports: [RouterLink, GameCoverComponent, GameMvpsComponent, ...KIT],
+  imports: [
+    RouterLink,
+    GameCoverComponent,
+    GameLookComponent,
+    GameLookLabelComponent,
+    GameMvpsComponent,
+    ...KIT,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -39,6 +48,7 @@ import { HATCH, hatch } from '../model/hatch';
     }
     /* A board, dark in both themes; the outline of the link stays outside, on the page */
     .board {
+      position: relative;
       display: grid;
       grid-row: 1 / -1;
       grid-template-rows: subgrid;
@@ -85,10 +95,16 @@ import { HATCH, hatch } from '../model/hatch';
     .score .lost {
       color: #bdb8a8;
     }
-    .note {
+    .notes {
       position: absolute;
       top: 8px;
       left: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .note {
       padding: 3px 8px;
       border-radius: var(--sfl-radius);
       background: rgb(0 0 0 / 72%);
@@ -209,9 +225,16 @@ import { HATCH, hatch } from '../model/hatch';
               class="hatch"
               [style.background]="field(g, !!cover)"
             ></span>
-            @if (g.note) {
-              <span class="note">{{ g.note }}</span>
-            }
+            <sfl-game-look
+              part="edges"
+              [look]="g.look"
+            />
+            <span class="notes">
+              <sfl-game-look-label [look]="g.look" />
+              @if (g.note) {
+                <span class="note">{{ g.note }}</span>
+              }
+            </span>
             <span class="score">
               <span [class.lost]="lost(g, 0)">{{ g.score[0] }}</span>
               <span class="colon">:</span>
@@ -254,6 +277,12 @@ import { HATCH, hatch } from '../model/hatch';
               <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
             }
           </span>
+          @if (g.look !== 'plain') {
+            <sfl-game-look
+              part="frame"
+              [look]="g.look"
+            />
+          }
         </span>
       </a>
     }

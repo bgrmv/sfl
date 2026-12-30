@@ -408,6 +408,8 @@ export class PitchComponent {
       gap: 16px;
     }
     .board {
+      position: relative;
+      isolation: isolate;
       background: var(--sfl-score-bg);
       color: var(--sfl-text);
       padding: 20px;
@@ -483,6 +485,8 @@ export class PitchComponent {
       class="board"
       data-theme="dark"
     >
+      <!-- Under the words and the score: the look of the game (S10.230) -->
+      <ng-content select="[backdrop]" />
       <div
         class="sb"
         role="group"

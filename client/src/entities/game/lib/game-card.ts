@@ -1,5 +1,5 @@
 import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
-import type { GameEventKind } from '@sfl/schemas';
+import type { GameEventKind, GameLook } from '@sfl/schemas';
 import type { MvpPlace } from '@sfl/schemas';
 import { teamColorVar } from '@entities/team/@x/game';
 import { dayText } from '@shared/lib/dates';
@@ -58,6 +58,7 @@ export interface GameCard {
   comeback: number;
   /** What the game is remembered by: a comeback, a clean sheet, a draw; empty for the others. */
   note: string;
+  look: GameLook;
 }
 
 /** A comeback is worth words when the winner was behind by two or more (GLOSSARY: Камбэк). */
@@ -180,6 +181,7 @@ export function gameCard(
     date: dayText(game.playedAt),
     ts: game.playedAt.getTime(),
     draft: isUnpublished(game.status),
+    look: game.look ?? 'plain',
     sides: [side(aId, 0), side(bId, 1)],
     score,
     winner,
