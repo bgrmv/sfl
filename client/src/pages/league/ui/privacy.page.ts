@@ -67,14 +67,14 @@ const STORED = [
               both in the admin area. The Google address you sign in with is
               seen only by the league administrator and is not sent to other
               visitors. Your birth date is seen by you and by the staff who keep
-              the list of players. A week before the day the site tells everyone
-              the day and the month, never the year. To stop it, remove the date
-              in your profile or ask the league administrator to do it; nobody
-              asks why. A country can be stored; nobody sees it. The league
-              keeps no passwords: you sign in with Google, and of your Google
-              account only its address and its id are stored. How the pages open
-              for you (the preferences of your profile) is kept with the account
-              and seen by you alone.
+              the list of players. On the home page the site tells everyone the
+              day and the month a few months ahead, never the year. To stop it,
+              remove the date in your profile or ask the league administrator to
+              do it; nobody asks why. A country can be stored; nobody sees it.
+              The league keeps no passwords: you sign in with Google, and of
+              your Google account only its address and its id are stored. How
+              the pages open for you (the preferences of your profile) is kept
+              with the account and seen by you alone.
             </li>
             <li
               data-visits

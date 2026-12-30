@@ -2312,8 +2312,8 @@ export const birthdaySchema = z.object({
 export type Birthday = z.infer<typeof birthdaySchema>;
 
 /**
- * A birthday the site tells about, for everybody: only of who agreed, today or in a week at
- * most. No year of birth; `turns` only of who shows the age.
+ * A birthday the site tells about, for everybody but who hides it: from today to the end
+ * of the third month after this one (S10.235). No year of birth; `turns` only of who shows the age.
  */
 export const shownBirthdaySchema = z.object({
   playerId: z.string(),

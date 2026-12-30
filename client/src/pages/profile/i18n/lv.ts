@@ -67,8 +67,8 @@ export const LV: ProfileTexts = {
     whoSees: {
       hidden:
         'Mēs nevienam neteiksim. Datumu redzat tikai jūs un organizatori, kuri uztur spēlētāju sarakstu.',
-      day: 'Nedēļu pirms dzimšanas dienas sākumlapā parādās diena un mēnesis, un tos redz visi, kas atver vietni. Vecums un gads netiek rādīti.',
-      age: 'Nedēļu pirms dzimšanas dienas sākumlapā parādās diena un tas, cik gadu jums paliks, un to redz visi, kas atver vietni.',
+      day: 'Vairākus mēnešus iepriekš sākumlapā parādās diena un mēnesis, un tos redz visi, kas atver vietni. Vecums un gads netiek rādīti.',
+      age: 'Vairākus mēnešus iepriekš sākumlapā parādās diena un tas, cik gadu jums paliks, un to redz visi, kas atver vietni.',
     },
   },
   claim: {

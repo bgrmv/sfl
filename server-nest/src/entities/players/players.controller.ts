@@ -168,7 +168,7 @@ export class PlayersController {
     });
   }
 
-  /** Who has a birthday today or in the coming week, by the own consent (S10.180). Before ':id'. */
+  /** Who has a birthday in this month or the next three, but of who hides it (S10.235). Before ':id'. */
   @Public()
   @Get('birthdays')
   @Answers(['ShownBirthday'])

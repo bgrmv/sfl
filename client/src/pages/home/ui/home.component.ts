@@ -27,6 +27,7 @@ import {
   PlayersStatsStore,
   allSeasons,
   captainRecord,
+  playerLinks,
   rankingRows,
   seasonMetadata,
 } from '@entities/player';
@@ -351,13 +352,8 @@ export class HomeComponent {
     ),
     { initialValue: [] },
   );
-  protected readonly people = computed<MediaNames>(
-    () =>
-      new Map(
-        this.players
-          .playersEntities()
-          .map(p => [p.id, { label: p.displayName, link: ['/players', p.id] }]),
-      ),
+  protected readonly people = computed<MediaNames>(() =>
+    playerLinks(this.players.playersEntities()),
   );
   protected readonly comments = COMMENTS;
   protected readonly vote = VOTES[0];

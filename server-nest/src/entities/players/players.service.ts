@@ -87,7 +87,7 @@ export class PlayersService {
     return playerNames(this.playerModel);
   }
 
-  /** The birthdays of the coming week, of the players who agreed to show them (S10.180). */
+  /** The birthdays of this month and the next three, but of who hides them (S10.235). */
   async birthdays(): Promise<ShownBirthdayDTO[]> {
     const shown = await this.usersService.birthdays();
     if (!shown.length) return [];

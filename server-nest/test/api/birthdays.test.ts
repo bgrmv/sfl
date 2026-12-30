@@ -144,9 +144,11 @@ describe('API: birthdays with the consent of the person (S10.180)', () => {
     expect(await shownOf(playerId)).toBeUndefined();
   });
 
-  it('later than in a week is not told', async () => {
+  it('later than in the third month ahead is not told (S10.235)', async () => {
     const { token, playerId } = await account();
-    await put(token, { birthDate: bornFor(8), visibility: 'age' });
+    await put(token, { birthDate: bornFor(60), visibility: 'day' });
+    expect(await shownOf(playerId)).toMatchObject({ inDays: 60 });
+    await put(token, { birthDate: bornFor(130), visibility: 'day' });
     expect(await shownOf(playerId)).toBeUndefined();
   });
 

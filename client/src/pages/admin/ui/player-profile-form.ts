@@ -340,11 +340,10 @@ const MESSAGES: Record<Field, Record<string, string>> = {
           <p class="k-hint">
             Everyone sees the first name and the last name.
             @if (features.isOn('FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE')) {
-              A week before the birthday the site tells everyone the day and the
-              month, unless the person chose to hide it.
+              The site tells everyone the day and the month a few months ahead,
+              unless the person chose to hide it.
             } @else {
-              A week before the birthday the site tells everyone the day and the
-              month.
+              The site tells everyone the day and the month a few months ahead.
             }
           </p>
         </sfl-card>

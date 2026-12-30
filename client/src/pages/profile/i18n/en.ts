@@ -65,8 +65,8 @@ export const EN = {
     whoSees: {
       hidden:
         'Nobody is told. Only you and the staff who keep the list of players see the date.',
-      day: 'Everyone who opens the site sees the day and the month on the home page, from a week before. Your age and the year stay hidden.',
-      age: 'Everyone who opens the site sees the day and how old you turn on the home page, from a week before.',
+      day: 'Everyone who opens the site sees the day and the month on the home page a few months ahead. Your age and the year stay hidden.',
+      age: 'Everyone who opens the site sees the day and how old you turn on the home page a few months ahead.',
     },
   },
   claim: {
