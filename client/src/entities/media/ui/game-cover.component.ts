@@ -31,6 +31,8 @@ import { MovingPreviewComponent } from './moving-preview.component';
     }
     .count {
       position: absolute;
+      /* Over what the card draws on the photo */
+      z-index: 1;
       inset: var(--count-inset, auto 8px 8px auto);
       display: flex;
       align-items: center;

@@ -441,8 +441,10 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
     expect(text(posters[1])).toContain('Otter');
     expect(posters[1].querySelector('sfl-mvp-medal')).not.toBeNull();
     // The field has the colour of the team that won: HONDA is red though it stands first
-    const field = posters[1].querySelector<HTMLElement>('.stage')!;
-    expect(field.style.background).toBe('var(--sfl-team-red)');
+    const field = posters[1].querySelector<HTMLElement>('.hatch')!;
+    expect(field.style.background).toContain('var(--sfl-team-red)');
+    expect(field.style.background).not.toContain('yellow');
+    expect(text(posters[1].querySelector('.score'))).toMatch(/^\d+:\d+$/);
     // Every card is of one build, the newest too (S15.30)
     for (const p of posters) {
       expect(
