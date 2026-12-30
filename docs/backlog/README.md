@@ -117,7 +117,7 @@ flowchart LR
 | Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       |  9 (все отменены)  |
 | Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           |  12 (отменено: 5)  |
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
-| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         35         |
+| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         36         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         4          |
 | Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 222 (отменено: 25) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
@@ -126,7 +126,7 @@ flowchart LR
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  30 (отменено: 1)  |
 
-Всего историй: 433, из них отменено: 46.
+Всего историй: 434, из них отменено: 46.
 
 ---
 
@@ -320,6 +320,7 @@ flowchart LR
 |   ✅   | [S8.33](E08-security-privacy/S8.33.md) | Предупреждение Dependabot само заводит историю                          |    P2     |   S    | [S8.3](E08-security-privacy/S8.3.md)                                                                                     |
 |   ⏸    | [S8.34](E08-security-privacy/S8.34.md) | Баннер согласия, когда появится необязательное                          |    P3     |   M    | [S8.16](E08-security-privacy/S8.16.md)                                                                                   |
 |   ✅   | [S8.35](E08-security-privacy/S8.35.md) | Обновить пакет webpack                                                  |    P2     |   S    | —                                                                                                                        |
+|   ❌   | [S8.36](E08-security-privacy/S8.36.md) | Обновить пакет minimatch                                                |    P2     |   S    | —                                                                                                                        |
 
 ## Эпик 9 — Наблюдаемость
 
