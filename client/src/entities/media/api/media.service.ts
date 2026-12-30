@@ -64,9 +64,12 @@ export class MediaService {
   }
 
   /** The preview of each of the games; a game without photos is not in the answer (S15.21). */
-  covers(gameIds: readonly string[]): Observable<GameCover[]> {
+  covers(gameIds: readonly string[], drafts = false): Observable<GameCover[]> {
     return this.http
-      .get<unknown>('media/covers', { gameIds: gameIds.join(',') })
+      .get<unknown>('media/covers', {
+        gameIds: gameIds.join(','),
+        ...(drafts && { drafts: '1' }),
+      })
       .pipe(
         checkedResponse(mediaCoversSchema, 'GET media/covers'),
         map(list => list as GameCover[]),

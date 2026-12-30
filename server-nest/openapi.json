@@ -4793,6 +4793,16 @@
         "operationId": "MediaController_covers",
         "parameters": [
           {
+            "name": "drafts",
+            "required": false,
+            "in": "query",
+            "description": "Of the drafts too; nothing more without `media.manage`",
+            "schema": {
+              "enum": ["1"],
+              "type": "string"
+            }
+          },
+          {
             "name": "gameIds",
             "required": true,
             "in": "query",

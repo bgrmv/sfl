@@ -8,7 +8,8 @@ import { MovingPreviewComponent } from './moving-preview.component';
 
 /**
  * The preview of a game on its card (S15.21), with how much there is in the album. A picture, not a
- * button: the card around it is the link. Its height comes from `--cover-ratio`.
+ * button: the card around it is the link. Its height comes from `--cover-ratio`, the corner of the
+ * number of photos from `--count-inset`.
  */
 @Component({
   selector: 'sfl-game-cover',
@@ -30,8 +31,7 @@ import { MovingPreviewComponent } from './moving-preview.component';
     }
     .count {
       position: absolute;
-      right: 8px;
-      bottom: 8px;
+      inset: var(--count-inset, auto 8px 8px auto);
       display: flex;
       align-items: center;
       gap: 6px;

@@ -635,6 +635,7 @@ export class GamesBoardPageComponent {
       if (shown === 'posters') return this.published().map(g => g.id);
       return shown === 'season' ? this.whole().map(g => g.id) : [];
     }),
+    this.showDrafts,
   );
 
   private cards(games: readonly IGameDTO[]) {

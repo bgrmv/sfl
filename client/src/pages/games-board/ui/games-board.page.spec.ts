@@ -129,7 +129,7 @@ describe('GamesBoardPageComponent: the public games list (S10.102)', () => {
       render(games, false, undefined, view, undefined, covers);
     const el = draw('posters');
     el.fixture.detectChanges();
-    expect(covers).toHaveBeenCalledWith(['g2', 'g1']);
+    expect(covers).toHaveBeenCalledWith(['g2', 'g1'], false);
     const posters = [...el.querySelectorAll('[data-poster]')];
     expect(posters.map(p => !!p.querySelector('sfl-game-cover'))).toEqual([
       true,
@@ -441,8 +441,17 @@ describe('GamesBoardPageComponent: the views (S10.181)', () => {
     expect(text(posters[1])).toContain('Otter');
     expect(posters[1].querySelector('sfl-mvp-medal')).not.toBeNull();
     // The field has the colour of the team that won: HONDA is red though it stands first
-    const field = posters[1].querySelector<HTMLElement>('.field')!;
+    const field = posters[1].querySelector<HTMLElement>('.stage')!;
     expect(field.style.background).toBe('var(--sfl-team-red)');
+    // Every card is of one build, the newest too (S15.30)
+    for (const p of posters) {
+      expect(
+        [...p.querySelector('.board')!.children].map(
+          c => c.className || c.localName,
+        ),
+      ).toEqual(['stage', 'teams', 'sfl-game-mvps', 'foot']);
+      expect(p.querySelectorAll('.team .name')).toHaveLength(2);
+    }
   });
 
   it('the switch changes the view and keeps it in the address', () => {

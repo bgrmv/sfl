@@ -14,6 +14,8 @@ export const mediaCoversQuerySchema = z.object({
     .string()
     .transform(text => text.split(',').filter(Boolean))
     .pipe(z.array(id).min(1).max(MEDIA_COVERS_MAX)),
+  /** `1`: of the drafts too, for those who manage media (S15.30). */
+  drafts: z.literal('1').optional(),
 });
 export type MediaCoversQuery = z.output<typeof mediaCoversQuerySchema>;
 
