@@ -468,6 +468,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/show-birthdays',
+    method: 'post',
+    path: () => '/migrations/show-birthdays',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/forecast-backfill',
     method: 'post',
     path: () => '/migrations/forecast-backfill',

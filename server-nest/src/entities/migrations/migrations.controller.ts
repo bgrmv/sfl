@@ -339,6 +339,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.234. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('show-birthdays')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many people have a birth date, how many of them made no choice and get the day and the month shown, how many hide it and stay hidden',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async showBirthdays(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.showBirthdays(body);
+    if (body.apply)
+      await this.migrationsService.record('show-birthdays', report);
+    return report;
+  }
+
   // S10.148. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('forecast-backfill')
   @ApiBody({

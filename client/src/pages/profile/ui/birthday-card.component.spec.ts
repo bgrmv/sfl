@@ -2,6 +2,7 @@ import { loadTexts } from '@shared/i18n';
 import { showLanguage } from '@shared/i18n/language';
 import { TestBed } from '@angular/core/testing';
 import type { Birthday, BirthdayInput } from '@sfl/schemas';
+import { FeatureState } from '@shared/config/feature-state';
 import { of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProfileService } from '../api/profile.service';
@@ -10,6 +11,7 @@ import { BirthdayCardComponent } from './birthday-card.component';
 function setup(
   stored: Birthday = { birthDate: null, visibility: 'hidden' },
   setBirthday = vi.fn((input: BirthdayInput) => of<Birthday>(input)),
+  choice = true,
 ) {
   TestBed.configureTestingModule({
     providers: [
@@ -19,6 +21,11 @@ function setup(
       },
     ],
   });
+  const flag = ['FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE'] as const;
+  TestBed.inject(FeatureState).follow(
+    of({ on: choice ? [...flag] : [], off: choice ? [] : [...flag] }),
+    'me',
+  );
   const fixture = TestBed.createComponent(BirthdayCardComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -140,6 +147,52 @@ describe('Birthday in the profile (S10.180)', () => {
     expect(el.querySelector('[role="alert"]')).not.toBeNull();
     expect(chosen()).toBe('With age');
     expect(button('Save').disabled).toBe(false);
+  });
+
+  describe('without the choice (S10.234)', () => {
+    const withoutChoice = (stored: Birthday) => setup(stored, undefined, false);
+
+    it('a date is saved to be shown, and the card says who sees it', () => {
+      const { el, type, submit, setBirthday } = withoutChoice({
+        birthDate: null,
+        visibility: 'day',
+      });
+      expect(el.querySelector('sfl-segmented')).toBeNull();
+      type('1991-03-02');
+      expect(el.textContent).toContain('Your age and the year stay hidden');
+      submit();
+      expect(setBirthday).toHaveBeenCalledWith({
+        birthDate: '1991-03-02',
+        visibility: 'day',
+      });
+    });
+
+    it('a shown date can be removed', () => {
+      const { type, submit, setBirthday } = withoutChoice({
+        birthDate: '1991-03-02',
+        visibility: 'day',
+      });
+      type('');
+      submit();
+      expect(setBirthday).toHaveBeenCalledWith({
+        birthDate: null,
+        visibility: 'day',
+      });
+    });
+
+    it('who chose to hide it before stays hidden and is told so', () => {
+      const { el, type, submit, setBirthday } = withoutChoice({
+        birthDate: '1991-03-02',
+        visibility: 'hidden',
+      });
+      expect(el.textContent).toContain('Nobody is told');
+      type('1991-03-04');
+      submit();
+      expect(setBirthday).toHaveBeenCalledWith({
+        birthDate: '1991-03-04',
+        visibility: 'hidden',
+      });
+    });
   });
 
   describe('in the language of the page (S10.205)', () => {

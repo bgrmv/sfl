@@ -98,6 +98,14 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 3. `{"apply": true}`: `usersChanged` равно `toCopy`.
 4. Повторный `{"apply": true}` отвечает `toCopy: 0`.
 
+## Дни рождения видны всем (S10.234)
+
+Дата рождения показывается всем: день и месяц, без года и возраста. Запускать после выката кода S10.234; до миграции старые даты остаются скрытыми, новые показываются сразу. В отчёте только числа.
+
+1. `POST /rest/migrations/show-birthdays`: `{}` — сухой прогон. `withDate` — у скольких людей есть дата, `toShow` — скольким включится показ, `hidden` — у скольких записано «скрыть» (миграция их не трогает).
+2. `{"apply": true}`: `usersChanged` равно `toShow`.
+3. Повторный `{"apply": true}` отвечает `toShow: 0`.
+
 ## Прогноз в старых играх (S10.148)
 
 Опубликованные игры без `metadata.forecast` получают прогноз по карьерам до каждой игры. Запускать после выката кода S10.148 и после `recalculate-games`, если он тоже нужен. Ничего, кроме этого поля, не меняется.
@@ -160,6 +168,7 @@ BMW жёлтая, HONDA красная. Старый цвет BMW `WHITE` ост
 | `move-round-review`            | однократная | [S10.98](../backlog/E10-product-features/S10.98.md) (`link` → `kornatovskyLink`; `note`, старый `description`, `notes` → `kornatovskyNote`; `description` пустеет для истории)      | в `db:adapt`   | 18.12.2026, владелец                         |
 | `team-colors`                  | однократная | [S10.97](../backlog/E10-product-features/S10.97.md) (цвет BMW `WHITE` → `YELLOW` в `teams` и `games.teams[]`)                                                                       | в `db:adapt`   | 18.12.2026, владелец (по журналу)            |
 | `copy-nickname-to-user`        | однократная | [S10.155](../backlog/E10-product-features/S10.155.md) (ник — признак человека: `players.nickname` копируется в `users.nickname`, если у человека ника нет; свой и занятый остаются) | в `db:adapt`   | 25.12.2026, владелец                         |
+| `show-birthdays`               | однократная | [S10.234](../backlog/E10-product-features/S10.234.md) (у кого есть дата рождения и нет выбора, показываются день и месяц; выбравшие «скрыть» остаются)                              | в `db:adapt`   | нет                                          |
 | `forecast-backfill`            | однократная | [S10.148](../backlog/E10-product-features/S10.148.md) (опубликованные игры без `metadata.forecast` получают прогноз по карьерам до игры; готовый не перезаписывается)               | в `db:adapt`   | 25.12.2026, владелец                         |
 | `drop-player-captain-flag`     | однократная | [S10.135](../backlog/E10-product-features/S10.135.md) (ручной флаг `isCaptain` снимается с карточек `players`; капитаны матчей остаются)                                            | в `db:adapt`   | 25.12.2026, владелец                         |
 | `game-review-status`           | однократная | [S10.142](../backlog/E10-product-features/S10.142.md) (черновик с голосом создателя → `review`, прежние голоса других снимаются; ничего не публикует)                               | в `db:adapt`   | 25.12.2026, владелец                         |

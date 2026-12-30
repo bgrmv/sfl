@@ -7363,6 +7363,55 @@
         "tags": ["migrations"]
       }
     },
+    "/rest/migrations/show-birthdays": {
+      "post": {
+        "operationId": "MigrationsController_showBirthdays",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "apply": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many people have a birth date, how many of them made no choice and get the day and the month shown, how many hide it and stay hidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["migrations"]
+      }
+    },
     "/rest/migrations/forecast-backfill": {
       "post": {
         "operationId": "MigrationsController_forecastBackfill",

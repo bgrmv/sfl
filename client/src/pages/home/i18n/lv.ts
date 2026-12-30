@@ -103,7 +103,7 @@ export const LV: HomeTexts = {
       `Pēc ${n} ${plural('lv', n, { zero: 'dienām', one: 'dienas', other: 'dienām' })}`,
     empty: 'Tuvākajā nedēļā dzimšanas dienu nav',
     emptyText:
-      'Apsveikums šeit parādās nedēļu pirms dzimšanas dienas, ja spēlētājs izvēlējies to rādīt.',
-    own: 'Rādīt manu dzimšanas dienu',
+      'Apsveikums šeit parādās nedēļu pirms spēlētāja dzimšanas dienas.',
+    own: 'Mana dzimšanas diena',
   },
 };

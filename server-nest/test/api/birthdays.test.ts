@@ -53,15 +53,15 @@ describe('API: birthdays with the consent of the person (S10.180)', () => {
     );
   };
 
-  it('nothing is set at first, and it is hidden', async () => {
+  it('nothing is set at first; a date will be shown by the day and the month (S10.234)', async () => {
     const { token } = await account();
     expect((await get(token)).body.data).toEqual({
       birthDate: null,
-      visibility: 'hidden',
+      visibility: 'day',
     });
   });
 
-  it('a date an admin wrote down is seen by the person and told to nobody', async () => {
+  it('a date an admin wrote down is shown without the age (S10.234)', async () => {
     const { token, playerId } = await account();
     await t
       .api()
@@ -71,8 +71,54 @@ describe('API: birthdays with the consent of the person (S10.180)', () => {
 
     expect((await get(token)).body.data).toEqual({
       birthDate: bornFor(0),
-      visibility: 'hidden',
+      visibility: 'day',
     });
+    const shown = await shownOf(playerId);
+    expect(shown).toMatchObject({ inDays: 0 });
+    expect(shown).not.toHaveProperty('turns');
+  });
+
+  it('a player added with a date is shown too (S10.234)', async () => {
+    const res = await t
+      .api()
+      .post('/rest/players')
+      .set('Authorization', bearer(t))
+      .send({
+        players: [
+          {
+            nickname: 'BornToday',
+            number: 77,
+            user: { name: 'Born', surname: 'Today', birthDate: bornFor(0) },
+          },
+        ],
+      });
+    expect(res.status).toBe(201);
+    const row = await t.model('Player').findOne({ number: 77 });
+    expect(await shownOf(String(row._id))).toMatchObject({ inDays: 0 });
+  });
+
+  it('who hides the birthday stays hidden when an admin changes the date (S10.234)', async () => {
+    const { token, playerId } = await account();
+    await put(token, { birthDate: bornFor(1), visibility: 'hidden' });
+    for (const birthDate of [bornFor(0), null, bornFor(0)]) {
+      await t
+        .api()
+        .patch(`/rest/players/${playerId}`)
+        .set('Authorization', bearer(t))
+        .send({ user: { birthDate } });
+    }
+    expect((await get(token)).body.data.visibility).toBe('hidden');
+    expect(await shownOf(playerId)).toBeUndefined();
+  });
+
+  it('a date from before S10.234 is not shown until the migration', async () => {
+    const { token, userId, playerId } = await account();
+    await t
+      .model('User')
+      .collection.updateOne({ _id: new Types.UUID(userId) } as never, {
+        $set: { birthDate: new Date(bornFor(0)) },
+      });
+    expect((await get(token)).body.data.visibility).toBe('hidden');
     expect(await shownOf(playerId)).toBeUndefined();
   });
 
@@ -104,11 +150,11 @@ describe('API: birthdays with the consent of the person (S10.180)', () => {
     expect(await shownOf(playerId)).toBeUndefined();
   });
 
-  it('without the date the consent goes too, by the person and by an admin', async () => {
+  it('without the date the age goes too, by the person and by an admin', async () => {
     const { token, userId, playerId } = await account();
     await put(token, { birthDate: bornFor(0), visibility: 'age' });
     const res = await put(token, { birthDate: null, visibility: 'age' });
-    expect(res.body.data).toEqual({ birthDate: null, visibility: 'hidden' });
+    expect(res.body.data).toEqual({ birthDate: null, visibility: 'day' });
     expect(await stored(userId)).not.toHaveProperty('birthdayVisibility');
 
     await put(token, { birthDate: bornFor(0), visibility: 'age' });
@@ -120,7 +166,7 @@ describe('API: birthdays with the consent of the person (S10.180)', () => {
         .send({ user: { birthDate } });
     expect((await patch(null)).status).toBe(200);
     expect((await patch(bornFor(0))).status).toBe(200);
-    expect(await shownOf(playerId)).toBeUndefined();
+    expect(await shownOf(playerId)).not.toHaveProperty('turns');
   });
 
   it.each(['blockedAt', 'archivedAt', 'deceasedAt'])(

@@ -58,6 +58,8 @@ export async function adaptToCurrentModel(
 
   await migrations.copyNicknameToUser({ apply: true });
 
+  await migrations.showBirthdays({ apply: true });
+
   // The same order as the rollout on prod (runbook migrations.md)
   const signIn = await migrations.dropPasswordsAndEmails({ apply: false });
   if (signIn.adminsWithAccess) {

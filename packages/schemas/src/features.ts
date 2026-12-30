@@ -66,7 +66,7 @@ export const FEATURE_CATALOG = {
     'Games and photos of past years on this date',
   ),
   FF_PUBLIC_HOME_BIRTHDAYS: live(
-    'GET /players/birthdays: with the consent of the player (S10.180)',
+    'GET /players/birthdays: everybody but who hides it (S10.180, S10.234)',
   ),
   FF_PUBLIC_HOME_MINI_CALENDAR: live(
     'Saturdays from the games; skipped weeks need S10.18',
@@ -240,6 +240,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_PROFILE_SIGN_IN: live('GET /me: accounts of services (S10.90)'),
   FF_PUBLIC_PROFILE_BIRTHDAY: live(
     'GET/PUT /me/birthday: the own date and who is told (S10.180)',
+  ),
+  FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE: live(
+    'The choice to hide the birthday, or show it with the age (S10.234); off: the date only',
   ),
   FF_PUBLIC_PROFILE_PREFERENCES: live(
     'PATCH /me/preferences: how the pages open for me (S10.169)',
@@ -495,6 +498,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_PROFILE_PLAYER: true,
   FF_PUBLIC_PROFILE_SIGN_IN: true,
   FF_PUBLIC_PROFILE_BIRTHDAY: true,
+  FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE: false,
   FF_PUBLIC_PROFILE_PREFERENCES: true,
   FF_PUBLIC_PROFILE_PAGE: false,
   FF_PUBLIC_RELEASES_PAGE: true,
@@ -662,6 +666,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_PROFILE_PLAYER: true,
   FF_PUBLIC_PROFILE_SIGN_IN: true,
   FF_PUBLIC_PROFILE_BIRTHDAY: true,
+  FF_PUBLIC_PROFILE_BIRTHDAY_CHOICE: false,
   FF_PUBLIC_PROFILE_PREFERENCES: true,
   FF_PUBLIC_PROFILE_PAGE: false,
   FF_PUBLIC_RELEASES_PAGE: true,
