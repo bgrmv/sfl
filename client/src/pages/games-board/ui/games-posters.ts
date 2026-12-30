@@ -9,11 +9,12 @@ import {
 import { GameCoverComponent, type GameCovers } from '@entities/media';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
+import { HATCH, hatch } from '../model/hatch';
 
 /**
  * The games as posters (S10.181, S15.30), all of one build, the main thing first: the photo with
  * the score on it, the teams and who scored, the MVPs, then the date. The half of the team that won
- * has its colour, in a draw both do; a game without a photo has these colours in its place.
+ * has its colour, in a draw both do; it goes up over the photo and breaks into stripes (S15.31).
  * The cards of a row share their lines (subgrid), so names stand level whatever the words are.
  */
 @Component({
@@ -55,38 +56,37 @@ import { GAMES_TEXTS } from '../i18n';
     .stage {
       position: relative;
       display: grid;
-      min-height: 124px;
+      min-height: 172px;
     }
     sfl-game-cover {
-      --cover-ratio: 16 / 9;
+      --cover-ratio: 4 / 3;
       --count-inset: 8px 8px auto auto;
     }
-    /* The digits are read on any photo */
-    .photo::after {
-      content: '';
+    .hatch {
       position: absolute;
-      inset: 35% 0 0;
-      background: linear-gradient(transparent, rgb(0 0 0 / 80%));
+      inset: 0;
     }
+    /* The outline: the digits are read on any photo and on both colours */
     .score {
       position: absolute;
-      z-index: 1;
-      inset: auto 0 0;
+      inset: auto 0 4px;
       display: flex;
-      justify-content: space-between;
-      padding: 0 14px 8px;
-      font: 700 88px / 1 var(--sfl-font-head);
-    }
-    .photo .score {
-      font-size: 72px;
+      justify-content: center;
+      gap: 4px;
+      font: 700 132px / 1 var(--sfl-font-head);
       color: #fff;
+      -webkit-text-stroke: 10px var(--sfl-bg);
+      paint-order: stroke fill;
+      stroke-linejoin: round;
     }
-    .lost {
-      opacity: 0.6;
+    .colon {
+      margin-top: -0.06em;
+    }
+    .score .lost {
+      color: #bdb8a8;
     }
     .note {
       position: absolute;
-      z-index: 1;
       top: 8px;
       left: 8px;
       padding: 3px 8px;
@@ -107,7 +107,6 @@ import { GAMES_TEXTS } from '../i18n';
       row-gap: 6px;
       min-width: 0;
       padding: 10px 14px 12px;
-      border-top: 4px solid var(--team);
     }
     .team:last-child {
       text-align: right;
@@ -144,20 +143,8 @@ import { GAMES_TEXTS } from '../i18n';
     .hero {
       grid-column: 1 / -1;
     }
-    .hero .score {
-      font-size: 104px;
-    }
     .hero .name {
       font-size: var(--sfl-fs-h2-compact);
-    }
-    /* Beside a photo there is much of the colour: the digits take it */
-    @container (min-width: 640px) {
-      .stage:not(.photo) {
-        min-height: 164px;
-      }
-      .stage:not(.photo) .score {
-        font-size: 136px;
-      }
     }
     /* The newest game on a wide page: the photo at the left, the words at the right */
     @container (min-width: 800px) {
@@ -167,12 +154,16 @@ import { GAMES_TEXTS } from '../i18n';
       .hero .stage {
         grid-row: 1 / -1;
       }
+      .hero sfl-game-cover {
+        --cover-ratio: 16 / 10;
+      }
       .hero .board > :not(.stage) {
         grid-column: 2;
       }
       .hero .score {
-        padding: 0 24px 16px;
-        font-size: 176px;
+        inset-block-end: 16px;
+        font-size: 232px;
+        -webkit-text-stroke-width: 16px;
       }
       .hero .team {
         padding: 20px 24px;
@@ -206,7 +197,6 @@ import { GAMES_TEXTS } from '../i18n';
           <span
             class="stage"
             [class.photo]="cover"
-            [style.background]="cover ? null : field(g)"
           >
             @if (cover) {
               <sfl-game-cover
@@ -215,29 +205,30 @@ import { GAMES_TEXTS } from '../i18n';
                 [sizes]="first ? heroSizes : cardSizes"
               />
             }
+            <span
+              class="hatch"
+              [style.background]="field(g, !!cover)"
+            ></span>
             @if (g.note) {
               <span class="note">{{ g.note }}</span>
             }
             <span class="score">
-              @for (s of g.sides; track $index) {
-                <span
-                  [class.lost]="lost(g, $index)"
-                  [style.color]="cover ? null : g.sides[g.winner ?? $index].ink"
-                >
-                  {{ s.score }}
-                </span>
-              }
+              <span [class.lost]="lost(g, 0)">{{ g.score[0] }}</span>
+              <span class="colon">:</span>
+              <span [class.lost]="lost(g, 1)">{{ g.score[1] }}</span>
             </span>
           </span>
           <span class="teams">
             @for (s of g.sides; track $index) {
               <span
                 class="team"
-                [style.--team]="s.color"
                 [style.background]="lost(g, $index) ? null : s.color"
                 [style.color]="lost(g, $index) ? null : s.ink"
               >
-                <span class="name">
+                <span
+                  class="name"
+                  [style.color]="lost(g, $index) ? s.color : null"
+                >
                   <sfl-person-name
                     [of]="s.captainId"
                     [text]="s.name"
@@ -286,9 +277,13 @@ export class GamesPostersComponent {
     return scorers.split(/, (?![^(]*\))/);
   }
 
-  protected field(g: GameCard): string {
-    if (g.winner !== null) return g.sides[g.winner].color;
-    const [a, b]: readonly GameSide[] = g.sides;
-    return `linear-gradient(90deg, ${a.color} 50%, ${b.color} 50%)`;
+  protected field(g: GameCard, photo: boolean): string {
+    const [a, b] = g.sides;
+    if (g.winner === null)
+      return [a, b]
+        .map((s, at) => hatch(s.color, at as 0 | 1, HATCH.draw))
+        .join(', ');
+    const look = photo ? HATCH.photo : HATCH.plain;
+    return hatch(g.sides[g.winner].color, g.winner, look);
   }
 }
