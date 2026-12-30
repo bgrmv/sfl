@@ -108,6 +108,12 @@ import { WizardStoryComponent } from './wizard-story';
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
     }
+    .g-lock {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
     .g-card textarea {
       box-sizing: border-box;
       width: 100%;
@@ -177,12 +183,17 @@ import { WizardStoryComponent } from './wizard-story';
             </span>
           </span>
         </div>
-        <sfl-saturday-picker
-          [season]="w.game().season || w.working.season()"
-          [value]="w.pickedDay()"
-          [taken]="w.takenDays()"
-          (valueChange)="w.setDay($event)"
-        />
+        <fieldset
+          class="g-lock"
+          [disabled]="w.locked()"
+        >
+          <sfl-saturday-picker
+            [season]="w.game().season || w.working.season()"
+            [value]="w.pickedDay()"
+            [taken]="w.takenDays()"
+            (valueChange)="w.setDay($event)"
+          />
+        </fieldset>
         @if (w.takenGame(); as t) {
           <p
             class="g-alert"
@@ -219,12 +230,14 @@ import { WizardStoryComponent } from './wizard-story';
       <div class="g-col">
         <section
           class="g-card"
+          [class.k-changeable]="w.isChangeable(0)"
           aria-label="Note for the staff"
         >
           <sfl-wizard-story class="k-field" />
         </section>
         <section
           class="g-card wz-extra"
+          [class.k-changeable]="w.isChangeable(0)"
           role="group"
           aria-labelledby="wz-extra-h"
         >
@@ -242,6 +255,7 @@ import { WizardStoryComponent } from './wizard-story';
               type="url"
               placeholder="https://sport.kornatovsky.lv/…"
               [value]="w.game().kornatovskyLink"
+              [disabled]="w.additionsLocked()"
               [attr.aria-invalid]="w.linkProblem() ? 'true' : null"
               [attr.aria-describedby]="w.linkProblem() ? 'wz-link-error' : null"
               (change)="w.setText('kornatovskyLink', $any($event.target).value)"
@@ -268,7 +282,7 @@ import { WizardStoryComponent } from './wizard-story';
               rows="4"
               [attr.maxlength]="reviewMax"
               [value]="w.game().kornatovskyNote"
-              [disabled]="w.locked()"
+              [disabled]="w.additionsLocked()"
               (change)="w.setText('kornatovskyNote', $any($event.target).value)"
             ></textarea>
             <span class="k-hint">
@@ -287,6 +301,7 @@ import { WizardStoryComponent } from './wizard-story';
         class="k-box"
         type="checkbox"
         [checked]="w.skipped()"
+        [disabled]="w.locked()"
         (change)="w.setSkipped($any($event.target).checked)"
       />
       <b>No game this week</b>

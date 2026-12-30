@@ -32,6 +32,8 @@ export class GameLease {
   /** Who edits the game, when it is busy. */
   readonly owner = signal<string | null>(null);
   readonly until = signal<Date | null>(null);
+  /** The season is closed (S10.140): nobody edits the game, nothing in it is saved. */
+  readonly closed = signal(false);
 
   private id: string | null = null;
   private pulse: Subscription | null = null;
@@ -53,6 +55,7 @@ export class GameLease {
         result.match({
           ok: game => {
             this.state.set('held');
+            this.closed.set(false);
             this.owner.set(null);
             this.until.set(
               game.lock?.expiresAt ? new Date(game.lock.expiresAt) : null,
@@ -61,6 +64,7 @@ export class GameLease {
           err: error => {
             if (error.code === 'CONFLICT') {
               this.state.set('busy');
+              this.closed.set(/^Season .+ is closed/.test(error.message));
               const taken = /^(.+) is editing this game until (.+)$/.exec(
                 error.message,
               );
@@ -75,6 +79,10 @@ export class GameLease {
   stop(leaving = false) {
     this.pulse?.unsubscribe();
     this.pulse = null;
+    // A published game has no lease to give back, its additions are sent all the same (S10.226)
+    if (this.id && leaving && this.state() === 'busy') {
+      this.saveOnLeave?.()?.subscribe({ error: () => undefined });
+    }
     if (this.id && this.state() === 'held') {
       const id = this.id;
       const save = (leaving && this.saveOnLeave?.()) || of(null);
@@ -89,5 +97,6 @@ export class GameLease {
     this.state.set('none');
     this.owner.set(null);
     this.until.set(null);
+    this.closed.set(false);
   }
 }

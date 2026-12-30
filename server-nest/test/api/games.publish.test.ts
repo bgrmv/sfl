@@ -194,6 +194,10 @@ describe('API: publishing a game by two confirmations', () => {
     expect((await confirm(published, admin())).status).toBe(409);
   });
 
+  /** A change the confirmations are for (S10.226): the MVP of the first player. */
+  const withMvp = (isMVP: boolean) =>
+    gameBody(ids).statistics.map((row, i) => (i ? row : { ...row, isMVP }));
+
   it('a change on review keeps the creator vote and the review, the checkers vote again (S10.142)', async () => {
     const id = await draft();
     await confirm(id, admin());
@@ -217,7 +221,7 @@ describe('API: publishing a game by two confirmations', () => {
         gameBody(ids, {
           number: counter,
           status: 'draft',
-          kornatovskyNote: 'Fixed',
+          statistics: withMvp(true),
         }),
       );
     expect(put.status).toBe(200);
@@ -234,7 +238,7 @@ describe('API: publishing a game by two confirmations', () => {
       .send({
         ...gameBody(ids, { number: counter, status: 'draft' }),
         id,
-        kornatovskyNote: 'x',
+        statistics: withMvp(false),
       });
     after = await gameOf(id);
     expect(after.status).toBe('review');
@@ -246,21 +250,21 @@ describe('API: publishing a game by two confirmations', () => {
     const id = await draft();
     await confirm(id, admin());
     const ed = { Authorization: editor(t) };
-    const body = (note: string) =>
+    const body = (isMVP: boolean) =>
       gameBody(ids, {
         number: counter,
         status: 'draft',
-        kornatovskyNote: note,
+        statistics: withMvp(isMVP),
       });
 
     for (const save of [
-      () => t.api().put(`/rest/games/${id}`).set(ed).send(body('put')),
+      () => t.api().put(`/rest/games/${id}`).set(ed).send(body(true)),
       () =>
         t
           .api()
           .patch(`/rest/games/${id}`)
           .set(ed)
-          .send({ ...body('patch'), id }),
+          .send({ ...body(false), id }),
     ]) {
       await lockGame(t, id, editor(t));
       expect((await save()).status).toBe(200);

@@ -52,7 +52,7 @@ import { WizardState } from '../../model/wizard.state';
         kind="games"
         [recordId]="id"
         [tagIds]="w.tagIds()"
-        [disabled]="w.locked()"
+        [disabled]="w.tagsLocked()"
         (changed)="w.setTagIds(id, $event)"
       >
         <button

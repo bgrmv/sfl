@@ -515,6 +515,30 @@ sfl-card .k-scroll {
   padding: 16px;
 }
 
+// What a published game still takes (S10.226): a frame that breathes three times, under the five
+// seconds of WCAG 2.2.2, and then stays
+.k-changeable {
+  border-radius: var(--sfl-radius);
+  outline: 2px solid var(--sfl-accent);
+  outline-offset: 3px;
+  animation: k-changeable 1.6s ease-in-out 3;
+}
+@keyframes k-changeable {
+  50% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--sfl-accent) 35%, transparent);
+  }
+}
+// The focus is told from the frame
+.k-changeable:focus-visible {
+  outline-style: double;
+  outline-width: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-changeable {
+    animation: none;
+  }
+}
+
 // A second line under a name keeps its height when it is empty, so rows of a table stay equal
 .k-subline {
   min-height: 1.5em;

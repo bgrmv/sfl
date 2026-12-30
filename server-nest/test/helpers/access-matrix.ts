@@ -275,6 +275,14 @@ export const CLOSED: Case[] = [
     as: 'moderator',
   },
   {
+    name: 'PATCH /games/:id/additions',
+    min: 'EDITOR',
+    method: 'patch',
+    path: t => `/games/${t.gameId}/additions`,
+    body: () => ({ description: 'The matrix checks the story' }),
+    published: true,
+  },
+  {
     name: 'POST /games/:id/revoke',
     min: 'MODERATOR',
     method: 'post',

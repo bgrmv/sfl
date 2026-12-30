@@ -49,6 +49,19 @@ describe('GameLease (S10.54)', () => {
     expect(games.unlock).not.toHaveBeenCalled();
   });
 
+  it('a closed season is told from somebody who edits (S10.226)', () => {
+    games.lock.mockReturnValue(
+      conflict('Season S25/26 is closed: open it to change its games'),
+    );
+    const lease = TestBed.inject(GameLease);
+
+    lease.start('g1');
+    expect(lease.state()).toBe('busy');
+    expect(lease.closed()).toBe(true);
+    lease.stop();
+    expect(lease.closed()).toBe(false);
+  });
+
   it('a game that is freed is taken by the pulse: busy turns to held', () => {
     games.lock
       .mockReturnValueOnce(conflict('Second is editing this game until x'))

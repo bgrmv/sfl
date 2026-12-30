@@ -88,12 +88,15 @@ export function sendsBack(game: GameToConfirm, accountId: string): boolean {
 
 /**
  * Who may send the game back after `editorId` changed the content: a checker who changed a game
- * on review or one already returned; nobody once the creator changes it himself.
+ * on review or one already returned; nobody once the creator changes it himself. Additions
+ * (S10.226) change nothing here.
  */
 export function returnedAfterEdit(
   game: GameToConfirm,
   editorId: string,
+  onlyAdditions = false,
 ): string | null {
+  if (onlyAdditions) return game.returnedBy ?? null;
   const author = gameAuthor(game);
   if (author === undefined || editorId === author) return null;
   return game.status === EnumGameStatus.Review || game.returnedBy
@@ -123,7 +126,8 @@ export function statusAfterConfirmation(
  * The status and the votes after `editorId` changed the content. A vote is for the version the
  * voter saw, so a change takes the votes of the others back: on review the creator's vote stays
  * only when he made the change himself. Without his vote the game is a draft again and he votes
- * first: nobody publishes his own change before the creator has seen it (S13.6).
+ * first: nobody publishes his own change before the creator has seen it (S13.6). A save of
+ * nothing but the additions (`onlyAdditionsChanged`, S10.226) leaves the votes and the status.
  */
 export function afterEdit<T extends { accountId?: string }, S>(
   game: Omit<GameToConfirm, 'confirmations' | 'status'> & {
@@ -131,7 +135,14 @@ export function afterEdit<T extends { accountId?: string }, S>(
     confirmations?: readonly T[];
   },
   editorId: string,
+  onlyAdditions = false,
 ): { status: S | EnumGameStatus.Draft; confirmations: T[] } {
+  if (onlyAdditions) {
+    return {
+      status: game.status,
+      confirmations: [...(game.confirmations ?? [])],
+    };
+  }
   if (game.status !== EnumGameStatus.Review) {
     return { status: game.status, confirmations: [] };
   }

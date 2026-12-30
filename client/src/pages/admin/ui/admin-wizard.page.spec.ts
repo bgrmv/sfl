@@ -143,6 +143,7 @@ function setup(
   const games = {
     create: vi.fn<(game: unknown) => unknown>(() => of(saved)),
     update: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
+    updateAdditions: vi.fn<(...args: unknown[]) => unknown>(() => of(stored)),
     find: vi.fn(() => of(history)),
     storyAuthors: vi.fn(() =>
       of([
@@ -224,6 +225,7 @@ function setup(
     state: signal(leaseState),
     owner: signal<string | null>('Anna'),
     until: signal<Date | null>(null),
+    closed: signal(false),
     start: vi.fn(),
   };
   /** The confirmation asked: the test answers it with `answer.next(...)`. */
@@ -1762,7 +1764,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     it('while somebody else edits the game, its fields are locked', () => {
       const w = setup('busy', { season: '2026', number: '3' }, [complete]);
       const link = w.el.querySelector('#wz-link') as HTMLInputElement;
-      expect(link.closest('fieldset')?.disabled).toBe(true);
+      expect(link.matches(':disabled')).toBe(true);
       // The steps can still be looked through
       w.click('8 · Review');
       expect(w.el.querySelector('sfl-wizard-review-step')).not.toBeNull();
@@ -2100,10 +2102,24 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     });
 
     describe('the first change of a game somebody else sent to review', () => {
-      const edit = (w: ReturnType<typeof setup>, text = 'A fix') => {
-        w.store.updateGameFields({ kornatovskyNote: text });
+      const edit = (w: ReturnType<typeof setup>, halfTimeAfter = 1) => {
+        w.store.updateGameFields({ halfTimeAfter });
         w.fixture.detectChanges();
       };
+
+      it('a text is not asked about: the confirmation stays (S10.226)', () => {
+        vi.useFakeTimers();
+        try {
+          const w = open(review);
+          w.store.updateGameFields({ description: 'A cold evening' });
+          w.fixture.detectChanges();
+          expect(w.dialog.open).not.toHaveBeenCalled();
+          vi.advanceTimersByTime(4100);
+          expect(w.games.update).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
 
       it('is asked about and not saved until the answer', () => {
         vi.useFakeTimers();
@@ -2144,7 +2160,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         edit(w);
         w.games.update.mockReturnValue(new Subject());
         w.answer.next(true);
-        edit(w, 'Another fix');
+        edit(w, 2);
         expect(w.dialog.open).toHaveBeenCalledTimes(1);
 
         const own = open({ ...review, createdBy: 'me' });
@@ -2238,6 +2254,147 @@ describe('AdminWizardPageComponent (S10.67)', () => {
     expect(percents.slice(0, 2)).toEqual(['23', '77']);
   });
 
+  describe('a published game takes its additions without a revoke (S10.226)', () => {
+    const published = {
+      ...complete,
+      status: 'published',
+      playedAt: new Date(complete.playedAt),
+      version: 7,
+    };
+    const open = (query: Record<string, string> = {}, roles = ['ADMIN']) => {
+      const w = setup(
+        'busy',
+        { season: '2026', number: '3' },
+        [published],
+        query,
+        roles,
+      );
+      w.fixture.detectChanges();
+      return w;
+    };
+    const question = (w: ReturnType<typeof setup>) =>
+      (
+        w.dialog.open.mock.calls[0] as [
+          unknown,
+          { data: Record<string, string> },
+        ]
+      )[1].data;
+    const glowing = (w: ReturnType<typeof setup>) =>
+      [...w.el.querySelectorAll('.wz-steps .k-changeable')].map(b =>
+        b.textContent!.trim().slice(0, 1),
+      );
+
+    it('says first what can be changed, and leads there', () => {
+      const w = open();
+      const { title, text, confirmLabel } = question(w);
+      expect(title).toBe('Game is published');
+      expect(text.indexOf('can be changed right here')).toBeLessThan(
+        text.indexOf('revoke the publication'),
+      );
+      expect(confirmLabel).toBe('Add photos');
+      expect(w.el.querySelector('[data-published]')?.textContent).toContain(
+        'keeps its confirmations',
+      );
+      expect(w.el.textContent).not.toMatch(/is editing/);
+
+      w.answer.next(true);
+      w.fixture.detectChanges();
+      expect(w.el.querySelector('sfl-wizard-media-step')).not.toBeNull();
+      expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
+    });
+
+    it('a link to a step opens it without a question', () => {
+      expect(open({ step: '5' }).dialog.open).not.toHaveBeenCalled();
+    });
+
+    it('the steps with something to change glow, the confirmed ones are locked', () => {
+      const w = open();
+      expect(glowing(w)).toEqual(['1', '6', '7']);
+
+      const off = (selector: string) =>
+        w.el.querySelector(selector)!.matches(':disabled');
+      expect(off('#wz-skipped')).toBe(true);
+      expect(off('sfl-saturday-picker button')).toBe(true);
+      expect(off('#wz-link')).toBe(false);
+      expect(off('#wz-review')).toBe(false);
+      expect(off('#wz-note')).toBe(false);
+      for (const step of ['2 ·', '3 ·', '4 ·', '5 ·']) {
+        w.click(step);
+        expect(off('fieldset.wz-lock'), step).toBe(true);
+      }
+      w.click('6 ·');
+      expect(off('#wz-description')).toBe(false);
+    });
+
+    it('a draft has no glowing steps', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [complete]);
+      expect(glowing(w)).toEqual([]);
+    });
+
+    it('saves by itself only what changed, never the whole game', () => {
+      vi.useFakeTimers();
+      try {
+        const w = open();
+        w.games.updateAdditions.mockReturnValue(
+          of({ ...published, description: 'A cold evening', version: 8 }),
+        );
+        w.answer.next(false);
+        w.click('6 ·');
+        w.type('wz-description', 'A cold evening');
+        vi.advanceTimersByTime(4100);
+        w.fixture.detectChanges();
+
+        expect(w.games.updateAdditions).toHaveBeenCalledExactlyOnceWith(
+          'g1',
+          { description: 'A cold evening' },
+          7,
+        );
+        expect(w.games.update).not.toHaveBeenCalled();
+        expect(w.store.additions()).toEqual({});
+
+        vi.advanceTimersByTime(10_000);
+        expect(w.games.updateAdditions).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a wrong link is not sent', () => {
+      const w = open();
+      w.type('wz-link', 'https://example.com');
+      expect(
+        w.el.querySelector<HTMLElement>('[data-save]')?.dataset['save'],
+      ).toBe('invalid');
+      expect(isObservable(w.state.canLeave())).toBe(true);
+    });
+
+    it('a closed season keeps the game as it is', () => {
+      const w = open();
+      w.lease.closed.set(true);
+      w.fixture.detectChanges();
+      expect(
+        w.el.querySelector<HTMLTextAreaElement>('#wz-note')!.disabled,
+      ).toBe(true);
+      expect(w.el.textContent).toContain('is closed');
+    });
+
+    it('who only checks changes the photos and the tags, not the texts', () => {
+      const w = open({}, ['MODERATOR']);
+      expect(glowing(w)).toEqual(['6', '7']);
+      w.click('6 ·');
+      expect(
+        w.el.querySelector<HTMLTextAreaElement>('#wz-description')!.disabled,
+      ).toBe(true);
+    });
+  });
+
+  it('a game somebody else is editing still takes photos and tags (S10.226)', () => {
+    const w = setup('busy', { season: '2026', number: '3' }, [complete]);
+    expect(w.state.mediaLocked()).toBe(false);
+    expect(w.state.tagsLocked()).toBe(false);
+    expect(w.state.additionsLocked()).toBe(true);
+  });
+
   describe('a game another admin is editing (S10.143)', () => {
     const open = (lease: 'held' | 'busy' = 'busy') =>
       setup(lease, { season: '2026', number: '3' }, [complete]);
@@ -2267,28 +2424,6 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.navigate).not.toHaveBeenCalledWith(['/admin/games']);
     });
 
-    it('a published game is not "being edited": it says to revoke the publication (S10.97)', () => {
-      const w = setup('busy', { season: '2026', number: '3' }, [
-        {
-          ...complete,
-          status: 'published',
-          playedAt: new Date(complete.playedAt),
-        },
-      ]);
-      w.fixture.detectChanges();
-
-      const [, config] = w.dialog.open.mock.calls[0] as [
-        unknown,
-        { data: Record<string, string> },
-      ];
-      expect(config.data['title']).toBe('Game is published');
-      expect(config.data['text']).toContain('Revoke the publication');
-      const alert = w.el.querySelector('[role="alert"]')?.textContent;
-      expect(alert).toContain('This game is published');
-      expect(alert).toContain('Revoke the publication');
-      expect(w.el.textContent).not.toMatch(/is editing/);
-    });
-
     it('names the season by both years in the title and over the score (S10.97)', () => {
       const w = open('held');
       expect(w.el.querySelector('h1')?.textContent).toContain('season S25/26');
@@ -2312,10 +2447,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.el.querySelector('[role="alert"]')?.textContent).toContain(
         'only "To check" stays open',
       );
-      expect(
-        (w.el.querySelector('#wz-link') as HTMLInputElement).closest('fieldset')
-          ?.disabled,
-      ).toBe(true);
+      expect(w.el.querySelector('#wz-link')!.matches(':disabled')).toBe(true);
 
       // The note of the staff is a part of the game: locked in its menu as well
       const menu = (id: string) => {
@@ -4263,10 +4395,7 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       expect(w.state.locked()).toBe(true);
       expect(w.state.saveStatus().state).toBe('readonly');
       expect(w.el.querySelector('[data-viewer]')).not.toBeNull();
-      expect(
-        (w.el.querySelector('fieldset.wz-lock') as HTMLFieldSetElement)
-          .disabled,
-      ).toBe(true);
+      expect(w.el.querySelector('#wz-note')!.matches(':disabled')).toBe(true);
       expect(w.state.confirmBlock()).toBeNull();
 
       ask(w, 'Who passed?');

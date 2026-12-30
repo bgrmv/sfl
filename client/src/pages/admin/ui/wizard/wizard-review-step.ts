@@ -160,6 +160,30 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
       <sfl-wizard-stats-table [readonly]="true" />
     </section>
 
+    @if (w.changeable().size) {
+      <section
+        class="wz-box"
+        data-changeable
+        aria-labelledby="wz-open-h"
+      >
+        <h3 id="wz-open-h">Can still be changed</h3>
+        <p class="k-hint">{{ w.additionsText() }}</p>
+        <div class="k-row">
+          @for (step of w.changeable(); track step) {
+            <button
+              sflBtn
+              variant="ghost"
+              type="button"
+              class="k-changeable"
+              (click)="w.goTo(step)"
+            >
+              {{ labels[step] }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+
     <sfl-wizard-review-media />
 
     <section
@@ -262,6 +286,11 @@ import { WizardStatsTableComponent } from './wizard-stats-table';
   `,
 })
 export class WizardReviewStepComponent {
+  protected readonly labels = {
+    Game: 'Note and round review',
+    Story: 'Tags, story and fans',
+    Media: 'Photos and videos',
+  } as const;
   protected readonly w = inject(WizardState);
   protected readonly t = inject(WizardTodos);
 }

@@ -12,6 +12,7 @@ export * from './forecast.js';
 export * from './season-calendar.js';
 export * from './game-tag.js';
 export * from './game-status.js';
+export * from './game-additions.js';
 export * from './game-confirmation.js';
 export * from './game-todos.js';
 export * from './player-activity.js';

@@ -2026,6 +2026,37 @@ export const gameUpdateInputSchema = z
   .object({ id: text, ...gameInputFields })
   .check(gameRules);
 
+/**
+ * The additions of a game (GLOSSARY: Дополнения матча, S10.226): they count for nothing, so they
+ * change without the confirmations, in a published game too. The tags and the media have their
+ * own routes. Every other field of a game is confirmed.
+ */
+export const GAME_ADDITIONS = [
+  'kornatovskyLink',
+  'kornatovskyNote',
+  'description',
+  'storyAuthorId',
+  'staffNote',
+  'fanIds',
+] as const;
+
+/** `PATCH /games/:id/additions`: a field left out stays, any other field is refused. */
+export const gameAdditionsSchema = z.strictObject({
+  kornatovskyLink: z.optional(
+    z.string().check(
+      z.refine(value => !reviewLinkProblem(value), {
+        message: `The link leads to https://${REVIEW_HOST}`,
+      }),
+    ),
+  ),
+  kornatovskyNote: z.optional(z.string().check(z.maxLength(REVIEW_NOTE_MAX))),
+  description: z.optional(z.string().check(z.maxLength(STORY_MAX))),
+  storyAuthorId: z.optional(z.nullable(z.uuid())),
+  staffNote: z.optional(z.string().check(z.maxLength(STAFF_NOTE_MAX))),
+  fanIds: z.optional(z.array(z.uuid())),
+});
+export type GameAdditions = z.infer<typeof gameAdditionsSchema>;
+
 /** The reason of a revoke of the publication (S10.35): required, it goes to the log. */
 export const gameRevokeSchema = z.object({
   reason: z

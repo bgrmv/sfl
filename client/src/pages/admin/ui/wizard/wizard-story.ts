@@ -51,7 +51,7 @@ import { WizardState } from '../../model/wizard.state';
       [id]="boxId()"
       [rows]="inMenu() ? 8 : 5"
       [value]="w.game().staffNote ?? ''"
-      [disabled]="w.locked()"
+      [disabled]="w.additionsLocked()"
       (input)="typed.set($any($event.target).value.length)"
       (change)="
         typed.set(null); w.setText('staffNote', $any($event.target).value)
