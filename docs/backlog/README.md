@@ -119,7 +119,7 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         36         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         4          |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 222 (отменено: 25) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 226 (отменено: 25) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4          |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         18         |
@@ -562,6 +562,10 @@ flowchart LR
 |   ✅   | [S10.224](E10-product-features/S10.224.md) | Спрятать «Live scorer» в мастере матча за флаг                                                  |    P2     |   S    | [S10.27](E10-product-features/S10.27.md), [S10.171](E10-product-features/S10.171.md)                                                                                                                             |
 |   ✅   | [S10.225](E10-product-features/S10.225.md) | Перерыв и порядок голов обязательны во всех матчах                                              |    P2     |   S    | [S10.118](E10-product-features/S10.118.md)                                                                                                                                                                       |
 |   ✅   | [S10.226](E10-product-features/S10.226.md) | Дополнять опубликованный матч без сброса подтверждений                                          |    P1     |   M    | [S10.142](E10-product-features/S10.142.md), [S10.158](E10-product-features/S10.158.md), [S15.21](E15-media/S15.21.md)                                                                                            |
+|   ❌   | [S10.227](E10-product-features/S10.227.md) | Дружеская игра: матч вне зачёта, правило и сервер                                               |    P1     |   L    | [S10.82](E10-product-features/S10.82.md), [S10.142](E10-product-features/S10.142.md), [S10.226](E10-product-features/S10.226.md)                                                                                 |
+|   ❌   | [S10.228](E10-product-features/S10.228.md) | Дружеская игра: мастер, список Games и страница матча                                           |    P1     |   M    | [S10.227](E10-product-features/S10.227.md)                                                                                                                                                                       |
+|   ❌   | [S10.229](E10-product-features/S10.229.md) | Дружеская игра: приглашённые игроки с других станций                                            |    P1     |   M    | [S10.227](E10-product-features/S10.227.md), [S10.141](E10-product-features/S10.141.md)                                                                                                                           |
+|   ❌   | [S10.230](E10-product-features/S10.230.md) | Новогоднее оформление матча                                                                     |    P2     |   S    | [S10.228](E10-product-features/S10.228.md)                                                                                                                                                                       |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 
