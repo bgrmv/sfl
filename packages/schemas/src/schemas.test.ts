@@ -789,7 +789,8 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
     expect(schemas.GameInput.properties.number).toMatchObject({
       type: 'integer',
       minimum: 1,
-      maximum: 53,
+      // The day of a friendly game (S10.227); a game of the league is stopped at 53 by a rule
+      maximum: 99991231,
     });
     expect(schemas.Game.properties.status.enum).toEqual([
       'new',

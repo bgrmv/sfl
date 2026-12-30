@@ -10,6 +10,9 @@
  * All dates are calendar days in UTC: the league plays in the afternoon, so the UTC day of
  * `playedAt` is the Saturday of the game.
  */
+import type { GameKind } from '@sfl/schemas';
+
+import { friendlyNumber, isFriendly } from './game-kind.js';
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -72,16 +75,24 @@ export function isGameDay(date: Date): boolean {
   return date.getUTCDay() === SATURDAY;
 }
 
-/** Whether `season` and `number` of a game follow from its date; says what is wrong first. */
+/**
+ * Whether `season` and `number` of a game follow from its date; says what is wrong first. A
+ * friendly game is played on any day and its number is the day (S10.227).
+ */
 export function matchesSeasonCalendar(game: {
+  kind?: GameKind | null;
   playedAt: Date;
   season: number;
   number: number;
 }): { ok: true } | { ok: false; reason: SeasonCalendarMismatch } {
-  if (!isGameDay(game.playedAt)) return { ok: false, reason: 'not-saturday' };
+  const friendly = isFriendly(game);
+  if (!friendly && !isGameDay(game.playedAt))
+    return { ok: false, reason: 'not-saturday' };
   if (seasonOf(game.playedAt) !== game.season)
     return { ok: false, reason: 'season' };
-  if (gameWeek(game.playedAt) !== game.number)
-    return { ok: false, reason: 'number' };
+  const number = friendly
+    ? friendlyNumber(game.playedAt)
+    : gameWeek(game.playedAt);
+  if (number !== game.number) return { ok: false, reason: 'number' };
   return { ok: true };
 }

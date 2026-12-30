@@ -1,5 +1,6 @@
 import { EnumGameStatus } from '@sfl/schemas';
 
+import { isFriendly, type KindOfGame } from './game-kind.js';
 import { openTodos, type TodoState } from './game-todos.js';
 
 /**
@@ -10,7 +11,7 @@ import { openTodos, type TodoState } from './game-todos.js';
  */
 export type ConfirmationRefusal = 'status' | 'twice' | 'todos' | 'author-first';
 
-export interface GameToConfirm {
+export interface GameToConfirm extends KindOfGame {
   /** A status of the API; the client adds its own placeholders, so any string is read. */
   status?: string;
   confirmations?: readonly { accountId?: string }[];
@@ -51,7 +52,8 @@ export function takesVotes(game: GameToConfirm): boolean {
 }
 
 /**
- * Whether this person may confirm the game now. The creator votes first and sends the draft
+ * Whether this person may confirm the game now. A friendly game is published by any one person
+ * (S10.227). Else the creator votes first and sends the draft
  * to review; then anybody else, the people who changed the game too. Null when he may.
  */
 export function confirmationRefusal(
@@ -62,6 +64,7 @@ export function confirmationRefusal(
   const confirmed = (game.confirmations ?? []).map(c => c.accountId);
   if (confirmed.includes(accountId)) return 'twice';
   if (openTodos(game.todos)) return 'todos';
+  if (isFriendly(game)) return null;
   const author = gameAuthor(game);
   if (
     game.status !== EnumGameStatus.Review &&
@@ -106,12 +109,13 @@ export function returnedAfterEdit(
 
 /**
  * The status after the vote of this person: published by two different people, one of them
- * the creator; otherwise on review (GLOSSARY: confirmation).
+ * the creator; otherwise on review (GLOSSARY: confirmation). A friendly game takes one (S10.227).
  */
 export function statusAfterConfirmation(
   game: GameToConfirm,
   accountId: string,
 ): EnumGameStatus.Review | EnumGameStatus.Published {
+  if (isFriendly(game)) return EnumGameStatus.Published;
   const voters = new Set([
     ...(game.confirmations ?? []).map(c => c.accountId),
     accountId,
@@ -127,7 +131,8 @@ export function statusAfterConfirmation(
  * voter saw, so a change takes the votes of the others back: on review the creator's vote stays
  * only when he made the change himself. Without his vote the game is a draft again and he votes
  * first: nobody publishes his own change before the creator has seen it (S13.6). A save of
- * nothing but the additions (`onlyAdditionsChanged`, S10.226) leaves the votes and the status.
+ * nothing but the additions (`onlyAdditionsChanged`, S10.226) leaves the votes and the status, and
+ * so does any change of a published friendly game (S10.227).
  */
 export function afterEdit<T extends { accountId?: string }, S>(
   game: Omit<GameToConfirm, 'confirmations' | 'status'> & {
@@ -137,7 +142,10 @@ export function afterEdit<T extends { accountId?: string }, S>(
   editorId: string,
   onlyAdditions = false,
 ): { status: S | EnumGameStatus.Draft; confirmations: T[] } {
-  if (onlyAdditions) {
+  if (
+    onlyAdditions ||
+    (isFriendly(game) && (game.status as unknown) === EnumGameStatus.Published)
+  ) {
     return {
       status: game.status,
       confirmations: [...(game.confirmations ?? [])],

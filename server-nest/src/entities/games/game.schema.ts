@@ -11,7 +11,9 @@ import {
   EnumGameStatus,
   EnumPlayerPosition,
   EnumPlayerPositionDetail,
+  GAME_KINDS,
   GAME_TODO_KINDS,
+  type GameKind,
   type GameTodoKind,
   type GameEvent,
   type HalfPosition,
@@ -32,6 +34,8 @@ export type { IGameMetadata, IPlayerGameResultMetadata };
 
 export interface IGame {
   id: string;
+  /** Friendly or of the league (S10.227); none in a game saved before the kinds: of the league. */
+  kind?: GameKind;
   number: number;
   season: number;
   playedAt: Date;
@@ -237,6 +241,12 @@ export class Game implements IGame {
   @ApiProperty()
   id: string;
 
+  /** Friendly or of the league (S10.227): set once, a later save does not change it. */
+  @ApiProperty({ type: String, enum: GAME_KINDS, required: false })
+  @Prop({ type: String, enum: GAME_KINDS, required: false })
+  kind?: GameKind;
+
+  /** The week of the season; of a friendly game its day, `20261231`. */
   @ApiProperty({ default: 1 })
   @Prop({ type: Number, required: true })
   number: number;

@@ -7,6 +7,7 @@ import type { GameDTO, GameFan } from '@sfl/schemas';
  */
 const PUBLIC_FIELDS = [
   'id',
+  'kind',
   'number',
   'season',
   'playedAt',

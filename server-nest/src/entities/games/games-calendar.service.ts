@@ -15,6 +15,7 @@ import { siteUrl } from 'src/shared/utils/client-url';
 
 import { FeaturesService } from '../features/features.service';
 import { EnumGameStatus, Game, IGame } from './game.schema';
+import { LEAGUE_GAMES } from './league-games';
 import { refusal } from 'src/shared/utils/refusal';
 
 /** The Calendar page is seen with both. */
@@ -67,6 +68,7 @@ export class GamesCalendarService {
     const saved = await this.gameModel
       .find(
         {
+          ...LEAGUE_GAMES,
           season: { $in: gamesCalendarSeasons(today) },
           status: { $in: [EnumGameStatus.Published, EnumGameStatus.Skipped] },
           deletedAt: null,

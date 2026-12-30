@@ -20,10 +20,13 @@ import {
   closeVersion,
   confirmationRefusal,
   countMissing,
+  countsInLeague,
   creatorAfterSave,
   gameAuthor,
+  friendlyNumber,
   gameForecast,
   gameWeek,
+  isFriendly,
   latestVotes,
   onlyAdditionsChanged,
   matchesSeasonCalendar,
@@ -55,6 +58,7 @@ import {
   GAME_RULE_MESSAGES,
   hasPositions,
   type GameAdditions,
+  type GameKind,
   type GameDuel,
   type GameHistoryDTO,
   type GameTodoInput,
@@ -83,6 +87,7 @@ import {
   IGameMetadata,
   IPlayerGameResultMetadata,
 } from './game.schema';
+import { LEAGUE_GAMES } from './league-games';
 import { contentOf, recordOf, versionOf } from './game-history';
 import { refusal } from 'src/shared/utils/refusal';
 
@@ -109,7 +114,7 @@ export interface Editor {
 
 /** A game as read from the database, for its history (S10.158). */
 type StoredGame = IGame & { _id: Types.ObjectId; updatedAt?: Date };
-type GameDay = Pick<IGame, 'playedAt' | 'season' | 'number'>;
+type GameDay = Pick<IGame, 'kind' | 'playedAt' | 'season' | 'number'>;
 
 const omitUndefined = <T extends object>(value: T) =>
   Object.fromEntries(
@@ -124,6 +129,7 @@ const toSnapshot = (
   game: {
     id?: string;
     _id?: unknown;
+    kind?: IGame['kind'];
     season: number;
     status: IGame['status'];
     metadata?: IGameMetadata;
@@ -132,6 +138,7 @@ const toSnapshot = (
   game
     ? {
         id: String(game._id ?? game.id),
+        kind: game.kind,
         season: game.season,
         status: game.status,
         metadata: game.metadata,
@@ -201,7 +208,8 @@ export class GamesService {
   /**
    * Without a season the list is the newest first and capped (a game weighs
    * about 18 KB, the league has about 2 400 of them): `DEFAULT_GAMES_LIMIT`
-   * unless the caller asks for less or more, up to `MAX_GAMES_LIMIT`.
+   * unless the caller asks for less or more, up to `MAX_GAMES_LIMIT`. The friendly games
+   * (S10.227) come only when asked for: whoever counts the list counts the league.
    */
   async find(
     game: Partial<IGame>,
@@ -209,16 +217,43 @@ export class GamesService {
       limit,
       offset,
       order,
-    }: { limit?: number; offset?: number; order?: 'asc' | 'desc' } = {},
+      kind = 'league',
+    }: {
+      limit?: number;
+      offset?: number;
+      order?: 'asc' | 'desc';
+      kind?: GameKind | 'all';
+    } = {},
   ) {
-    this.logger.info('Find games with', { ...game, limit, offset, order });
+    this.logger.info('Find games with', {
+      ...game,
+      limit,
+      offset,
+      order,
+      kind,
+    });
     const cap = limit ?? (game.season ? undefined : DEFAULT_GAMES_LIMIT);
     // A season reads in the order of its Saturdays, the whole list newest first;
     // `order` turns it (the public list scrolls newest first, S10.102)
     const dir = (order ?? (game.season ? 'asc' : 'desc')) === 'asc' ? 1 : -1;
     const query = this.gameModel
-      .find({ ...game, deletedAt: null })
-      .sort(game.season ? { number: dir } : { season: dir, number: dir })
+      .find({
+        ...game,
+        ...(kind === 'league'
+          ? LEAGUE_GAMES
+          : kind === 'all'
+            ? null
+            : { kind }),
+        deletedAt: null,
+      })
+      .sort(
+        // The number of a friendly game is no week: it stands between the Saturdays by its day
+        kind !== 'league'
+          ? { playedAt: dir, number: dir }
+          : game.season
+            ? { number: dir }
+            : { season: dir, number: dir },
+      )
       .skip(offset ?? 0);
     return await (cap ? query.limit(cap) : query).exec();
   }
@@ -235,7 +270,7 @@ export class GamesService {
   ): Promise<GameDuel | null> {
     const game = await this.gameModel
       .findOne(
-        { season, number, deletedAt: null },
+        { ...LEAGUE_GAMES, season, number, deletedAt: null },
         {
           season: 1,
           number: 1,
@@ -269,6 +304,7 @@ export class GamesService {
       this.gameModel
         .find(
           {
+            ...LEAGUE_GAMES,
             status: EnumGameStatus.Published,
             deletedAt: null,
             'statistics.playerId': { $in: ids },
@@ -337,7 +373,10 @@ export class GamesService {
   /** Past Saturdays that wait for their game, season by season (`@sfl/domain`). */
   async missing(today = new Date()) {
     const saved = await this.gameModel
-      .find({ deletedAt: null }, { season: 1, number: 1, _id: 0 })
+      .find(
+        { ...LEAGUE_GAMES, deletedAt: null },
+        { season: 1, number: 1, _id: 0 },
+      )
       .lean()
       .exec();
     const seasons = missingGames(saved, today);
@@ -356,7 +395,7 @@ export class GamesService {
     });
     const games = await this.gameModel
       .aggregate<Omit<QueueGame, 'id'> & { _id: Types.ObjectId }>([
-        { $match: { deletedAt: null } },
+        { $match: { ...LEAGUE_GAMES, deletedAt: null } },
         {
           $project: {
             season: 1,
@@ -432,17 +471,70 @@ export class GamesService {
       throw new BadRequestException(
         verdict.reason === 'not-saturday'
           ? 'A game is played on a Saturday'
-          : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
+          : isFriendly(game)
+            ? `A friendly game of this day has the season ${seasonOf(game.playedAt)} and the number ${friendlyNumber(game.playedAt)}`
+            : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
       );
     }
   }
 
+  /** The kind is chosen when the game is created (S10.227): a change would move the ratings. */
+  private assertKind(game: Pick<IGame, 'kind'>, stored: Pick<IGame, 'kind'>) {
+    if (isFriendly(game) !== isFriendly(stored)) {
+      throw new BadRequestException(
+        'The kind of a game does not change: the league counts one and not the other',
+      );
+    }
+  }
+
+  /** A closed season keeps its results; a friendly game is no part of them (S10.227). */
+  private async assertSeasonOpen(
+    game: Pick<IGame, 'kind' | 'season'>,
+    session?: ClientSession,
+  ) {
+    if (!isFriendly(game)) {
+      await this.seasonLock.assertOpen(game.season, session);
+    }
+  }
+
+  /** Published games are not edited, but for a friendly one: nothing counts it (S10.227). */
+  private closedForEdit(game: Pick<IGame, 'kind' | 'status'>) {
+    return game.status === EnumGameStatus.Published && !isFriendly(game);
+  }
+
+  /**
+   * The status of a save. A published friendly game stays published, so it is checked as one, on
+   * the day of its address.
+   */
+  private statusAfterSave(
+    next: IGame,
+    stored: IGame,
+    statistics: number,
+  ): EnumGameStatus {
+    if (stored.status !== EnumGameStatus.Published) {
+      return savedGameStatus(
+        next.status ?? stored.status,
+        statistics,
+        stored.status,
+      );
+    }
+    if (next.number !== undefined && next.number !== stored.number) {
+      throw new BadRequestException('A published game keeps its day');
+    }
+    this.assertPublishable({
+      ...(stored as Game).toJSON(),
+      ...omitUndefined(next),
+    });
+    return EnumGameStatus.Published;
+  }
+
   /** The stored votes as the rule reads them, with the status the saving gives the game. */
   private storedVotes(
-    stored: Pick<IGame, 'createdBy' | 'editors' | 'confirmations'>,
+    stored: Pick<IGame, 'kind' | 'createdBy' | 'editors' | 'confirmations'>,
     status: EnumGameStatus | undefined,
   ) {
     return {
+      kind: stored.kind,
       status,
       createdBy: stored.createdBy,
       editors: stored.editors,
@@ -492,7 +584,7 @@ export class GamesService {
     try {
       // The game and the metadata of its players are saved together (S3.5)
       return await this.changeGames(async session => {
-        await this.seasonLock.assertOpen(game.season, session);
+        await this.assertSeasonOpen(game, session);
         await this.gameModel.create([game], { session });
         const createdGame = await this.gameModel
           .findOne({
@@ -535,26 +627,29 @@ export class GamesService {
 
   /**
    * A game is changed by the holder of its lease, in the version he saw, and
-   * only while it is not published (S10.54, S10.35). Returns the stored game.
-   * Read in the transaction of the write (S13.15): of two saves at once the second
+   * only while it is not published (S10.54, S10.35), a friendly game always (S10.227). Returns
+   * the stored game. Read in the transaction of the write (S13.15): of two saves at once the second
    * conflicts, runs again and sees the version of the first.
    */
   private async assertEditable(
     _id: string,
-    game: { status?: string; season?: number },
+    game: Pick<IGame, 'kind' | 'season' | 'status'>,
     editor: Editor,
     session: ClientSession,
   ) {
-    this.assertNotPublished(game);
     const stored = await this.gameModel
       .findOne({ _id, deletedAt: null })
       .session(session)
       .exec();
     if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
+    this.assertKind(game, stored);
+    if (stored.status !== EnumGameStatus.Published || !isFriendly(stored)) {
+      this.assertNotPublished(game);
+    }
     // Neither a change of a closed season nor a move into one (S10.140)
     for (const season of new Set([stored.season, game.season ?? stored.season]))
-      await this.seasonLock.assertOpen(season, session);
-    if (stored.status === EnumGameStatus.Published) {
+      await this.assertSeasonOpen({ kind: stored.kind, season }, session);
+    if (this.closedForEdit(stored)) {
       throw new ConflictException(
         'Revoke the published game before changing it',
       );
@@ -576,12 +671,17 @@ export class GamesService {
    * The write takes only the game that was checked (S8.31): not published, in the version
    * the check read. Holds even if the check is ever moved out of the transaction.
    */
-  private checkedGame(_id: string, stored: { version?: number }) {
+  private checkedGame(
+    _id: string,
+    stored: Pick<IGame, 'kind' | 'version' | 'status'>,
+  ) {
     const version = stored.version ?? 1;
     return {
       _id,
       deletedAt: null,
-      status: { $ne: EnumGameStatus.Published },
+      status: isFriendly(stored)
+        ? stored.status
+        : { $ne: EnumGameStatus.Published },
       // A game saved before the versions has none and is read as the first
       version: version === 1 ? { $in: [1, null] } : version,
     };
@@ -611,17 +711,20 @@ export class GamesService {
     const name = await this.nameOf(accountId);
     const asked = await this.gameModel
       .findOne({ _id, deletedAt: null })
-      .select('season')
+      .select('season kind')
       .lean()
       .exec();
-    if (asked) await this.seasonLock.assertOpen(asked.season);
+    if (asked) await this.assertSeasonOpen(asked);
 
     const taken = await this.gameModel
       .findOneAndUpdate(
         {
           _id,
           deletedAt: null,
-          status: { $ne: EnumGameStatus.Published },
+          // The kind of a game does not change, so it is as it was read
+          ...(isFriendly(asked)
+            ? null
+            : { status: { $ne: EnumGameStatus.Published } }),
           $or: [
             { lock: null },
             { lock: { $exists: false } },
@@ -648,7 +751,7 @@ export class GamesService {
       .findOne({ _id, deletedAt: null })
       .exec();
     if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
-    if (stored.status === EnumGameStatus.Published) {
+    if (this.closedForEdit(stored)) {
       throw new ConflictException(
         'Revoke the published game before changing it',
       );
@@ -695,11 +798,7 @@ export class GamesService {
           statistics,
           stored.fanIds,
         );
-        const status = savedGameStatus(
-          input.status ?? stored.status,
-          statistics.length,
-          stored.status,
-        );
+        const status = this.statusAfterSave(input, stored, statistics.length);
 
         const creator = creatorAfterSave(
           { statistics: stored.statistics?.length ?? 0 },
@@ -782,7 +881,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
-      await this.seasonLock.assertOpen(stored.season, session);
+      await this.assertSeasonOpen(stored, session);
       if (stored.status !== EnumGameStatus.Published) {
         throw new ConflictException(
           'The game is not published: change it in the wizard',
@@ -844,10 +943,10 @@ export class GamesService {
           game.statistics ?? [],
           stored.fanIds,
         );
-        const status = savedGameStatus(
-          game.status,
+        const status = this.statusAfterSave(
+          game,
+          stored,
           game.statistics?.length ?? 0,
-          stored.status,
         );
 
         const creator = creatorAfterSave(
@@ -1120,11 +1219,46 @@ export class GamesService {
     });
   }
 
+  /** 400 for a game that breaks a rule of a published one. */
+  private assertPublishable(game: object) {
+    // The rules of a published game: one captain per team, a position for everybody,
+    // the half-time and the order of the goals, from S26/27 the halves too (P-01…P-10,
+    // docs/specs/halves.md)
+    // Plain JSON: the ids of the teams and of the players are strings, as the rules expect
+    const plain = JSON.parse(JSON.stringify(game));
+    const violations = gameRuleViolations({
+      status: EnumGameStatus.Published,
+      kind: plain.kind,
+      season: plain.season,
+      halfTimeAfter: plain.halfTimeAfter,
+      events: plain.events,
+      teams: plain.teams,
+      statistics: plain.statistics,
+    });
+    if (violations.length) {
+      throw new BadRequestException(
+        [...new Set(violations.map(v => GAME_RULE_MESSAGES[v.rule]))].join(
+          '; ',
+        ),
+      );
+    }
+    // The written final score against the table (GLOSSARY: Сверка счёта, S10.85)
+    const mismatches = scoreMismatches(plain);
+    if (mismatches.length) {
+      throw new BadRequestException(
+        `The final score differs from the statistics: ${mismatches
+          .map(m => `statistics ${m.table}, final score ${m.written}`)
+          .join('; ')}`,
+      );
+    }
+  }
+
   /**
    * A person confirms a draft as filled in correctly. The second confirmation of
    * another person publishes the game in the same transaction (S10.35). The vote is for
    * the version he saw: a game changed since then answers 412 (S13.6). The lease of another
-   * person does not stop the vote (ADR 0015); only the publication ends it.
+   * person does not stop the vote (ADR 0015); only the publication ends it. A friendly game is
+   * published by the first vote (S10.227).
    */
   async confirm(_id: string, accountId: string, ifMatch?: string) {
     return await this.changeGames(async session => {
@@ -1133,7 +1267,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
-      await this.seasonLock.assertOpen(game.season, session);
+      await this.assertSeasonOpen(game, session);
       this.assertSeen(game, ifMatch);
       const refused = confirmationRefusal(game, accountId);
       if (refused === 'status') {
@@ -1155,35 +1289,7 @@ export class GamesService {
         );
       }
 
-      // The rules of a published game: one captain per team, a position for everybody,
-      // the half-time and the order of the goals, from S26/27 the halves too (P-01…P-10,
-      // docs/specs/halves.md)
-      // Plain JSON: the ids of the teams and of the players are strings, as the rules expect
-      const plain = JSON.parse(JSON.stringify(game.toJSON()));
-      const violations = gameRuleViolations({
-        status: EnumGameStatus.Published,
-        season: plain.season,
-        halfTimeAfter: plain.halfTimeAfter,
-        events: plain.events,
-        teams: plain.teams,
-        statistics: plain.statistics,
-      });
-      if (violations.length) {
-        throw new BadRequestException(
-          [...new Set(violations.map(v => GAME_RULE_MESSAGES[v.rule]))].join(
-            '; ',
-          ),
-        );
-      }
-      // The written final score against the table (GLOSSARY: Сверка счёта, S10.85)
-      const mismatches = scoreMismatches(plain);
-      if (mismatches.length) {
-        throw new BadRequestException(
-          `The final score differs from the statistics: ${mismatches
-            .map(m => `statistics ${m.table}, final score ${m.written}`)
-            .join('; ')}`,
-        );
-      }
+      this.assertPublishable(game.toJSON());
 
       const confirmations = [
         ...(game.confirmations ?? []).map(c => ({
@@ -1237,7 +1343,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
-      await this.seasonLock.assertOpen(game.season, session);
+      await this.assertSeasonOpen(game, session);
       if (!(game.confirmations ?? []).some(c => c.accountId === accountId)) {
         throw new NotFoundException('You have not confirmed this game');
       }
@@ -1282,7 +1388,7 @@ export class GamesService {
         .session(session)
         .exec();
       if (!game) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
-      await this.seasonLock.assertOpen(game.season, session);
+      await this.assertSeasonOpen(game, session);
       if (game.status !== EnumGameStatus.Published) {
         throw new ConflictException('Only a published game is revoked');
       }
@@ -1331,10 +1437,10 @@ export class GamesService {
   async restore(_id: string) {
     const deleted = await this.gameModel
       .findOne({ _id, deletedAt: { $ne: null } })
-      .select('season')
+      .select('season kind')
       .lean()
       .exec();
-    if (deleted) await this.seasonLock.assertOpen(deleted.season);
+    if (deleted) await this.assertSeasonOpen(deleted);
     const restored = await this.gameModel
       .findOneAndUpdate(
         { _id, deletedAt: { $ne: null } },
@@ -1570,7 +1676,7 @@ export class GamesService {
     before: GameSnapshot | null,
     session?: ClientSession,
   ) {
-    if (game.status !== EnumGameStatus.Published) return undefined;
+    if (!countsInLeague(game)) return undefined;
     if (before?.status === EnumGameStatus.Published) {
       return before.metadata?.forecast;
     }

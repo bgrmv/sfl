@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 import { EnumGameStatus, Game, IGame } from '../games/game.schema';
+import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players/players.schema';
 import { playerNames } from '../players/utils/player-names';
 
@@ -94,7 +95,11 @@ export class PublicLeague {
   private async read(): Promise<LeagueCopy> {
     const [games, players, names] = await Promise.all([
       this.games
-        .find({ status: EnumGameStatus.Published, deletedAt: null })
+        .find({
+          ...LEAGUE_GAMES,
+          status: EnumGameStatus.Published,
+          deletedAt: null,
+        })
         .select({
           season: 1,
           number: 1,
