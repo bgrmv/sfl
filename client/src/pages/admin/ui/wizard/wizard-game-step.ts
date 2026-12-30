@@ -278,19 +278,10 @@ import { WizardStoryComponent } from './wizard-story';
             [season]="w.game().season || w.working.season()"
             [value]="w.pickedDay()"
             [taken]="w.takenDays()"
-            [anyDay]="w.friendly()"
+            [friendly]="w.friendly()"
             (valueChange)="w.setDay($event)"
           />
         </fieldset>
-        @if (w.onSaturday()) {
-          <p
-            class="k-hint"
-            role="status"
-            data-saturday
-          >
-            It is a day of a league game. A friendly game can stand beside it.
-          </p>
-        }
         @if (w.takenGame(); as t) {
           <p
             class="g-alert"
@@ -325,7 +316,14 @@ import { WizardStoryComponent } from './wizard-story';
               name="warn"
               [size]="16"
             />
-            <span>The saved date is not a Saturday. Pick a game day.</span>
+            <span>
+              @if (w.friendly()) {
+                The saved date is a Saturday, a day of the league. Pick another
+                day.
+              } @else {
+                The saved date is not a Saturday. Pick a game day.
+              }
+            </span>
           </p>
         }
       </section>
@@ -456,7 +454,7 @@ export class WizardGameStepComponent {
     {
       key: 'friendly',
       name: 'Friendly game',
-      text: 'Any day; stands in Games and counts for nothing.',
+      text: 'Any day but a Saturday; stands in Games and counts for nothing.',
     },
   ] as const;
   protected readonly reviewMax = REVIEW_NOTE_MAX;

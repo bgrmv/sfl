@@ -183,8 +183,8 @@ describe('sfl-saturday-picker held to a season (S10.103)', () => {
   });
 });
 
-describe('sfl-saturday-picker for any day (S10.228)', () => {
-  it('opens every day of the season, the days after its last Saturday too', () => {
+describe('sfl-saturday-picker for a friendly game (S10.231)', () => {
+  it('opens the days of the season, not the Saturdays', () => {
     const fixture = TestBed.createComponent(SaturdayPickerComponent);
     const picked: (Date | null)[] = [];
     fixture.componentInstance.value.subscribe(d => picked.push(d));
@@ -192,7 +192,7 @@ describe('sfl-saturday-picker for any day (S10.228)', () => {
       'value',
       new Date('2026-12-31T00:00:00.000Z'),
     );
-    fixture.componentRef.setInput('anyDay', true);
+    fixture.componentRef.setInput('friendly', true);
     fixture.componentRef.setInput('season', 2027);
     fixture.detectChanges();
     const days = () =>
@@ -201,8 +201,13 @@ describe('sfl-saturday-picker for any day (S10.228)', () => {
           fixture.nativeElement as HTMLElement
         ).querySelectorAll<HTMLButtonElement>('.day'),
       ].filter(b => !b.classList.contains('blank'));
-    // 5 December is the first day of the season S26/27
-    expect(days().filter(b => !b.disabled)).toHaveLength(27);
+    // 5 December is the first day of the season S26/27; its four Saturdays are closed
+    expect(days().filter(b => !b.disabled)).toHaveLength(23);
+    const saturday = days()[25];
+    expect(saturday.disabled).toBe(true);
+    expect(saturday.classList).toContain('closed');
+    expect(saturday.classList).not.toContain('sat');
+    expect(saturday.getAttribute('aria-label')).toContain('closed');
     days()[29].click();
     expect(picked.at(-1)?.toISOString()).toBe('2026-12-30T00:00:00.000Z');
   });

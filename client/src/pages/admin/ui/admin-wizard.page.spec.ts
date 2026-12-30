@@ -4717,9 +4717,11 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         { ...friendly, ...over },
       ]);
 
-    it('any day of the season can be picked, the day is the number', () => {
+    it('any day of the season but a Saturday can be picked, the day is the number', () => {
       const w = setup();
       kind(w, FRIENDLY);
+      // It does not open on a Saturday, the day of a game of the league (S10.231)
+      expect(w.store.game().playedAt?.getUTCDay()).not.toBe(6);
       day(w, '31');
       expect(w.store.game()).toMatchObject({
         kind: 'friendly',
@@ -4727,10 +4729,8 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         season: 2027,
       });
       expect(w.el.textContent).not.toContain('Game 20261231');
-      expect(w.el.querySelector('[data-saturday]')).toBeNull();
       day(w, '26');
-      expect(w.store.game().number).toBe(20261226);
-      expect(w.el.querySelector('[data-saturday]')).not.toBeNull();
+      expect(w.store.game().number).toBe(20261231);
       expect(w.el.querySelector('#wz-skipped')).toBeNull();
     });
 

@@ -43,7 +43,9 @@ describe('API: the invited players of a friendly game', () => {
     return { id: invitedRowId(userId), userId };
   };
   const body = (over: Record<string, unknown> = {}, second = guest.id) => {
-    const at = `2026-12-${++day}`;
+    // The Saturdays (12, 19, 26 December) belong to the league (S10.231)
+    day += (day + 1) % 7 === 5 ? 2 : 1;
+    const at = `2026-12-${day}`;
     const base = gameBody([ids[0], second], {
       kind: 'friendly',
       season: 2027,

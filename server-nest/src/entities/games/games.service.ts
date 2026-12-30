@@ -480,9 +480,11 @@ export class GamesService {
       throw new BadRequestException(
         verdict.reason === 'not-saturday'
           ? 'A game is played on a Saturday'
-          : isFriendly(game)
-            ? `A friendly game of this day has the season ${seasonOf(game.playedAt)} and the number ${friendlyNumber(game.playedAt)}`
-            : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
+          : verdict.reason === 'saturday'
+            ? 'A Saturday belongs to the league: a friendly game is played on another day'
+            : isFriendly(game)
+              ? `A friendly game of this day has the season ${seasonOf(game.playedAt)} and the number ${friendlyNumber(game.playedAt)}`
+              : `This Saturday is game ${gameWeek(game.playedAt)} of ${seasonLabel(seasonOf(game.playedAt))}`,
       );
     }
   }
