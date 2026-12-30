@@ -7,4 +7,8 @@ export { GameAlbumComponent } from './ui/game-album.component';
 export { MovingPreviewComponent } from './ui/moving-preview.component';
 export { GameCoverComponent } from './ui/game-cover.component';
 export { byPlace, coverOf } from './lib/album-order';
-export { injectCovers, type GameCovers } from './model/inject-covers';
+export {
+  injectCovers,
+  injectCoversState,
+  type GameCovers,
+} from './model/inject-covers';

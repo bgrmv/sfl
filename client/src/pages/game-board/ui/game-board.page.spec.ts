@@ -7,7 +7,7 @@ import { GameService, GamesStore } from '@entities/game';
 import { MediaService } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { GameBoardPageComponent } from './game-board.page';
 
@@ -60,6 +60,7 @@ function render(
   season = '2026',
   duel: (season: number, number: number) => unknown = () => of(null),
   initGamesStore = vi.fn(),
+  album: () => unknown = () => of([]),
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -101,7 +102,7 @@ function render(
             ),
           },
         },
-        { provide: MediaService, useValue: { find: () => of([]) } },
+        { provide: MediaService, useValue: { find: album } },
         { provide: CommentsService, useValue: { find: () => of([]) } },
       ],
     },
@@ -133,6 +134,27 @@ describe('the ribbon of the people who died (S8.32)', () => {
     expect(marks('[data-squad]')).toBe(1);
     expect(marks('[data-fans]')).toBe(1);
     expect(marks('[data-story-author]')).toBe(1);
+  });
+});
+
+describe('GameBoardPageComponent: the page does not jump (S10.232)', () => {
+  const page = (album: () => unknown) =>
+    render(game(), false, '2026', () => of(null), vi.fn(), album).querySelector(
+      '.k-page',
+    );
+
+  it('the sections under the score wait for the album that comes over them', () => {
+    const answer = new Subject<unknown[]>();
+    const el = page(() => answer);
+    expect(el?.classList).toContain('waits');
+    answer.next([]);
+    TestBed.tick();
+    expect(el?.classList).not.toContain('waits');
+  });
+
+  it('a refusal of the album does not hold them', () => {
+    const el = page(() => throwError(() => new Error('x')));
+    expect(el?.classList).not.toContain('waits');
   });
 });
 

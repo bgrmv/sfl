@@ -7,7 +7,7 @@ import { PlayersService, PlayersStatsStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
 import { authStub } from '@shared/auth/auth.stub';
 import { FEATURE_FLAGS, FEATURES } from '@shared/config/feature-flags';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HomeComponent } from './home.component';
 import { showLanguage } from '@shared/i18n/language';
@@ -180,6 +180,29 @@ describe('Home (S10.199)', () => {
       page.querySelector(`${place} sfl-game-cover img`)?.getAttribute('src');
     expect(at('sfl-home-last-game')).toContain('/media/g2/');
     expect(at('.before')).toContain('/media/g1/');
+  });
+
+  it('nothing is shown under the last game until its photo is known, so nothing jumps (S10.232)', () => {
+    const answer = new Subject<unknown[]>();
+    const page = render({ covers: () => answer });
+    const layout = page.querySelector('sfl-home-layout');
+    expect(layout?.classList).toContain('waits');
+    expect(textOf(page.querySelector('sfl-home-last-game'))).not.toContain(
+      'Game 2',
+    );
+    answer.next([]);
+    TestBed.tick();
+    expect(layout?.classList).not.toContain('waits');
+    expect(textOf(page.querySelector('sfl-home-last-game'))).toContain(
+      'Game 2',
+    );
+  });
+
+  it('a refusal of the photos does not hold the page (S10.232)', () => {
+    const page = render({ covers: () => throwError(() => new Error('x')) });
+    expect(page.querySelector('sfl-home-layout')?.classList).not.toContain(
+      'waits',
+    );
   });
 
   it('opens with the last game: teams, scorers and MVP', () => {

@@ -116,17 +116,15 @@ export const PAGE_TEXTS: Record<SitePath, PageText | null> = {
   '/connected': null,
 };
 
-/** Addresses of the site without flags. `/home` is the page of `/`. */
-export const isHome = (path: string) => path === '/' || path === '/home';
-
 /** Sign-in, the admin area and the old addresses that lead into it. */
 export const isPrivate = (path: string) =>
   path === '/sign-in' ||
   /^\/admin(\/|$)/.test(path) ||
   /^\/games\/(create|edit\/[^/]+\/[^/]+)$/.test(path);
 
-/** Old addresses of public pages (S10.113). */
+/** Old addresses of public pages (S10.113); the client shows Home at `/` too (S10.232). */
 export const MOVED: Readonly<Record<string, string>> = {
+  '/home': '/',
   '/symbols': '/rules/symbols',
 };
 

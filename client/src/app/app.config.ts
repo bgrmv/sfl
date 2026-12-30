@@ -1,3 +1,4 @@
+import { LocationStrategy } from '@angular/common';
 import {
   ApplicationConfig,
   DOCUMENT,
@@ -13,6 +14,7 @@ import {
 
 import { routes } from './app.routes';
 import { preloadFirstPage } from './first-page';
+import { HomeAddressStrategy } from './home-address';
 import { PageTitleStrategy } from './page-title';
 import {
   provideHttpClient,
@@ -53,6 +55,7 @@ export const appConfig: ApplicationConfig = {
       await features.ready();
       await language.ready();
     }),
+    { provide: LocationStrategy, useExisting: HomeAddressStrategy },
     { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideHighcharts({ instance: () => import('highcharts') }),
   ],

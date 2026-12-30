@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { GAME_HOURS } from '@sfl/domain';
 import { flagsOfPage, pageOf, type PagePath } from '@sfl/schemas';
 import sharp from 'sharp';
 import { siteUrl } from 'src/shared/utils/client-url';
@@ -18,7 +19,6 @@ import {
 } from './public-league';
 import {
   branded,
-  isHome,
   isPrivate,
   LEAGUE,
   MOVED,
@@ -47,6 +47,20 @@ export interface Page {
 }
 export type Answer =
   { status: 200 | 404; html: string } | { status: 301; location: string };
+
+/** Where the league plays, for the data of a game: Google refuses an event without it (S10.232). */
+const [area, city, country] = GAME_HOURS?.place.split(', ') ?? [];
+const PLACE = area && {
+  location: {
+    '@type': 'Place',
+    name: area,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: city,
+      addressCountry: country,
+    },
+  },
+};
 
 const hashOf = (text: string) =>
   createHash('sha256').update(text).digest('hex').slice(0, 16);
@@ -78,7 +92,11 @@ export class PreviewsService {
   async answer(path: string, query = ''): Promise<Answer | null> {
     // One address for one page
     const clean = path.replace(/\/+$/, '') || '/';
-    if (MOVED[clean]) return { status: 301, location: MOVED[clean] };
+    if (MOVED[clean])
+      return {
+        status: 301,
+        location: MOVED[clean] + (query ? `?${query}` : ''),
+      };
     const html = await this.index();
     if (html === null) return null;
     const { status, head } = await this.pageInTime(clean, query);
@@ -105,7 +123,7 @@ export class PreviewsService {
   }
 
   async page(path: string, query = ''): Promise<Page> {
-    if (isHome(path)) {
+    if (path === '/') {
       return this.shown('/', query, LEAGUE, { jsonLd: this.aboutLeague() });
     }
     const closed: Page = { status: 200, head: this.plain(LEAGUE) };
@@ -164,6 +182,10 @@ export class PreviewsService {
   }
 
   private gamePage(game: PublicGame, path: string, query: string): Page {
+    const teams = game.teams.map(team => ({
+      '@type': 'SportsTeam',
+      name: team.name,
+    }));
     const text = branded(gameText(game));
     const picture = {
       path: `${PREVIEWS}/games/${game.season}/${game.number}?v=${hashOf(gameSvg(game))}`,
@@ -184,10 +206,10 @@ export class PreviewsService {
           url: this.site + path,
           image: this.site + picture.path,
           organizer: this.organization(),
-          competitor: game.teams.map(team => ({
-            '@type': 'SportsTeam',
-            name: team.name,
-          })),
+          eventStatus: 'https://schema.org/EventScheduled',
+          ...PLACE,
+          competitor: teams,
+          performer: teams,
         },
       ],
     });

@@ -9,7 +9,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { startOfDay } from 'date-fns';
-import { catchError, of, startWith, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import {
   CaptainsDuelComponent,
   GameForecastComponent,
@@ -69,6 +69,9 @@ import { GAME_PAGE_TEXTS } from '../i18n';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .waits sfl-scoreboard ~ * {
+      visibility: hidden;
+    }
     /* Over the board of the score, under its words */
     .look {
       position: absolute;
@@ -265,7 +268,10 @@ import { GAME_PAGE_TEXTS } from '../i18n';
     MediaService,
   ],
   template: `
-    <div class="k-page k-page--loose">
+    <div
+      class="k-page k-page--loose"
+      [class.waits]="albumPending()"
+    >
       <nav
         class="k-small k-muted"
         [attr.aria-label]="t().path"
@@ -991,17 +997,16 @@ export class GameBoardPageComponent {
    * The photos and videos of the game; loaded again when another game is opened. Those of a game that
    * is not published come only to who keeps the photos, so its reviewers see the album too (S15.21).
    */
-  protected readonly photos = toSignal(
-    toObservable(
-      computed(() => {
-        const gameId = this.gameId();
-        if (!gameId || !this.features.isOn('FF_PUBLIC_GAME_MEDIA')) return null;
-        const all = this.unpublished() && this.auth.can('media.manage');
-        return JSON.stringify({ gameId, all });
-      }),
-    ).pipe(
+  private readonly albumOf = computed(() => {
+    const gameId = this.gameId();
+    if (!gameId || !this.features.isOn('FF_PUBLIC_GAME_MEDIA')) return null;
+    const all = this.unpublished() && this.auth.can('media.manage');
+    return JSON.stringify({ gameId, all });
+  });
+  private readonly album = toSignal(
+    toObservable(this.albumOf).pipe(
       switchMap(asked => {
-        if (!asked) return of([]);
+        if (!asked) return of({ asked, photos: [] });
         const { gameId, all } = JSON.parse(asked);
         return this.mediaService
           .find({
@@ -1010,10 +1015,18 @@ export class GameBoardPageComponent {
             limit: ALBUM_MAX,
             ...(all ? { all, status: 'published' } : {}),
           })
-          .pipe(catchError(() => of([])));
+          .pipe(
+            catchError(() => of([])),
+            map(photos => ({ asked, photos })),
+          );
       }),
     ),
-    { initialValue: [] },
+    { initialValue: { asked: null, photos: [] } },
+  );
+  protected readonly photos = computed(() => this.album().photos);
+  /** The album stands over the other sections: they are seen when its height is known (S10.232). */
+  protected readonly albumPending = computed(
+    () => this.album().asked !== this.albumOf(),
   );
 
   private readonly tagsService = inject(TagsService);

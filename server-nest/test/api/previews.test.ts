@@ -139,7 +139,19 @@ describe(
       expect(event).toMatchObject({
         '@type': 'SportsEvent',
         startDate: '2023-12-16',
+        eventStatus: 'https://schema.org/EventScheduled',
+        // Google refuses a game without the place (S10.232)
+        location: {
+          '@type': 'Place',
+          name: 'Dubulti',
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Jūrmala',
+            addressCountry: 'Latvia',
+          },
+        },
         competitor: [{ name: 'Team Ivan Bērziņš' }, { name: 'Team Pavel S.' }],
+        performer: [{ name: 'Team Ivan Bērziņš' }, { name: 'Team Pavel S.' }],
       });
       expect(
         trail.itemListElement.map((i: { item: string }) => i.item),
@@ -194,15 +206,21 @@ describe(
       }
     });
 
-    it('home is one page under two addresses', async () => {
-      for (const path of ['/', '/home', '/home/']) {
-        const { text } = await get(path).expect(200);
-        expect(canonical(text)).toBe(`${SITE}/`);
-        expect(title(text)).toBe('SFL · Amateur football league');
-        expect(data(text).map(d => d['@type'])).toEqual([
-          'WebSite',
-          'SportsOrganization',
-        ]);
+    it('home has one address, the old one leads to it (S10.232)', async () => {
+      const { text } = await get('/').expect(200);
+      expect(canonical(text)).toBe(`${SITE}/`);
+      expect(title(text)).toBe('SFL · Amateur football league');
+      expect(data(text).map(d => d['@type'])).toEqual([
+        'WebSite',
+        'SportsOrganization',
+      ]);
+      for (const [path, to] of [
+        ['/home', '/'],
+        ['/home/', '/'],
+        ['/home?utm_source=x', '/?utm_source=x'],
+      ]) {
+        const moved = await get(path).expect(301);
+        expect(moved.headers.location).toBe(to);
       }
     });
 

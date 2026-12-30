@@ -29,6 +29,10 @@ import { HOME_TEXTS } from '../i18n';
       margin: -24px -24px 0;
       border-radius: var(--sfl-radius) var(--sfl-radius) 0 0;
     }
+    /* The photo comes over it: it must not jump down (S10.232) */
+    header.waits {
+      visibility: hidden;
+    }
     header,
     footer {
       display: flex;
@@ -111,7 +115,7 @@ import { HOME_TEXTS } from '../i18n';
         [eager]="true"
       />
     }
-    <header>
+    <header [class.waits]="loading() && !failed()">
       <h2>{{ t().last.title }}</h2>
       @if (game(); as g) {
         <span class="k-small k-muted">

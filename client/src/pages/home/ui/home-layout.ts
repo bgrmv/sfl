@@ -25,7 +25,7 @@ import {
   rankingRows,
   type PlayerLike,
 } from '@entities/player';
-import { GameCoverComponent, injectCovers } from '@entities/media';
+import { GameCoverComponent, injectCoversState } from '@entities/media';
 import {
   CaptainsNextComponent,
   nextDuel,
@@ -68,11 +68,16 @@ const NOBODY = { playerIds: [], calendar: [] };
     ...KIT,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.waits]': '!ready()' },
   styles: `
     :host {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--sfl-gap-lg);
+    }
+    /* The last game and its photo would push them down before the eyes (S10.232) */
+    :host(.waits) > :not(sfl-home-last-game) {
+      visibility: hidden;
     }
     .lists {
       display: grid;
@@ -170,9 +175,9 @@ const NOBODY = { playerIds: [], calendar: [] };
   `,
   template: `
     <sfl-home-last-game
-      [game]="last()"
+      [game]="ready() ? last() : null"
       [cover]="covers().get(last()?.id ?? '')"
-      [loading]="loading() || !around()"
+      [loading]="!ready()"
       [failed]="failed()"
     />
 
@@ -415,13 +420,21 @@ export class HomeLayoutComponent {
   protected readonly before = computed(() =>
     this.last() ? this.newest().slice(1) : [],
   );
-  protected readonly covers = injectCovers(
-    computed(() =>
-      this.features.isOn('FF_PUBLIC_HOME_COVERS')
-        ? this.newest().map(g => g.id)
-        : [],
-    ),
+  private readonly coversOn = computed(() =>
+    this.features.isOn('FF_PUBLIC_HOME_COVERS'),
   );
+  private readonly coverState = injectCoversState(
+    computed(() => (this.coversOn() ? this.newest().map(g => g.id) : [])),
+  );
+  protected readonly covers = this.coverState.covers;
+
+  /** The top of the page has its final height: only then the blocks under it are seen. */
+  protected readonly ready = computed(() => {
+    if (this.failed()) return true;
+    if (this.loading() || !this.around()) return false;
+    const last = this.last();
+    return !last || !this.coversOn() || this.coverState.answered().has(last.id);
+  });
 
   // ---- the season
   protected readonly seasonName = computed(() => seasonLabel(this.season()));

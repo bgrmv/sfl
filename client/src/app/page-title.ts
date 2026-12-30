@@ -1,3 +1,4 @@
+import { LocationStrategy } from '@angular/common';
 import { DOCUMENT, effect, inject, Service, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
@@ -16,6 +17,7 @@ import { SHELL_TEXTS } from '@shared/i18n/shell';
 export class PageTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
   private readonly document = inject(DOCUMENT);
+  private readonly location = inject(LocationStrategy);
   private readonly ofRoute = signal<string | undefined>(undefined);
   /** The address the server wrote the title for is still open. */
   private readonly asServed = signal(false);
@@ -38,7 +40,10 @@ export class PageTitleStrategy extends TitleStrategy {
       this.servedUrl = url;
     } else if (this.canonical) {
       // "Share" of a phone sends the canonical address, so it follows the person
-      this.canonical.href = new URL(url, this.document.baseURI).href;
+      this.canonical.href = new URL(
+        this.location.prepareExternalUrl(url),
+        this.document.baseURI,
+      ).href;
     }
     this.asServed.set(url === this.servedUrl);
     this.ofRoute.set(this.buildTitle(snapshot));
