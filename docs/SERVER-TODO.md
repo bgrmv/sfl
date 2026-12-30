@@ -37,6 +37,15 @@
   await sfl('POST', 'migrations/show-birthdays', { apply: true });
   ```
 
+  По желанию: открыть и тех, у кого записано «скрыть». По базе не отличить, кто скрыл дату сам, а кто просто сохранил её, поэтому команда откроет и тех и других:
+
+  ```js
+  await sfl('POST', 'migrations/show-birthdays', {
+    apply: true,
+    includeHidden: true,
+  });
+  ```
+
 - [ ] На «Feature flags» флаг `FF_PUBLIC_HOME_BIRTHDAYS` включён для «Everyone»: без него дни рождения на главной не видны. S10.234
 
 **Ники можно скрыть** (после выката версии с S10.218; миграции и флага нет):

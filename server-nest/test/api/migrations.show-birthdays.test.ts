@@ -57,6 +57,7 @@ describe('API: POST /migrations/show-birthdays', () => {
   it('a dry run counts and writes nothing', async () => {
     expect(await run()).toEqual({
       applied: false,
+      includeHidden: false,
       withDate: 3,
       toShow: 1,
       hidden: 1,
@@ -90,5 +91,34 @@ describe('API: POST /migrations/show-birthdays', () => {
       toShow: 0,
       usersChanged: 0,
     });
+  });
+
+  it('with includeHidden: a dry run counts the hidden too, applying opens them, the age stays', async () => {
+    expect(await run({ includeHidden: true })).toMatchObject({
+      applied: false,
+      toShow: 1,
+      hidden: 1,
+      usersChanged: 0,
+    });
+    expect((await choices())[1]).toBe('hidden');
+    expect(await run({ apply: true, includeHidden: true })).toMatchObject({
+      usersChanged: 1,
+    });
+    expect(await choices()).toEqual([
+      'day',
+      'day',
+      'age',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('an unknown option is refused', async () => {
+    const res = await t
+      .api()
+      .post('/rest/migrations/show-birthdays')
+      .set('Authorization', bearer(t))
+      .send({ apply: true, hidden: true });
+    expect(res.status).toBe(400);
   });
 });

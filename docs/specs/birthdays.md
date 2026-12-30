@@ -27,7 +27,7 @@
 
 ## Данные и миграции
 
-Поле `users.birthdayVisibility`. Миграция `show-birthdays` (S10.234, [runbook](../runbooks/migrations.md)): у кого есть дата и нет выбора, получает `day`; `hidden` не трогает.
+Поле `users.birthdayVisibility`. Миграция `show-birthdays` (S10.234, [runbook](../runbooks/migrations.md)): у кого есть дата и нет выбора, получает `day`; `hidden` не трогает, а с `includeHidden: true` открывает и его.
 
 ## Пробелы и проблемы
 

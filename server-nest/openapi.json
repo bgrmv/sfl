@@ -7377,6 +7377,10 @@
                   "apply": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "includeHidden": {
+                    "type": "boolean",
+                    "default": false
                   }
                 }
               }
@@ -7385,7 +7389,7 @@
         },
         "responses": {
           "200": {
-            "description": "How many people have a birth date, how many of them made no choice and get the day and the month shown, how many hide it and stay hidden",
+            "description": "How many people have a birth date, how many of them made no choice and get the day and the month shown, how many hide it: they stay hidden unless `includeHidden` is true",
             "content": {
               "application/json": {
                 "schema": {

@@ -118,7 +118,7 @@ export const KNOWN_MIGRATIONS: readonly {
     kind: 'once',
     story: 'S10.234',
     description:
-      'a person with a birth date and no choice yet shows the day and the month; the choice to hide stays',
+      'a person with a birth date and no choice yet shows the day and the month; the stored hidden stays unless includeHidden',
   },
   {
     name: 'media-copies',

@@ -621,25 +621,36 @@ export class MigrationsService {
 
   /**
    * S10.234: the birthdays are shown to everybody. Who has a birth date and no choice gets the
-   * day and the month, never the age. `hidden` stays: the person pressed Save with it.
+   * day and the month, never the age. `hidden` stays unless `includeHidden`: it was stored
+   * also when the person saved the date and did not touch the choice, the data cannot tell.
    * Counts only, no names. Idempotent; dry run unless `apply`.
    */
-  async showBirthdays({ apply }: { apply: boolean }) {
+  async showBirthdays({
+    apply,
+    includeHidden = false,
+  }: {
+    apply: boolean;
+    includeHidden?: boolean;
+  }) {
     const dated = { birthDate: { $type: 'date' as const } };
-    const noChoice = { ...dated, birthdayVisibility: null };
+    const target = {
+      ...dated,
+      birthdayVisibility: includeHidden ? { $in: [null, 'hidden'] } : null,
+    };
     const count = (filter: object) => this.userModel.countDocuments(filter);
 
     const report = {
       applied: apply,
+      includeHidden,
       withDate: await count(dated),
-      toShow: await count(noChoice),
+      toShow: await count(target),
       hidden: await count({ ...dated, birthdayVisibility: 'hidden' }),
       usersChanged: 0,
     };
     if (apply) {
       report.usersChanged = (
         await this.userModel
-          .updateMany(noChoice, { $set: { birthdayVisibility: 'day' } })
+          .updateMany(target as object, { $set: { birthdayVisibility: 'day' } })
           .exec()
       ).modifiedCount;
       this.logger.info('Birthdays shown', report);
