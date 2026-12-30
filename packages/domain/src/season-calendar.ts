@@ -21,7 +21,8 @@ const SATURDAY = 6;
 /** The first season with statistics (S11). */
 export const FIRST_SEASON = 2011;
 
-export type SeasonCalendarMismatch = 'not-saturday' | 'season' | 'number';
+export type SeasonCalendarMismatch =
+  'not-saturday' | 'saturday' | 'season' | 'number';
 
 const startOfUtcDay = (date: Date) =>
   Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
@@ -77,7 +78,8 @@ export function isGameDay(date: Date): boolean {
 
 /**
  * Whether `season` and `number` of a game follow from its date; says what is wrong first. A
- * friendly game is played on any day and its number is the day (S10.227).
+ * friendly game is played on any day but a Saturday, that is the day of the league (S10.231), and its
+ * number is the day (S10.227).
  */
 export function matchesSeasonCalendar(game: {
   kind?: GameKind | null;
@@ -86,6 +88,8 @@ export function matchesSeasonCalendar(game: {
   number: number;
 }): { ok: true } | { ok: false; reason: SeasonCalendarMismatch } {
   const friendly = isFriendly(game);
+  if (friendly && isGameDay(game.playedAt))
+    return { ok: false, reason: 'saturday' };
   if (!friendly && !isGameDay(game.playedAt))
     return { ok: false, reason: 'not-saturday' };
   if (seasonOf(game.playedAt) !== game.season)

@@ -357,11 +357,11 @@ describe('API: a friendly game', () => {
     expect((await send(friendly({ kind: 'league' }))).status).toBe(400);
   });
 
-  it('a day has one friendly game, a season has many, a league game may be on the day', async () => {
+  it('a day has one friendly game, a season has many, a Saturday has none (S10.231)', async () => {
     const first = await publish({
       season: 2026,
-      number: 20251206,
-      playedAt: '2025-12-06T15:00:00.000Z',
+      number: 20251208,
+      playedAt: '2025-12-08T15:00:00.000Z',
     });
     const second = await publish({
       season: 2026,
@@ -376,6 +376,14 @@ describe('API: a friendly game', () => {
       }),
     );
     expect(again.status).toBe(409);
+    const saturday = await send(
+      friendly({
+        season: 2026,
+        number: 20251206,
+        playedAt: '2025-12-06T15:00:00.000Z',
+      }),
+    );
+    expect(saturday.status).toBe(400);
     await drop(first.id);
     await drop(second.id);
   });

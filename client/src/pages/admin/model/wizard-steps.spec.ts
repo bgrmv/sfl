@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  defaultFriendlyDay,
   defaultGameDay,
   openSteps,
   wizardStepMarks,
@@ -310,5 +311,18 @@ describe('a friendly game (S10.228)', () => {
     });
     expect(marks[4]).toBe('ok');
     expect(openSteps(marks, false)).toEqual(Array(7).fill(true));
+  });
+});
+
+describe('defaultFriendlyDay: where a new friendly game starts (S10.231)', () => {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+  it.each([
+    ['today', new Date(2026, 11, 30), 2027, '2026-12-30'],
+    ['a Saturday: the day after', new Date(2026, 11, 26), null, '2026-12-27'],
+    ['a past season: 31 December', new Date(2026, 11, 30), 2026, '2025-12-31'],
+    ['31 December was a Saturday', new Date(2026, 11, 30), 2023, '2022-12-30'],
+  ])('%s', (_, today, season, day) => {
+    expect(iso(defaultFriendlyDay(today, season))).toBe(day);
   });
 });

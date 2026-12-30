@@ -50,13 +50,14 @@ describe('the day of a friendly game', () => {
     number,
   });
 
-  it('is any day, a Saturday too', () => {
+  it('is any day but a Saturday, that is of the league (S10.231)', () => {
     expect(matchesSeasonCalendar(game('2026-12-31', 2027, 20261231)).ok).toBe(
       true,
     );
-    expect(matchesSeasonCalendar(game('2022-12-31', 2023, 20221231)).ok).toBe(
-      true,
-    );
+    expect(matchesSeasonCalendar(game('2022-12-31', 2023, 20221231))).toEqual({
+      ok: false,
+      reason: 'saturday',
+    });
   });
 
   it('decides the season and the number', () => {
