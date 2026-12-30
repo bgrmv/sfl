@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PLAYER_FILTERS } from '@entities/player';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
+import { WizardInviteComponent } from './wizard-invite';
 
 @Component({
   selector: 'sfl-wizard-captains-step',
-  imports: [...KIT],
+  imports: [WizardInviteComponent, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     /* ---- step 2: captains (boards: Captains, CaptainsDuel) */
@@ -362,6 +363,9 @@ import { WizardState } from '../../model/wizard.state';
         </section>
       }
     </div>
+    @if (w.friendly()) {
+      <sfl-wizard-invite />
+    }
   `,
 })
 export class WizardCaptainsStepComponent {

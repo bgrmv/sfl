@@ -63,6 +63,7 @@ import {
   seasonMetadata,
   adminNameOf,
   adminNickname,
+  type TPlayerFinal,
 } from '@entities/player';
 import {
   calculateGameMetadata,
@@ -122,6 +123,7 @@ import {
   halvesFixes,
   switchedHalves,
   type InjuryChoice,
+  invitedAsPlayers,
 } from '@features/game-edit';
 import {
   EnumGameStatus,
@@ -159,7 +161,10 @@ import {
   fanLabel,
   fanOfOption,
   fanOptions,
+  invitedOfOption,
+  inviteOptions,
   type WizardFan,
+  type WizardInvited,
 } from './wizard-fans';
 import { defaultGameDay, openSteps, wizardStepMarks } from './wizard-steps';
 import { summarySides } from './wizard-summary';
@@ -328,16 +333,29 @@ export class WizardState {
   private readonly playing = computed(
     () => new Set(this.rows().map(r => r.playerId)),
   );
+  /** The accounts of the invited players of the squads (S10.229). */
+  private readonly playingInvited = computed(
+    () =>
+      new Set(
+        this.invited()
+          .filter(i => this.playing().has(i.id))
+          .map(i => i.userId),
+      ),
+  );
   /** The fans of the game; a player put into a squad is no longer one (GLOSSARY: Болельщик). */
   readonly fans = computed<WizardFan[]>(() =>
     (this.game().fans ?? []).filter(
       (f): f is WizardFan =>
-        !!f.userId && (!f.playerId || !this.playing().has(f.playerId)),
+        !!f.userId &&
+        !this.playingInvited().has(f.userId) &&
+        (!f.playerId || !this.playing().has(f.playerId)),
     ),
   );
   readonly fanOptions = computed(() =>
     fanOptions({
-      candidates: this.fanCandidates() ?? [],
+      candidates: (this.fanCandidates() ?? []).filter(
+        c => !this.playingInvited().has(c.userId),
+      ),
       fans: this.fans(),
       playing: this.playing(),
     }),
@@ -359,10 +377,36 @@ export class WizardState {
   }
   /** Writes a new fan down at once and chooses him; `done` hears whether it worked. */
   createFan(input: FanInput, done: (ok: boolean) => void = () => {}) {
+    this.writeDown(input, userId => this.addFan(userId), done);
+  }
+  /** Who may be invited to a friendly game (S10.229): people of the site with no player. */
+  readonly inviteOptions = computed(() =>
+    inviteOptions(this.fanCandidates() ?? [], this.invited()),
+  );
+  /** Offers him in the captains and in the draft; the game gets him with his row. */
+  invite(userId: string | null) {
+    const person = userId
+      ? invitedOfOption(userId, this.fanCandidates() ?? [])
+      : null;
+    if (!person || this.invited().some(i => i.id === person.id)) return;
+    this.invitedHere.update(list => [...list, person]);
+  }
+  /** Writes a new person down, once for all the games, and invites him. */
+  createInvited(input: FanInput, done: (ok: boolean) => void = () => {}) {
+    this.writeDown(input, userId => this.invite(userId), done);
+  }
+  private writeDown(
+    input: FanInput,
+    choose: (userId: string) => void,
+    done: (ok: boolean) => void,
+  ) {
     this.gameApi.createFan(input).subscribe({
-      next: fan => {
-        this.fanCandidates.update(list => [...(list ?? []), fan]);
-        this.addFan(fan.userId);
+      next: person => {
+        this.fanCandidates.update(list => [
+          ...(list ?? []).filter(c => c.userId !== person.userId),
+          person,
+        ]);
+        choose(person.userId);
         done(true);
       },
       error: e => {
@@ -508,23 +552,59 @@ export class WizardState {
     () => this.features.isOn('FF_ADMIN_WIZARD_FRIENDLY') || this.friendly(),
   );
   readonly teams = this.store.teamsEntities;
-  readonly players = this.store.playersEntities;
+  /** The people invited in this page (S10.229): the game keeps only those put into a squad. */
+  private readonly invitedHere = signal<readonly WizardInvited[]>([]);
+  readonly invited = computed<WizardInvited[]>(() => {
+    if (!this.friendly()) return [];
+    const stored = (this.game().invited ?? []).flatMap(i =>
+      i.userId
+        ? [
+            {
+              ...i,
+              userId: i.userId,
+              // The staff sees the whole name, the answer of a game has the public one
+              name:
+                this.fanCandidates()?.find(c => c.userId === i.userId)?.label ??
+                i.name,
+            },
+          ]
+        : [],
+    );
+    return [
+      ...stored,
+      ...this.invitedHere().filter(i => !stored.some(s => s.id === i.id)),
+    ];
+  });
+  isInvited(playerId: string) {
+    return this.invited().some(i => i.id === playerId);
+  }
+  /** The players of the league, and after them the invited ones of a friendly game. */
+  readonly players = computed<TPlayerFinal[]>(() => {
+    const league = this.store.playersEntities();
+    const invited = this.invited();
+    return invited.length ? [...league, ...invitedAsPlayers(invited)] : league;
+  });
   readonly rows = this.store.statisticsEntities;
   /** Who can be marked on a photo of the game (S15.24); a dual player has two rows. */
   readonly squadToMark = computed(() => {
     const players = new Map(this.players().map(p => [p.id, p]));
-    return [...new Set(this.rows().map(r => r.playerId))].map(id => {
-      const player = players.get(id);
-      return {
-        id,
-        label: this.nameOf(id),
-        nickname: player ? adminNickname(player) : '',
-      };
-    });
+    // A photo is marked with players of the league: an invited one has no page (S10.229)
+    const invited = new Set(this.invited().map(i => i.id));
+    const ids = new Set(this.rows().map(r => r.playerId));
+    return [...ids]
+      .filter(id => !invited.has(id))
+      .map(id => {
+        const player = players.get(id);
+        return {
+          id,
+          label: this.nameOf(id),
+          nickname: player ? adminNickname(player) : '',
+        };
+      });
   });
   /** Anybody of the league can be on a photo: a guest, a friend, an injured player (S15.27). */
   readonly everybodyToMark = computed(() =>
-    playerOptions(offeredPlayers(this.players()), {
+    playerOptions(offeredPlayers(this.store.playersEntities()), {
       activity: this.activity(),
       recent: 'active',
     }),
@@ -648,6 +728,8 @@ export class WizardState {
   }
   readonly free = computed(() => {
     const taken = new Set(this.rows().map(r => r.playerId));
+    // Invited once and a player since: the same person is not offered twice (S10.229)
+    this.invited().forEach(i => i.playerId && taken.add(i.playerId));
     return offeredPlayers(this.players()).filter(p => !taken.has(p.id));
   });
   /** Without any history nobody can be called rare: then everyone is shown. */
@@ -691,9 +773,20 @@ export class WizardState {
         this.query.set(called);
       });
   }
+  /** An invited player is chosen for this very game: no filter calls him rare (S10.229). */
+  private readonly activityHere = computed(() => {
+    const activity = this.activity();
+    const ids = this.invited().map(i => i.id);
+    if (!ids.length) return activity;
+    return {
+      ...activity,
+      active: new Set([...activity.active, ...ids]),
+      recentCaptains: new Set([...activity.recentCaptains, ...ids]),
+    };
+  });
   readonly rareCount = computed(() =>
     this.hasHistory()
-      ? this.free().filter(p => !this.activity().active.has(p.id)).length
+      ? this.free().filter(p => !this.activityHere().active.has(p.id)).length
       : 0,
   );
   // The smart search of the draft: reset after every pick
@@ -735,7 +828,7 @@ export class WizardState {
           (p as { metadata?: unknown }).metadata,
       })),
       {
-        activity: this.activity(),
+        activity: this.activityHere(),
         system: this.system(),
         season: String(this.game().season || seasonOf(new Date())),
         filters: this.playerFilters(),
@@ -746,10 +839,20 @@ export class WizardState {
   });
   readonly posCounts = computed(() => positionCounts(this.found()));
   /** The free players with their season (numbers from the statistics of the league). */
-  readonly pool = computed(() =>
+  readonly pool = computed(() => {
     // No positions before S26/27 (S10.127): the filter of a later season does not narrow
-    byPositions(this.found(), this.hasPositions() ? this.pos() : []),
-  );
+    const rows = byPositions(
+      this.found(),
+      this.hasPositions() ? this.pos() : [],
+    );
+    const ids = new Set(this.invited().map(i => i.id));
+    if (!ids.size) return rows;
+    // Just invited, so he is the one to be picked: first, not lost among the names (S10.229)
+    return [
+      ...rows.filter(r => ids.has(r.id)),
+      ...rows.filter(r => !ids.has(r.id)),
+    ];
+  });
   /** The team with fewer players picks next; on a tie the first one. */
   readonly nextTeam = computed(() => {
     const [a, b] = this.teams();
@@ -1993,7 +2096,7 @@ export class WizardState {
     // A captain archived since stays in his old game (S8.32)
     const playing = new Set(this.rows().map(r => r.playerId));
     return playerOptions(offeredPlayers(this.players(), playing), {
-      activity: this.activity(),
+      activity: this.activityHere(),
       recent: 'captains',
       stats: id => chips.get(id) ?? [],
       disabledReason: id =>
@@ -2156,8 +2259,16 @@ export class WizardState {
     if (!this.kindOpen() || (kind === 'friendly') === this.friendly()) return;
     const day = this.pickedDay();
     // A friendly game keeps no goal order: a half placed one would wait forever
+    if (kind === 'league') {
+      // The league invites nobody (S10.229)
+      const ids = new Set(this.invited().map(i => i.id));
+      this.rows()
+        .filter(r => ids.has(r.playerId))
+        .forEach(r => this.store.removeStatisticPlayer(r.id));
+      this.invitedHere.set([]);
+    }
     this.store.updateGameFields(
-      kind === 'friendly' ? { kind, events: [] } : { kind },
+      kind === 'friendly' ? { kind, events: [] } : { kind, invited: [] },
     );
     if (kind === 'friendly') {
       if (this.skipped()) this.setSkipped(false);
@@ -2508,6 +2619,10 @@ export class WizardState {
   addToTeam(playerId: string, teamId: string) {
     const playerData = this.players().find(p => p.id === playerId);
     if (!playerData) return;
+    const guest = this.invitedHere().find(i => i.id === playerId);
+    const known = this.game().invited ?? [];
+    if (guest && !known.some(i => i.id === playerId))
+      this.store.updateGameFields({ invited: [...known, guest] });
     // The position the player prefers is the default, it can be changed on the statistics step
     const preferred = (playerData as { position?: string | null }).position;
     const preferredDetail = (playerData as { positionDetail?: string | null })

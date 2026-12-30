@@ -27,6 +27,7 @@ export function createInitialGame(): TGameFinal {
     staffNote: '',
     fanIds: [],
     fans: [],
+    invited: [],
   };
 }
 
@@ -67,6 +68,7 @@ export function normalizeSavedGame(game: IGameDTO): TGameFinal {
     staffNote: game.staffNote ?? '',
     fanIds: game.fanIds ?? [],
     fans: game.fans ?? [],
+    invited: game.invited ?? [],
     playedAt: new Date(game.playedAt),
   } as TGameFinal;
 }

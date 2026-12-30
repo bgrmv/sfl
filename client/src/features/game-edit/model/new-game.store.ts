@@ -31,6 +31,7 @@ import {
   tap,
 } from 'rxjs';
 import { friendlyDay, gameAuthor } from '@sfl/domain';
+import { invitedAsPlayers } from './invited';
 import { gameEventViolations, type GameEvent } from '@sfl/schemas';
 import { EnumGameMode } from './game-mode';
 import { EnumGameStatus, GamesStore, SeasonStore } from '@entities/game';
@@ -246,6 +247,7 @@ export const NewGameStore = signalStore(
           halfTimeAfter,
           finalScore,
           fanIds,
+          invited,
         } = store.game() as IGameDTO;
         const events = store.sendableEvents();
         // The accounts of the players of the squads: a fan put into a squad is no longer one
@@ -259,11 +261,19 @@ export const NewGameStore = signalStore(
             .map(p => p.user?.id)
             .filter(Boolean),
         );
+        // Only who stands in a squad is invited to the game (S10.229)
+        const guests = (invited ?? []).filter(i => playingPlayers.has(i.id));
+        guests.forEach(i => playing.add(i.userId));
 
         return {
           id,
           // Of a friendly game only (S10.227): a game without a kind is of the league
-          ...(kind === 'friendly' ? { kind } : null),
+          ...(kind === 'friendly'
+            ? {
+                kind,
+                invited: guests.map(i => ({ id: i.id, userId: i.userId })),
+              }
+            : null),
           status,
           number,
           season,
@@ -323,7 +333,10 @@ export const NewGameStore = signalStore(
           store.initTeamsEntity(game.teams);
           store.initEntityStatistics(
             matchStatisticsPlayerData({
-              players: store.playersEntities(),
+              players: [
+                ...store.playersEntities(),
+                ...invitedAsPlayers(game.invited),
+              ],
               statistics: game.statistics as TPlayerStatisticFinal[],
             }),
           );
@@ -549,7 +562,10 @@ export const NewGameStore = signalStore(
 
                       const rows = game.statistics as TPlayerStatisticFinal[];
                       const stats = matchStatisticsPlayerData({
-                        players,
+                        players: [
+                          ...players,
+                          ...invitedAsPlayers(game.invited),
+                        ],
                         statistics: rows,
                       });
                       if (stats.length < rows.length) {

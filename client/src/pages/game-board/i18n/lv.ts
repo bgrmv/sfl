@@ -49,6 +49,7 @@ export const LV: GamePageTexts = {
   captain: 'Kapteinis',
   pick: n => `${n}. izvēle`,
   fan: 'Līdzjutējs',
+  invited: 'Uzaicināts',
   photos: 'Visi šīs spēles foto',
   writtenBy: name => `Autors: ${name}`,
   less: 'Rādīt mazāk',

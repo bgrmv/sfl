@@ -21,6 +21,7 @@ import {
   QuickAddPlayerDialogComponent,
   type QuickAddData,
 } from '../quick-add-player-dialog';
+import { WizardInviteComponent } from './wizard-invite';
 import { WizardTodoFlagComponent } from './wizard-todo-flag';
 
 @Component({
@@ -29,6 +30,7 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
+    WizardInviteComponent,
     WizardTodoFlagComponent,
     ...KIT,
   ],
@@ -630,6 +632,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                     [text]="p.name"
                   />
                   &ngsp;
+                  @if (w.isInvited(p.id)) {
+                    <sfl-badge tone="outline">Invited</sfl-badge>
+                  }
                   @if (p.isNew && w.showsNew()) {
                     <sfl-badge
                       tone="outline"
@@ -640,7 +645,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                   }
                 </b>
                 <span class="wz-sub">
-                  @if (p.games) {
+                  @if (w.isInvited(p.id)) {
+                    <span>not in the league, no statistics</span>
+                  } @else if (p.games) {
                     <sfl-stat-chips [stats]="w.statChips(p)" />
                   } @else {
                     <span>no games this season</span>
@@ -686,6 +693,11 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
             </li>
           }
         </ul>
+        @if (w.friendly()) {
+          <div class="wz-add">
+            <sfl-wizard-invite />
+          </div>
+        }
         @if (w.canAddPlayer()) {
           <div class="wz-add">
             <button
@@ -786,6 +798,9 @@ import { WizardTodoFlagComponent } from './wizard-todo-flag';
                       [text]="adminNameOf(r.playerData)"
                     />
                     &ngsp;
+                    @if (w.isInvited(r.playerId)) {
+                      <sfl-badge tone="outline">Invited</sfl-badge>
+                    }
                     @if (r.isDual) {
                       <span class="wz-dual">transfer</span>
                     }

@@ -1,4 +1,5 @@
-import type { FanOption, GameFan } from '@sfl/schemas';
+import { invitedRowId } from '@sfl/domain';
+import type { FanOption, GameFan, InvitedPlayer } from '@sfl/schemas';
 import type { SelectOption } from '@shared/ui/kit';
 
 /**
@@ -55,4 +56,32 @@ export function fanLabel(
   candidates: readonly FanOption[],
 ): string {
   return candidates.find(c => c.userId === fan.userId)?.label ?? fan.name;
+}
+
+/** An invited player as the wizard keeps him (S10.229): the staff knows the account. */
+export type WizardInvited = InvitedPlayer & { userId: string };
+
+/**
+ * Who may be invited to a friendly game (S10.229, GLOSSARY: Приглашённый игрок): the people of the
+ * site who are no players of the league, without those invited already.
+ */
+export function inviteOptions(
+  candidates: readonly FanOption[],
+  invited: readonly Pick<WizardInvited, 'userId'>[],
+): SelectOption[] {
+  const chosen = new Set(invited.map(i => i.userId));
+  return candidates
+    .filter(c => !c.playerId && !chosen.has(c.userId))
+    .map(c => ({ id: c.userId, label: c.label }));
+}
+
+/** The invited player an option stands for; `null` for a player of the league. */
+export function invitedOfOption(
+  userId: string,
+  candidates: readonly FanOption[],
+): WizardInvited | null {
+  const c = candidates.find(x => x.userId === userId);
+  return c && !c.playerId
+    ? { id: invitedRowId(userId), userId, name: c.label, playerId: null }
+    : null;
 }

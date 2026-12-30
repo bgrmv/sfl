@@ -1,4 +1,5 @@
 export { EnumGameMode } from './model/game-mode';
+export { invitedAsPlayers } from './model/invited';
 export { AUTOSAVE_MS, autosaveLabel, canAutosave } from './model/autosave';
 export { GameLease } from './model/game-lease';
 export { NewGameStore, type SaveGameRequest } from './model/new-game.store';

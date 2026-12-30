@@ -12,6 +12,8 @@ interface GameWithTeams {
     scoreSecondDraft?: number;
     captainFirstDraft?: string | null;
   } | null;
+  /** The people the list of the players does not know (S10.229). */
+  invited?: readonly { id: string; name: string }[] | null;
 }
 
 /**
@@ -27,7 +29,9 @@ export function teamLabels(
   return new Map(
     game.teams.map((team, place) => {
       const captain = captainOf(game, team.id);
-      const name = captain && nameOf(captain);
+      const name =
+        captain &&
+        (nameOf(captain) ?? game.invited?.find(i => i.id === captain)?.name);
       return [
         team.id,
         name ? `${teamPrefix}${name}` : teamColorLabel(team.color, place),

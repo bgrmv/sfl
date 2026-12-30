@@ -24,6 +24,7 @@ export {
 export { GameMvpsComponent } from './ui/game-mvps';
 export { seasonRibbon } from './lib/season-ribbon';
 export { ScoreLineComponent } from './ui/score-line';
+export { withInvitedNames } from './lib/invited-names';
 export { scoreLine, scoreSides, captainOf, teamLabels } from './lib/team-label';
 export type {
   IGameDTO,

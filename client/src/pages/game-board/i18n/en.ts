@@ -50,6 +50,7 @@ export const EN = {
   /** The number of the choice at the draft */
   pick: (n: number) => `pick ${n}`,
   fan: 'Fan',
+  invited: 'Invited',
   photos: 'All photos of the game',
   writtenBy: (name: string) => `Written by ${name}`,
   less: 'Show less',

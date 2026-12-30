@@ -5,13 +5,22 @@ import type { IGameDTO } from '@entities/game';
  * outside his numbers (GLOSSARY: Дружеская игра), so they are counted here and nowhere else.
  */
 export function friendlyOf(
-  games: readonly Pick<IGameDTO, 'season' | 'statistics'>[],
+  games: readonly Pick<IGameDTO, 'season' | 'statistics' | 'invited'>[],
   playerId: string,
   season: string,
 ): { games: number; goals: number; assists: number } | null {
   const own = games
     .filter(g => season === 'all' || String(g.season) === season)
-    .flatMap(g => g.statistics.filter(s => s.playerId === playerId));
+    .flatMap(g => {
+      // The games he came to as an invited player are his too (S10.229)
+      const ids = new Set([
+        playerId,
+        ...(g.invited ?? []).flatMap(i =>
+          i.playerId === playerId ? [i.id] : [],
+        ),
+      ]);
+      return g.statistics.filter(s => ids.has(s.playerId));
+    });
   if (!own.length) return null;
   const sum = (of: (s: (typeof own)[number]) => number | undefined) =>
     own.reduce((all, s) => all + (of(s) ?? 0), 0);

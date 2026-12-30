@@ -1,4 +1,9 @@
-import { captainOf, teamLabels, type IGameDTO } from '@entities/game';
+import {
+  captainOf,
+  teamLabels,
+  withInvitedNames,
+  type IGameDTO,
+} from '@entities/game';
 import { teamColorVar } from '@entities/team';
 import {
   draftPicks,
@@ -69,6 +74,9 @@ export interface SquadPlayer {
   name: string;
   /** The number on the shirt; null when the league has not given one. */
   number: number | null;
+  /** The player his page is of; null for an invited player (S10.229). */
+  page: string | null;
+  invited: boolean;
   /** The person has died: the ribbon (S8.32). */
   deceased: boolean;
   pos: string | null | undefined;
@@ -151,7 +159,7 @@ export interface PersonOfGame {
  */
 export function gameView(
   game: IGameDTO,
-  names: ReadonlyMap<string, string>,
+  players: ReadonlyMap<string, string>,
   system: RatingSystemName = 'Ancient',
   /** The players who died (S8.32). */
   deceased: ReadonlySet<string> = new Set(),
@@ -160,6 +168,17 @@ export function gameView(
 ) {
   const t = GAME_PAGE_TEXTS();
   const league = LEAGUE_TEXTS();
+  const names = withInvitedNames(players, [game]);
+  const invited = new Map((game.invited ?? []).map(i => [i.id, i]));
+  /** An invited player has a page only when he has joined the league since (S10.229). */
+  const personOf = (id: string) => {
+    const guest = invited.get(id);
+    return {
+      page: guest ? guest.playerId : id,
+      invited: !!guest,
+      deceased: guest ? !!guest.deceased : deceased.has(id),
+    };
+  };
   const nameOf = (id: string) => names.get(id) ?? league.unknown;
   const numberOf = (id: string) => people.get(id)?.number || null;
   const meta = game.metadata ?? {};
@@ -330,7 +349,7 @@ export function gameView(
           id: s.playerId,
           name: nameOf(s.playerId),
           number: numberOf(s.playerId),
-          deceased: deceased.has(s.playerId),
+          ...personOf(s.playerId),
           // Positions exist from S26/27 only (S10.127)
           pos: positions ? s.position : null,
           posDetail: positions ? s.positionDetail : null,
@@ -425,7 +444,7 @@ export function gameView(
         return {
           id,
           name: nameOf(id),
-          deceased: deceased.has(id),
+          ...personOf(id),
           place,
           medal: place ? league.mvpMedals[place] : 'MVP',
           reason: reasonOf(id),

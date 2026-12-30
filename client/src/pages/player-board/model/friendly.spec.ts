@@ -28,4 +28,14 @@ describe('friendlyOf', () => {
     expect(friendlyOf([game(2026, 1)], 'z', 'all')).toBeNull();
     expect(friendlyOf([game(2026, 1)], 'a', '2027')).toBeNull();
   });
+  it('his games as an invited player are his after he has joined the league', () => {
+    const before = {
+      ...(game(2026, 1) as object),
+      invited: [{ id: 'b', name: 'Bee', playerId: 'z' }],
+    } as never;
+    expect(friendlyOf([before], 'z', 'all')).toMatchObject({
+      games: 1,
+      goals: 9,
+    });
+  });
 });

@@ -6,6 +6,7 @@ import { dayText } from '@shared/lib/dates';
 import type { IGameDTO } from '../model/game';
 import { EnumGameStatus } from '../model/game-status';
 import type { NamedPerson } from '@shared/ui/kit';
+import { withInvitedNames } from './invited-names';
 import { captainOf, teamLabels } from './team-label';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAME_TEXTS } from '../i18n';
@@ -110,8 +111,9 @@ function scorersOf(
 
 export function gameCard(
   game: IGameDTO,
-  names: ReadonlyMap<string, string>,
+  players: ReadonlyMap<string, string>,
 ): GameCard {
+  const names = withInvitedNames(players, [game]);
   const t = GAME_TEXTS();
   const league = LEAGUE_TEXTS();
   const nameOf = (id: string) => names.get(id) ?? league.unknown;
