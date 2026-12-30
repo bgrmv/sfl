@@ -262,7 +262,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       </nav>
       <sfl-page-head
         [title]="w.title()"
-        lead="Step by step: the game, the captains, the draft, the statistics, the goals, the story, the photos, the review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it."
+        [lead]="w.friendly() ? leads.friendly : leads.league"
       />
 
       <!-- The last game of the season is saved: the season can be closed (S10.140) -->
@@ -315,8 +315,12 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           class="wz-where"
           data-where
         >
-          Season {{ w.seasonOfGame() }} · Sat {{ w.dayText() }} · Game
-          {{ g.number || '—' }}
+          @if (w.friendly()) {
+            Season {{ w.seasonOfGame() }} · {{ w.dayText() }} · Friendly game
+          } @else {
+            Season {{ w.seasonOfGame() }} · Sat {{ w.dayText() }} · Game
+            {{ g.number || '—' }}
+          }
         </p>
         <sfl-wizard-summary-bar
           [sides]="w.summary().sides"
@@ -328,7 +332,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
           aria-label="Steps"
         >
           @for (s of w.steps; track s; let i = $index) {
-            <li>
+            <li [hidden]="w.isHidden(i)">
               <button
                 sflBtn
                 size="sm"
@@ -340,7 +344,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                 [title]="w.open()[i] ? '' : 'Finish the steps before it first'"
                 (click)="w.go(i)"
               >
-                {{ i + 1 }} · {{ s }}
+                {{ w.numberOf(i) }} · {{ s }}
                 @switch (w.marks()[i]) {
                   @case ('ok') {
                     <span
@@ -439,6 +443,12 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
 export class AdminWizardPageComponent implements CanLeave {
   protected readonly w = inject(WizardState);
   protected readonly confirmedText = CONFIRMED_TEXT;
+  protected readonly leads = {
+    league:
+      'Step by step: the game, the captains, the draft, the statistics, the goals, the story, the photos, the review. Every change is saved by itself. Confirm sends the game to review; the confirmation of another person publishes it.',
+    friendly:
+      'A friendly game: the captains, the squads, the goals, the assists and the MVP, without positions and the goal order. One person publishes it, and it changes no number of the league. A published one is corrected here, without a revoke.',
+  };
   canLeave() {
     return this.w.canLeave();
   }

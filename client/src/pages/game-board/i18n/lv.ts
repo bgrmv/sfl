@@ -39,6 +39,8 @@ export const LV: GamePageTexts = {
     media: 'Foto un video',
     comments: 'Komentāri',
   },
+  friendly:
+    'Draudzības spēle: tās vārti, punkti un rezultāts līgas ieskaitē netiek ņemti vērā.',
   noOrder: 'Šai spēlei vārtu secība nav pierakstīta.',
   mapHint:
     'Pludmales laukums Jūrmalā: ziemeļu pusē ir jūra, dienvidu pusē – kāpas.',

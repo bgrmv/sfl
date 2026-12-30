@@ -4674,4 +4674,135 @@ describe('AdminWizardPageComponent (S10.67)', () => {
       ).toBeNull();
     });
   });
+
+  describe('a friendly game (S10.228)', () => {
+    const FRIENDLY = 'input[name="wz-kind"][value="friendly"]';
+    const LEAGUE = 'input[name="wz-kind"][value="league"]';
+    const kind = (w: ReturnType<typeof setup>, selector: string) => {
+      w.el
+        .querySelector<HTMLInputElement>(selector)!
+        .dispatchEvent(new Event('change'));
+      w.fixture.detectChanges();
+    };
+    const steps = (w: ReturnType<typeof setup>) =>
+      [...w.el.querySelectorAll('.wz-steps li')]
+        .filter(li => !(li as HTMLElement).hidden)
+        .map(li => li.textContent!.replace(/\s+/g, ' ').trim());
+    const day = (w: ReturnType<typeof setup>, date: string) => {
+      [...w.el.querySelectorAll<HTMLButtonElement>('.day')]
+        .find(
+          b =>
+            !b.classList.contains('blank') &&
+            b.firstChild?.textContent?.trim() === date,
+        )!
+        .click();
+      w.fixture.detectChanges();
+    };
+    const friendly = {
+      ...complete,
+      kind: 'friendly',
+      season: 2027,
+      number: 20261231,
+      playedAt: new Date('2026-12-31'),
+      createdBy: 'ann',
+      version: 4,
+      statistics: complete.statistics.map(l => ({
+        ...l,
+        position: undefined,
+        mvpPlace: l.isMVP ? 1 : undefined,
+      })),
+    };
+    const open = (over = {}) =>
+      setup('held', { season: '2027', number: '20261231' }, [
+        { ...friendly, ...over },
+      ]);
+
+    it('any day of the season can be picked, the day is the number', () => {
+      const w = setup();
+      kind(w, FRIENDLY);
+      day(w, '31');
+      expect(w.store.game()).toMatchObject({
+        kind: 'friendly',
+        number: 20261231,
+        season: 2027,
+      });
+      expect(w.el.textContent).not.toContain('Game 20261231');
+      expect(w.el.querySelector('[data-saturday]')).toBeNull();
+      day(w, '26');
+      expect(w.store.game().number).toBe(20261226);
+      expect(w.el.querySelector('[data-saturday]')).not.toBeNull();
+      expect(w.el.querySelector('#wz-skipped')).toBeNull();
+    });
+
+    it('back to the league, a day that is not a Saturday is left', () => {
+      const w = setup();
+      kind(w, FRIENDLY);
+      day(w, '31');
+      kind(w, LEAGUE);
+      expect(w.store.game().kind).not.toBe('friendly');
+      expect(w.store.game().number).toBeLessThan(54);
+      expect(w.el.querySelector('#wz-skipped')).not.toBeNull();
+    });
+
+    it('has no step of the goal order, and the numbers have no gap', () => {
+      const w = open();
+      const shown = steps(w);
+      expect(shown.join()).not.toContain('Goal order');
+      expect(shown.map(s => s.slice(0, 1))).toEqual(
+        shown.map((_, i) => String(i + 1)),
+      );
+      w.click('4 · Statistics');
+      expect(w.el.querySelector('[data-step-positions]')).toBeNull();
+      w.click('Next');
+      expect(w.state.steps[w.state.step()]).toBe('Story and tags');
+      w.click('Back');
+      expect(w.state.steps[w.state.step()]).toBe('Statistics');
+    });
+
+    it('the kind of a saved game does not change', () => {
+      const w = open();
+      expect(w.el.querySelector(FRIENDLY)!.matches(':disabled')).toBe(true);
+      expect(w.el.querySelector('[data-kind]')!.textContent).toContain(
+        'does not change',
+      );
+      kind(w, LEAGUE);
+      expect(w.store.game().kind).toBe('friendly');
+    });
+
+    it('one person publishes it, not its creator only', () => {
+      const w = open();
+      const button = w.el.querySelector<HTMLButtonElement>('.wz-vote button')!;
+      expect(button.textContent).toContain('Publish');
+      expect(button.disabled).toBe(false);
+      button.click();
+      expect(w.games.confirm).toHaveBeenCalled();
+    });
+
+    it('a published one is corrected as a draft: no question, no lock, no revoke', () => {
+      vi.useFakeTimers();
+      const w = open({
+        status: 'published',
+        confirmations: [{ accountId: 'ann', name: 'Ann', at: 'x' }],
+      });
+      expect(w.dialog.open).not.toHaveBeenCalled();
+      expect(w.el.querySelector('[data-published]')).toBeNull();
+      w.click('4 · Statistics');
+      expect(
+        w.el.querySelector('fieldset.wz-lock')?.matches(':disabled') ?? false,
+      ).toBe(false);
+      try {
+        w.store.updateGameFields({ kornatovskyNote: 'Snow' });
+        w.fixture.detectChanges();
+        vi.advanceTimersByTime(4100);
+        w.fixture.detectChanges();
+        expect(w.games.updateAdditions).not.toHaveBeenCalled();
+        expect(w.games.update).toHaveBeenCalled();
+        expect(w.games.update.mock.calls[0]).toContainEqual(
+          expect.objectContaining({ kind: 'friendly', number: 20261231 }),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

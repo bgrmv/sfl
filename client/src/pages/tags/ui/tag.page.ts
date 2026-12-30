@@ -16,6 +16,7 @@ import { TagsService } from '@entities/tag';
 import { seasonLabel } from '@sfl/domain';
 import type { MediaDTO, TagDTO, TagPageDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
+import { gameName } from '@shared/lib/game-name';
 import { KIT } from '@shared/ui/kit';
 import { catchError, of } from 'rxjs';
 import { DateTextPipe } from '@shared/pipes/date-text.pipe';
@@ -111,7 +112,7 @@ const FIRST = 12;
                         ['/games/details', g.season, g.number] | sflPage
                       "
                     >
-                      {{ season(g.season) }} · Game {{ g.number }}
+                      {{ season(g.season) }} · {{ gameName(g.number) }}
                     </a>
                     <span class="k-muted k-small">
                       {{ g.playedAt | sflDate: 'day' : 'UTC' }}
@@ -206,6 +207,7 @@ export class TagPageComponent {
   );
 
   protected readonly season = seasonLabel;
+  protected readonly gameName = gameName;
   protected readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>(
     'loading',
   );

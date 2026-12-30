@@ -59,6 +59,7 @@ function render(
   staff = false,
   season = '2026',
   duel: (season: number, number: number) => unknown = () => of(null),
+  initGamesStore = vi.fn(),
 ) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -80,7 +81,7 @@ function render(
           useValue: {
             loading: signal(false),
             error: signal(null),
-            initGamesStore: vi.fn(),
+            initGamesStore,
             gamesEntities: signal([g]),
           },
         },
@@ -107,7 +108,7 @@ function render(
   });
   const fixture = TestBed.createComponent(GameBoardPageComponent);
   fixture.componentRef.setInput('season', season);
-  fixture.componentRef.setInput('number', '7');
+  fixture.componentRef.setInput('number', String(g.number));
   fixture.detectChanges();
   // The answer of the duel comes with an effect
   TestBed.tick();
@@ -763,5 +764,32 @@ describe('GameBoardPageComponent: the story of the game (S10.39)', () => {
     const story = block(el)!.querySelector('[data-story]')!;
     expect(story.querySelectorAll('img, b, a')).toHaveLength(0);
     expect(story.textContent).toContain('<b>bold</b> https://example.com');
+  });
+});
+
+describe('the page of a friendly game (S10.228)', () => {
+  const friendly = {
+    ...game([
+      { n: 1, kind: 'head', teamId: 'T1', authorId: 'a', assistIds: ['b'] },
+    ]),
+    number: 20261014,
+    kind: 'friendly',
+    season: 2027,
+  };
+
+  it('opens by its day: the game alone, without the duel, points and neighbours', () => {
+    const duel = vi.fn(() => of(null));
+    const init = vi.fn();
+    const el = render(friendly, false, '2027', duel, init);
+    expect(init).toHaveBeenCalledWith({ season: 2027, number: 20261014 });
+    expect(duel).not.toHaveBeenCalled();
+    expect(el.querySelector('h1')?.textContent).toContain('Friendly game');
+    expect(el.querySelector('[data-friendly]')?.textContent).toContain(
+      'do not count in the league',
+    );
+    expect(el.querySelector('sfl-goal-legend')).toBeNull();
+    expect(el.querySelector('sfl-game-forecast')).toBeNull();
+    expect(el.textContent).not.toContain('20261014');
+    expect(el.textContent).not.toMatch(/order of goals is not recorded/);
   });
 });

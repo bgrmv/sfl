@@ -1,4 +1,4 @@
-import { seasonOf } from '@sfl/domain';
+import { friendlyDay, seasonOf } from '@sfl/domain';
 import { inject } from '@angular/core';
 import {
   patchState,
@@ -49,27 +49,36 @@ export const GamesStore = signalStore(
         patchState(store, { season });
       },
 
-      /** `switchMap` drops the answer of a previous season. */
-      initGamesStore: rxMethod<{ season: number }>(
+      /**
+       * The season, Saturday by Saturday; with the number of a friendly game that game alone
+       * (S10.228). `switchMap` drops the answer of a previous season.
+       */
+      initGamesStore: rxMethod<{ season: number; number?: number }>(
         pipe(
           tap(() => patchState(store, setPending())),
-          switchMap(({ season }) =>
-            gameService.find({ season }).pipe(
-              toResult(),
-              tapResult({
-                ok: games =>
-                  patchState(
-                    store,
-                    setAllEntities(
-                      buildSeasonCards(games, season),
-                      GAMES_ENTITY_CONFIG,
+          switchMap(({ season, number }) => {
+            const friendly = number !== undefined && !!friendlyDay(number);
+            return gameService
+              .find(
+                friendly ? { season, number, kind: 'friendly' } : { season },
+              )
+              .pipe(
+                toResult(),
+                tapResult({
+                  ok: games =>
+                    patchState(
+                      store,
+                      setAllEntities(
+                        friendly ? games : buildSeasonCards(games, season),
+                        GAMES_ENTITY_CONFIG,
+                      ),
+                      setFulfilled(),
                     ),
-                    setFulfilled(),
-                  ),
-                err: error => patchState(store, setError(notify.error(error))),
-              }),
-            ),
-          ),
+                  err: error =>
+                    patchState(store, setError(notify.error(error))),
+                }),
+              );
+          }),
         ),
       ),
     }),

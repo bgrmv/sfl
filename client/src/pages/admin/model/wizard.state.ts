@@ -34,9 +34,11 @@ import {
   gameStage,
   SeasonStore,
   type GameStageMine,
+  type IGameDTO,
   type TPlayerStatisticFinal,
 } from '@entities/game';
 import { GameNoteStore } from '@features/game-note';
+import { gameName } from '@shared/lib/game-name';
 import { AuthService } from '@shared/auth/auth.service';
 import {
   ALL_TIME,
@@ -70,6 +72,9 @@ import {
   statusAfterConfirmation,
   gameAuthor,
   gameWeek,
+  friendlyDay,
+  friendlyNumber,
+  isFriendly,
   isGameDay,
   rowGamePoints,
   playerPointsBreakdown,
@@ -138,6 +143,7 @@ import {
   type EnumPlayerPositionDetail,
   type GameEvent,
   type GameEventKind,
+  type GameKind,
   type HalfPosition,
   type StoryAuthorOption,
   type FanInput,
@@ -226,10 +232,13 @@ export class WizardState {
   readonly rating = inject(RatingSystemStore);
   /** The system of this game: the choice from S26/27, ANCIENT before (S10.127). */
   readonly system = computed(() =>
-    systemOfSeason(
-      this.rating.system(),
-      this.game().season || seasonOf(new Date()),
-    ),
+    // Without positions there is nothing for the other one to count (S10.228)
+    this.friendly()
+      ? ('Ancient' as const)
+      : systemOfSeason(
+          this.rating.system(),
+          this.game().season || seasonOf(new Date()),
+        ),
   );
   /** The system of the captains in their period: a season or the career (S10.127). */
   readonly captainSystem = computed(() =>
@@ -367,7 +376,8 @@ export class WizardState {
   private readonly noteOfGame = computed(() => {
     const { id, season, number, staffNote, kornatovskyNote } = this.game();
     const day = this.pickedDay();
-    return id && season && number && day
+    // The page of the note is of a Saturday of the league
+    return id && season && number && day && !this.friendly()
       ? {
           season,
           number,
@@ -472,10 +482,31 @@ export class WizardState {
   readonly next = computed(() =>
     this.skipped() && this.step() === 0
       ? this.steps.length - 1
-      : Math.min(this.step() + 1, this.steps.length - 1),
+      : Math.min(
+          this.step() + (this.isHidden(this.step() + 1) ? 2 : 1),
+          this.steps.length - 1,
+        ),
   );
+  readonly previous = computed(
+    () => this.step() - (this.isHidden(this.step() - 1) ? 2 : 1),
+  );
+  /** A friendly game has no goal order, so it has no such step (S10.228). */
+  isHidden(step: number) {
+    return step === ORDER_STEP && this.friendly();
+  }
+  /** The number a step is shown with. */
+  numberOf(step: number) {
+    return step > ORDER_STEP && this.isHidden(ORDER_STEP) ? step : step + 1;
+  }
 
   readonly game = this.store.game;
+  /** A friendly game: any day, no positions, one person publishes it (GLOSSARY: Дружеская игра). */
+  readonly friendly = computed(() => isFriendly(this.game()));
+  /** The kind is chosen before the game is created and stays (S10.227). */
+  readonly kindOpen = computed(() => !this.game().id && !this.locked());
+  readonly friendlyOn = computed(
+    () => this.features.isOn('FF_ADMIN_WIZARD_FRIENDLY') || this.friendly(),
+  );
   readonly teams = this.store.teamsEntities;
   readonly players = this.store.playersEntities;
   readonly rows = this.store.statisticsEntities;
@@ -565,9 +596,13 @@ export class WizardState {
     return { positional, rows, teams, game };
   });
   /** The game is counted by halves: S26/27 and later (docs/specs/halves.md). */
-  readonly byHalves = computed(() => isHalvesSeason(this.game().season));
+  readonly byHalves = computed(
+    () => !this.friendly() && isHalvesSeason(this.game().season),
+  );
   /** Positions exist from S26/27 only (S10.127): before it they are not entered nor shown. */
-  readonly hasPositions = computed(() => hasPositions(this.game().season));
+  readonly hasPositions = computed(
+    () => !this.friendly() && hasPositions(this.game().season),
+  );
   /** The breakdown of the points of a player, line by line, for the Review (S10.107). */
   breakdownOf(playerId: string) {
     const { season, halfTimeAfter } = this.game();
@@ -585,7 +620,7 @@ export class WizardState {
   readonly crumb = computed(() => {
     const { id, number, season } = this.game();
     return id && number && season
-      ? `Game ${number} · ${seasonLabel(season)}`
+      ? `${gameName(number)} · ${seasonLabel(season)}`
       : 'New game';
   });
   /** "S26/27", or a dash until the day is picked. */
@@ -596,7 +631,7 @@ export class WizardState {
   readonly title = computed(() => {
     const { number, season } = this.game();
     return number && season
-      ? `Game ${number} · season ${seasonLabel(season)}`
+      ? `${gameName(number)} · season ${seasonLabel(season)}`
       : 'New game';
   });
 
@@ -746,7 +781,12 @@ export class WizardState {
       // Only a complete order is saved (S10.27), so only it counts (P-09, S10.114)
       orderedGoals: this.orderDone() ? this.events().length : 0,
       statistics: rows,
-    }).filter(v => v.rule !== 'P-03');
+    }).filter(
+      v =>
+        v.rule !== 'P-03' &&
+        // A friendly game has no half-time and no order: only the half of a transfer is left
+        (!this.friendly() || !!v.playerId),
+    );
   });
   /**
    * Two goalkeepers (P-10, S10.130): from S26/27 each team has exactly one in each half.
@@ -890,11 +930,13 @@ export class WizardState {
     out.push(
       {
         id: 'number',
-        text: 'A game number and a season',
+        text: this.friendly()
+          ? 'A day and a season'
+          : 'A game number and a season',
         state: state(!!number && !!season),
         hint:
           number && season
-            ? `Game ${number} · ${seasonLabel(season)}`
+            ? `${gameName(number)} · ${seasonLabel(season)}`
             : 'From the date',
         optional: false,
         step: 0,
@@ -975,46 +1017,48 @@ export class WizardState {
         step: 3,
       });
     }
-    out.push({
-      id: 'order',
-      text: 'The goal order',
-      state: state(
-        this.orderDone() && !this.orderRequired(),
-        this.orderErrors().length > 0,
-      ),
-      hint: this.orderErrors().length
-        ? 'The order has a goal the statistics do not have'
-        : this.orderRequired() && !this.events().length
-          ? 'Required: the score of each half comes from the goal order'
-          : !this.orderDone()
-            ? 'The goal order is not complete: it is saved once every goal and assist is placed'
-            : this.events().length
-              ? `All ${this.events().length} goals placed`
-              : 'The game has no goals',
-      optional: false,
-      step: 4,
-    });
+    if (!this.friendly())
+      out.push({
+        id: 'order',
+        text: 'The goal order',
+        state: state(
+          this.orderDone() && !this.orderRequired(),
+          this.orderErrors().length > 0,
+        ),
+        hint: this.orderErrors().length
+          ? 'The order has a goal the statistics do not have'
+          : this.orderRequired() && !this.events().length
+            ? 'Required: the score of each half comes from the goal order'
+            : !this.orderDone()
+              ? 'The goal order is not complete: it is saved once every goal and assist is placed'
+              : this.events().length
+                ? `All ${this.events().length} goals placed`
+                : 'The game has no goals',
+        optional: false,
+        step: 4,
+      });
     // The half-time (S10.104, S10.225) and who played which half; what is not entered yet waits
-    out.push({
-      id: 'halves',
-      text: 'The halves',
-      state: state(
-        halves.length === 0,
-        halves.some(v => !HALVES_STILL_EMPTY.has(v.rule)),
-      ),
-      hint: halves.length
-        ? halves
-            .slice(0, 2)
-            .map(
-              v =>
-                (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
-                HALVES_RULE_MESSAGES[v.rule],
-            )
-            .join(' · ')
-        : 'The half-time is marked, every half has its players',
-      optional: false,
-      step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
-    });
+    if (!this.friendly() || halves.length)
+      out.push({
+        id: 'halves',
+        text: 'The halves',
+        state: state(
+          halves.length === 0,
+          halves.some(v => !HALVES_STILL_EMPTY.has(v.rule)),
+        ),
+        hint: halves.length
+          ? halves
+              .slice(0, 2)
+              .map(
+                v =>
+                  (v.playerId ? `${this.nameOf(v.playerId)}: ` : '') +
+                  HALVES_RULE_MESSAGES[v.rule],
+              )
+              .join(' · ')
+          : 'The half-time is marked, every half has its players',
+        optional: false,
+        step: halves.some(v => HALVES_RULE_STEP[v.rule] === 'order') ? 4 : 3,
+      });
     out.push(
       {
         id: 'mvp',
@@ -1153,6 +1197,7 @@ export class WizardState {
    * plus-minus of the teams, the MVPs.
    */
   readonly publishEffect = computed(() => {
+    if (this.friendly()) return 'No number of the league changes';
     const [a, b] = this.summary().score;
     const d = a - b;
     const sign = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${-x}` : '0');
@@ -1179,7 +1224,7 @@ export class WizardState {
    */
   readonly chance = computed(() => {
     const [first, second] = this.teams();
-    if (!first || !second) return null;
+    if (!first || !second || this.friendly()) return null;
     if (!this.rowsOf(first.id).length || !this.rowsOf(second.id).length)
       return null;
     const system = this.system();
@@ -1226,6 +1271,7 @@ export class WizardState {
       goalkeeperProblems: this.goalkeeperProblems().length,
       hasScoring: this.hasScoring(),
       goals: this.orderDone() ? this.events().length : 0,
+      noOrder: this.friendly(),
       orderProblems: this.orderErrors().length,
       story: !!this.game().description?.trim(),
       ...(this.mediaOn ? { media: this.mediaCount() > 0 } : null),
@@ -1233,14 +1279,18 @@ export class WizardState {
   });
 
   /** The steps that can be opened: each one after the steps before it are done. */
-  readonly open = computed(() => openSteps(this.marks(), this.skipped()));
+  readonly open = computed(() =>
+    openSteps(this.marks(), this.skipped()).map(
+      (open, i) => open && !this.isHidden(i),
+    ),
+  );
   /** What the closed next step waits for, said under the Next button. */
   readonly waitsFor = computed(() => {
     const next = this.next();
     if (next === this.step() || this.open()[next]) return null;
     if (this.skipped()) return 'A skipped week has no squads: go to the review';
     const first = this.marks().findIndex(m => m !== 'ok');
-    return `Finish the step ${first + 1} · ${this.steps[first]} first`;
+    return `Finish the step ${this.numberOf(first)} · ${this.steps[first]} first`;
   });
   /** Opens the step of an item to check, or the last open one on the way to it. */
   openStep(step: number) {
@@ -1485,9 +1535,12 @@ export class WizardState {
     else this.store.updateGame();
   }
 
-  /** The server gives no lease of a published game: its confirmed part is revoked first (S10.97). */
+  /**
+   * The server gives no lease of a published game: its confirmed part is revoked first (S10.97).
+   * Not of a friendly one: it is changed like a draft and stays published (S10.227).
+   */
   readonly published = computed(
-    () => this.game().status === EnumGameStatus.Published,
+    () => this.game().status === EnumGameStatus.Published && !this.friendly(),
   );
 
   private readonly additionsChanged = computed(
@@ -1543,9 +1596,13 @@ export class WizardState {
     const problem =
       first ??
       (taken
-        ? `Game ${taken.number} is already saved on this Saturday`
+        ? this.friendly()
+          ? 'A friendly game is already saved on this day'
+          : `Game ${taken.number} is already saved on this Saturday`
         : !this.game().number || !this.game().season
-          ? 'Pick the Saturday of the game'
+          ? this.friendly()
+            ? 'Pick the day of the game'
+            : 'Pick the Saturday of the game'
           : null);
     const marked = this.marks().findIndex(m => m === 'error');
     const step =
@@ -1751,6 +1808,7 @@ export class WizardState {
     if (!me) return 'Sign in to confirm';
     const refusal = confirmationRefusal(
       {
+        kind: g.kind,
         status: g.status,
         createdBy: g.createdBy,
         editors: g.editors,
@@ -1787,6 +1845,8 @@ export class WizardState {
   readonly confirmEffect = computed(() => {
     if (this.sendsBack())
       return 'Your vote for your change; the creator looks at it and publishes the game';
+    if (this.friendly())
+      return 'It goes on the site at once and changes no number of the league';
     const me = this.auth.user()?.id;
     return me &&
       statusAfterConfirmation(this.game(), me) === EnumGameStatus.Published
@@ -1808,7 +1868,11 @@ export class WizardState {
   });
   /** The word on the button of the vote. */
   readonly confirmLabel = computed(() =>
-    this.sendsBack() ? 'Send back to the author' : 'Confirm',
+    this.friendly()
+      ? 'Publish'
+      : this.sendsBack()
+        ? 'Send back to the author'
+        : 'Confirm',
   );
 
   readonly historyOn = computed(() => this.features.isOn('FF_ADMIN_HISTORY'));
@@ -1958,8 +2022,9 @@ export class WizardState {
   >([]);
 
   // ---- the captains tournament (S10.136): pairs suggested from the games of the season
-  readonly tournamentOn = computed(() =>
-    this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT'),
+  readonly tournamentOn = computed(
+    () =>
+      this.features.isOn('FF_PUBLIC_CAPTAINS_TOURNAMENT') && !this.friendly(),
   );
   /** Captains who did not come this Saturday: left out of the suggestions. */
   readonly absentCaptains = signal<ReadonlySet<string>>(new Set());
@@ -2054,11 +2119,62 @@ export class WizardState {
     }
     return out;
   });
-  readonly takenDays = computed(() => [...this.otherGames().keys()]);
+  /** The other friendly games of the season: a day holds one of them, beside a game of the league. */
+  private readonly friendlyGames = signal<readonly IGameDTO[]>([]);
+  private readonly loadFriendly = effect(onCleanup => {
+    const season = this.game().season;
+    if (!this.friendly() || !season) return;
+    const sub = this.gameApi
+      .find({ season, kind: 'friendly' })
+      .pipe(catchError(() => of([])))
+      .subscribe(games => this.friendlyGames.set(games));
+    onCleanup(() => sub.unsubscribe());
+  });
+  private readonly otherFriendly = computed(() => {
+    const own = this.game().id;
+    return new Map(
+      this.friendlyGames()
+        .filter(g => g.id !== own)
+        .flatMap(g => {
+          const day = friendlyDay(g.number);
+          return day
+            ? [[Date.parse(day), { number: g.number, season: g.season }]]
+            : [];
+        }) as [number, { number: number; season: number }][],
+    );
+  });
+  private readonly takenBy = computed(() =>
+    this.friendly() ? this.otherFriendly() : this.otherGames(),
+  );
+  readonly takenDays = computed(() => [...this.takenBy().keys()]);
+  /** A friendly game on a Saturday: said, not refused (S10.228). */
+  readonly onSaturday = computed(() => {
+    const day = this.pickedDay();
+    return this.friendly() && !!day && isGameDay(day);
+  });
+  setKind(kind: GameKind) {
+    if (!this.kindOpen() || (kind === 'friendly') === this.friendly()) return;
+    const day = this.pickedDay();
+    // A friendly game keeps no goal order: a half placed one would wait forever
+    this.store.updateGameFields(
+      kind === 'friendly' ? { kind, events: [] } : { kind },
+    );
+    if (kind === 'friendly') {
+      if (this.skipped()) this.setSkipped(false);
+      this.setDay(day ?? defaultGameDay(new Date(), this.working.season()));
+      return;
+    }
+    this.setDay(
+      day && isGameDay(day)
+        ? day
+        : defaultGameDay(new Date(), this.working.season()),
+    );
+    this.leaveTakenDefault();
+  }
   /** The saved game on the chosen Saturday, if it is not this one. */
   readonly takenGame = computed(() => {
     const day = this.pickedDay();
-    return day ? (this.otherGames().get(day.getTime()) ?? null) : null;
+    return day ? (this.takenBy().get(day.getTime()) ?? null) : null;
   });
 
   /** The picker works with UTC midnight; a game is stored at noon of its local day. */
@@ -2068,7 +2184,7 @@ export class WizardState {
     const day = new Date(
       Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()),
     );
-    return isGameDay(day) ? day : null;
+    return this.friendly() || isGameDay(day) ? day : null;
   });
   readonly seasonName = seasonLabel;
   readonly dayText = computed(() => {
@@ -2085,7 +2201,7 @@ export class WizardState {
    */
   private leaveTakenDefault() {
     if (this.store.mode() !== EnumGameMode.Create || this.game().id) return;
-    if (this.askedDay()) return;
+    if (this.askedDay() || this.friendly()) return;
     const picked = this.pickedDay();
     if (!picked) return;
     const season = seasonOf(picked);
@@ -2110,7 +2226,7 @@ export class WizardState {
         12,
       ),
       season: seasonOf(day),
-      number: gameWeek(day),
+      number: this.friendly() ? friendlyNumber(day) : gameWeek(day),
     });
   }
   setSkipped(skipped: boolean) {

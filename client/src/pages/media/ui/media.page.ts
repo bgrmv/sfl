@@ -21,6 +21,7 @@ import { gameTag, gameTagSpellings, seasonLabel } from '@sfl/domain';
 import type { MediaDTO, MediaFolders, TagDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { FeatureService, KIT, type SelectOption } from '@shared/ui/kit';
+import { gameName } from '@shared/lib/game-name';
 import {
   type AlbumFilter,
   alsoOn,
@@ -138,7 +139,7 @@ interface Chip {
                     [attr.aria-pressed]="f().game === g.gameId"
                     (click)="toggleGame(g.gameId)"
                   >
-                    Game {{ g.number }} · {{ g.total }}
+                    {{ gameName(g.number) }} · {{ g.total }}
                   </button>
                 </li>
               }
@@ -295,6 +296,7 @@ interface Chip {
   `,
 })
 export class MediaPageComponent {
+  protected readonly gameName = gameName;
   private readonly media = inject(MediaService);
   private readonly tagsApi = inject(TagsService);
   private readonly playersStore = inject(PlayersStore);
@@ -488,7 +490,7 @@ export class MediaPageComponent {
       const id = photo.gameId ?? 'none';
       const group = groups.get(id) ?? {
         id,
-        title: photo.gameId ? `Game ${numbers.get(id) ?? '?'}` : 'No game',
+        title: photo.gameId ? gameName(numbers.get(id) ?? '?') : 'No game',
         photos: [],
       };
       group.photos.push(photo);

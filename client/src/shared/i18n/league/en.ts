@@ -1,11 +1,13 @@
+import { friendlyDay } from '@sfl/domain';
 import { numberText, plural } from '../words';
 
 const count = (n: number, one: string, other: string) =>
   `${numberText(n)} ${plural('en', n, { one, other })}`;
 
 export const EN = {
-  /** The number as it is, also from the address of the page */
-  game: (number: number | string) => `Game ${number}`,
+  /** The number as it is, also from the address of the page; a friendly game has none (S10.228). */
+  game: (number: number | string) =>
+    friendlyDay(Number(number)) ? 'Friendly game' : `Game ${number}`,
   /** Before the name of the captain; `sfl-team-name` makes this part quiet. */
   teamPrefix: 'Team ',
   colors: { yellow: 'Yellow', red: 'Red' },

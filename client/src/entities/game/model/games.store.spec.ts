@@ -110,4 +110,17 @@ describe('GamesStore', () => {
     expect(store.gamesEntities()[1].id).toBe('real-2');
     expect(store.gamesEntities().every(g => g.season === 2025)).toBe(true);
   });
+
+  it('the number of a friendly game loads that game alone (S10.228)', () => {
+    const friendly = { ...played(20261231), kind: 'friendly' };
+    find.mockReturnValue(of([friendly]));
+    const store = TestBed.inject(GamesStore);
+    store.initGamesStore({ season: 2027, number: 20261231 });
+    expect(find).toHaveBeenCalledWith({
+      season: 2027,
+      number: 20261231,
+      kind: 'friendly',
+    });
+    expect(store.gamesEntities()).toEqual([friendly]);
+  });
 });

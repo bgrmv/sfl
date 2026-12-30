@@ -3,7 +3,13 @@ import {
   openingSeason,
 } from '@shared/store/preferences.store';
 import { steadyLoading } from '@shared/ui/kit';
-import { saturdaysOfSeason, seasonLabel, seasonOf } from '@sfl/domain';
+import {
+  friendlyDay,
+  placeInSeason,
+  saturdaysOfSeason,
+  seasonLabel,
+  seasonOf,
+} from '@sfl/domain';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, startWith, switchMap } from 'rxjs';
 import {
@@ -243,7 +249,7 @@ import { GamesSeasonComponent } from './games-season';
             [covers]="covers()"
           />
         } @else if (shown() === 'goals') {
-          <sfl-games-course [games]="published()" />
+          <sfl-games-course [games]="leagueOnly()" />
         } @else if (!rows().length) {
           <sfl-state
             icon="search"
@@ -300,10 +306,10 @@ import { GamesSeasonComponent } from './games-season';
                       <a
                         class="k-link"
                         [routerLink]="
-                          ['/games/details', g.season, g.number] | sflPage
+                          ['/games/details', g.season, g.no] | sflPage
                         "
                       >
-                        {{ league().game(g.number) }}
+                        {{ league().game(g.no) }}
                       </a>
                       @if (g.draft) {
                         <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
@@ -444,12 +450,24 @@ export class GamesBoardPageComponent {
   protected readonly showDrafts = computed(
     () => this.canDrafts() && this.drafts(),
   );
+  /** The friendly games stand between the Saturdays by their day (S10.228). */
+  private readonly withFriendly = computed(() =>
+    this.features.isOn('FF_PUBLIC_GAMES_FRIENDLY'),
+  );
   protected readonly portion = GAMES_PORTION;
   protected readonly feed = new GamesFeed<IGameDTO>(
     (season, offset) =>
-      this.showDrafts()
-        ? this.service.findPublished(season, offset, GAMES_PORTION, true)
-        : this.service.findPublished(season, offset),
+      this.withFriendly()
+        ? this.service.findPublished(
+            season,
+            offset,
+            GAMES_PORTION,
+            this.showDrafts(),
+            'all',
+          )
+        : this.showDrafts()
+          ? this.service.findPublished(season, offset, GAMES_PORTION, true)
+          : this.service.findPublished(season, offset),
     GAMES_PORTION,
   );
   protected readonly loading = steadyLoading(this.feed.first);
@@ -465,7 +483,10 @@ export class GamesBoardPageComponent {
       const season = Number(this.season());
       // The ribbon wants the whole season; the list comes in portions
       this.store.initGamesStore({ season });
-      this.feed.open(season, this.showDrafts() ? 'drafts' : '');
+      this.feed.open(
+        season,
+        `${this.showDrafts() ? 'drafts' : ''}${this.withFriendly() ? ' friendly' : ''}`,
+      );
     });
     // Scrolling to the end asks the next portion (a browser without the observer has the button)
     const destroy = inject(DestroyRef);
@@ -618,11 +639,15 @@ export class GamesBoardPageComponent {
    * shown only to them when they tick Drafts (S10.30).
    */
   protected readonly published = computed(() => this.cards(this.feed.items()));
+  /** The view Goals is of the league (S10.228). */
+  protected readonly leagueOnly = computed(() =>
+    this.published().filter(g => !friendlyDay(g.number)),
+  );
   /** The whole season, oldest first; the store has it for the ribbon too. */
   protected readonly whole = computed(() => {
     const all = this.cards(this.store.gamesEntities());
     // The whole season did not come: what the list has is better than nothing
-    return (all.length ? all : [...this.published()]).sort(
+    return (all.length ? all : [...this.leagueOnly()]).sort(
       (a, b) => a.number - b.number,
     );
   });
@@ -658,7 +683,9 @@ export class GamesBoardPageComponent {
 
   private readonly list = computed(() =>
     this.published().map(g => ({
-      number: g.number,
+      // To sort by; the row is named by `no`
+      number: placeInSeason(g.number),
+      no: g.number,
       season: g.season,
       date: g.date,
       a: g.score[0],

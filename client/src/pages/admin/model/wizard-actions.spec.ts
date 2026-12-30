@@ -278,3 +278,18 @@ describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
     );
   });
 });
+
+describe('a friendly game skips the step of the goal order (S10.228)', () => {
+  it('Back and Next name the steps by the numbers shown', () => {
+    const actions = wizardActions({
+      ...base,
+      step: 3,
+      next: 5,
+      previous: 2,
+      numberOf: step => (step > 4 ? step : step + 1),
+      nextOpen: true,
+    });
+    expect(actions.find(a => a.id === 'next')?.hint).toContain('5 · Review');
+    expect(actions.find(a => a.id === 'back')?.hint).toContain('3 · Draft');
+  });
+});

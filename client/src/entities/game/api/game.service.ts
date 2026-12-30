@@ -17,6 +17,7 @@ import {
   type GameAdditions,
   type GameDuel,
   type GameHistoryDTO,
+  type GameKind,
   type GameTodoInput,
   type GameTodoPatch,
   type GameTodoReplyInput,
@@ -60,7 +61,10 @@ export class GameService {
       .pipe(checkedResponse(gameSchema, 'GET games/:id'), asGame);
   }
 
-  public find(filter: Partial<IGameDTO> = {}): Observable<IGameDTO[]> {
+  /** The games of the league; the friendly ones come only when `kind` asks for them (S10.227). */
+  public find(
+    filter: Omit<Partial<IGameDTO>, 'kind'> & { kind?: GameKind | 'all' } = {},
+  ): Observable<IGameDTO[]> {
     return this.httpService
       .get<unknown>('games', filter)
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
@@ -68,13 +72,14 @@ export class GameService {
 
   /**
    * A portion of the public list of a season, newest first (S10.102): only published games;
-   * `drafts` adds the drafts for the staff (S10.30).
+   * `drafts` adds the drafts for the staff (S10.30), `kind` the friendly games (S10.228).
    */
   public findPublished(
     season: number,
     offset: number,
     limit = GAMES_PORTION,
     drafts = false,
+    kind?: 'all',
   ): Observable<IGameDTO[]> {
     return this.httpService
       .get<unknown>('games', {
@@ -85,6 +90,7 @@ export class GameService {
         offset,
         // The drafts too, for the staff: the server ignores it for anyone else (S10.30)
         ...(drafts ? { drafts: '1' } : {}),
+        ...(kind ? { kind } : {}),
       })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
   }

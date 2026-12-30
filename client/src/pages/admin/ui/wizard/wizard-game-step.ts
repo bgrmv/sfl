@@ -124,6 +124,48 @@ import { WizardStoryComponent } from './wizard-story';
       align-items: center;
       color: var(--sfl-neg);
     }
+    .g-kind {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 8px var(--sfl-gap);
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .g-kind legend {
+      margin-bottom: 8px;
+      padding: 0;
+    }
+    .g-kind label {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      font-size: var(--sfl-fs-sm);
+      color: var(--sfl-muted);
+      background: var(--sfl-surface);
+      border: 1px solid var(--sfl-border);
+      border-radius: var(--sfl-radius);
+      cursor: pointer;
+    }
+    .g-kind label.on {
+      border-color: var(--sfl-accent);
+    }
+    .g-kind:disabled label {
+      cursor: not-allowed;
+    }
+    .g-kind input {
+      flex: none;
+      margin-top: 3px;
+      accent-color: var(--sfl-accent);
+    }
+    .g-kind b {
+      display: block;
+      font: 600 var(--sfl-fs-h3) var(--sfl-font-head);
+      letter-spacing: 0.04em;
+      color: var(--sfl-text);
+    }
     /* A week without a game: rare, a quiet line at the end */
     .g-skip {
       display: flex;
@@ -155,6 +197,37 @@ import { WizardStoryComponent } from './wizard-story';
     }
   `,
   template: `
+    @if (w.friendlyOn()) {
+      <div data-kind>
+        <fieldset
+          class="g-kind"
+          [disabled]="!w.kindOpen()"
+        >
+          <legend class="g-h">Kind of the game</legend>
+          @for (k of kinds; track k.key) {
+            <label [class.on]="(k.key === 'friendly') === w.friendly()">
+              <input
+                type="radio"
+                name="wz-kind"
+                [value]="k.key"
+                [checked]="(k.key === 'friendly') === w.friendly()"
+                (change)="w.setKind(k.key)"
+              />
+              <span>
+                <b>{{ k.name }}</b>
+                {{ k.text }}
+              </span>
+            </label>
+          }
+        </fieldset>
+        @if (w.game().id) {
+          <p class="k-hint">
+            The kind was chosen when the game was created and does not change:
+            the league counts one and not the other.
+          </p>
+        }
+      </div>
+    }
     <div class="g-grid">
       <section
         class="g-col"
@@ -174,12 +247,23 @@ import { WizardStoryComponent } from './wizard-story';
             id="wz-number"
             class="g-no"
           >
-            {{ w.game().number || '—' }}
+            @if (w.friendly()) {
+              <sfl-icon
+                name="calendar"
+                [size]="22"
+              />
+            } @else {
+              {{ w.game().number || '—' }}
+            }
           </span>
           <span class="g-sum-text">
             <b>{{ w.dayText() }}</b>
             <span>
-              Game of {{ w.weeks() }} · the number comes from the date
+              @if (w.friendly()) {
+                Friendly game · the day stands instead of a number
+              } @else {
+                Game of {{ w.weeks() }} · the number comes from the date
+              }
             </span>
           </span>
         </div>
@@ -191,9 +275,19 @@ import { WizardStoryComponent } from './wizard-story';
             [season]="w.game().season || w.working.season()"
             [value]="w.pickedDay()"
             [taken]="w.takenDays()"
+            [anyDay]="w.friendly()"
             (valueChange)="w.setDay($event)"
           />
         </fieldset>
+        @if (w.onSaturday()) {
+          <p
+            class="k-hint"
+            role="status"
+            data-saturday
+          >
+            It is a day of a league game. A friendly game can stand beside it.
+          </p>
+        }
         @if (w.takenGame(); as t) {
           <p
             class="g-alert"
@@ -205,8 +299,13 @@ import { WizardStoryComponent } from './wizard-story';
               [size]="16"
             />
             <span>
-              Game {{ t.number }} of {{ w.seasonName(t.season) }} is already
-              saved on this Saturday. Pick another day or
+              @if (w.friendly()) {
+                A friendly game is already saved on this day.
+              } @else {
+                Game {{ t.number }} of {{ w.seasonName(t.season) }} is already
+                saved on this Saturday.
+              }
+              Pick another day or
               <a [routerLink]="['/admin/wizard', t.season, t.number] | sflPage">
                 open it
               </a>
@@ -292,26 +391,40 @@ import { WizardStoryComponent } from './wizard-story';
         </section>
       </div>
     </div>
-    <label
-      class="g-skip"
-      [class.on]="w.skipped()"
-    >
-      <input
-        id="wz-skipped"
-        class="k-box"
-        type="checkbox"
-        [checked]="w.skipped()"
-        [disabled]="w.locked()"
-        (change)="w.setSkipped($any($event.target).checked)"
-      />
-      <b>No game this week</b>
-      <span>
-        Skipped: no squads, outside every rating. The week keeps its number.
-      </span>
-    </label>
+    @if (!w.friendly()) {
+      <label
+        class="g-skip"
+        [class.on]="w.skipped()"
+      >
+        <input
+          id="wz-skipped"
+          class="k-box"
+          type="checkbox"
+          [checked]="w.skipped()"
+          [disabled]="w.locked()"
+          (change)="w.setSkipped($any($event.target).checked)"
+        />
+        <b>No game this week</b>
+        <span>
+          Skipped: no squads, outside every rating. The week keeps its number.
+        </span>
+      </label>
+    }
   `,
 })
 export class WizardGameStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly kinds = [
+    {
+      key: 'league',
+      name: 'League game',
+      text: 'A Saturday; counts in the rating and the statistics.',
+    },
+    {
+      key: 'friendly',
+      name: 'Friendly game',
+      text: 'Any day; stands in Games and counts for nothing.',
+    },
+  ] as const;
   protected readonly reviewMax = REVIEW_NOTE_MAX;
 }

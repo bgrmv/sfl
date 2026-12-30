@@ -26,7 +26,9 @@ interface Cell {
   selected: boolean;
   taken: boolean;
   first: boolean;
-  /** A Saturday outside the season the picker is held to. */
+  /** Can be pressed: a Saturday, or any day of a friendly game (S10.228). */
+  open: boolean;
+  /** A day outside the season the picker is held to. */
   outside: boolean;
   week: number;
   label: string;
@@ -102,6 +104,14 @@ interface Cell {
       font-variant-numeric: tabular-nums;
       cursor: not-allowed;
     }
+    .day.open {
+      color: var(--sfl-text);
+      border-color: var(--sfl-chip);
+      cursor: pointer;
+    }
+    .day.open:hover {
+      border-color: var(--sfl-accent);
+    }
     .day.sat {
       color: var(--sfl-accent);
       background: var(--sfl-surface-2);
@@ -114,14 +124,14 @@ interface Cell {
     .day.sat:hover {
       border-color: var(--sfl-accent);
     }
-    .day.sat.taken {
+    .day.taken {
       color: var(--sfl-muted);
       background: transparent;
       border-style: dashed;
       text-decoration: line-through;
       cursor: not-allowed;
     }
-    .day.sat.outside {
+    .day.outside {
       color: var(--sfl-muted);
       background: transparent;
       opacity: 0.45;
@@ -166,7 +176,9 @@ interface Cell {
     <div
       class="head"
       role="group"
-      aria-label="Game date, Saturdays only"
+      [attr.aria-label]="
+        anyDay() ? 'Game date, any day' : 'Game date, Saturdays only'
+      "
     >
       <button
         type="button"
@@ -209,13 +221,14 @@ interface Cell {
           <button
             type="button"
             class="day"
+            [class.open]="c.open"
             [class.sat]="c.saturday"
             [class.selected]="c.selected"
             [class.taken]="c.taken"
             [class.first]="c.first"
             [class.outside]="c.outside"
-            [disabled]="!c.saturday || c.taken || c.outside"
-            [attr.aria-pressed]="c.saturday ? c.selected : null"
+            [disabled]="!c.open || c.taken || c.outside"
+            [attr.aria-pressed]="c.open ? c.selected : null"
             [attr.aria-label]="c.label"
             (click)="pick(c)"
           >
@@ -233,8 +246,13 @@ interface Cell {
       }
     </div>
     <p class="hint">
-      Small number: game number. Underline: game 1 of the season. Crossed out: a
-      game is already saved on that day.
+      @if (anyDay()) {
+        Any day of the season. Yellow: a Saturday of the league. Crossed out: a
+        friendly game is already saved on that day.
+      } @else {
+        Small number: game number. Underline: game 1 of the season. Crossed out:
+        a game is already saved on that day.
+      }
     </p>
   `,
 })
@@ -243,6 +261,8 @@ export class SaturdayPickerComponent {
   readonly value = model<Date | null>(null);
   /** The Saturdays (UTC midnight, ms) that already have a saved game; the chosen one stays free. */
   readonly taken = input<readonly number[]>([]);
+  /** A friendly game is played on any day (S10.228); its `taken` are the friendly games. */
+  readonly anyDay = input(false);
   /**
    * The season the date must stay in (S10.103): its Saturdays only, from the first Saturday
    * from 1 December to the last before the next season; `null` for any Saturday.
@@ -252,7 +272,13 @@ export class SaturdayPickerComponent {
     const season = this.season();
     if (!season) return null;
     const days = saturdaysOfSeason(season);
-    return { first: days[0], last: days[days.length - 1] };
+    return {
+      first: days[0],
+      // The days after the last Saturday are still of the season
+      last: this.anyDay()
+        ? new Date(seasonStart(season + 1).getTime() - 86_400_000)
+        : days[days.length - 1],
+    };
   });
   private readonly monthOf = (d: Date) =>
     d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -290,6 +316,7 @@ export class SaturdayPickerComponent {
     const chosen = this.value()?.getTime();
     const taken = new Set(this.taken());
     const b = this.bounds();
+    const anyDay = this.anyDay();
     const out: Cell[] = [];
     for (let i = 0; i < lead; i++) {
       out.push({
@@ -297,6 +324,7 @@ export class SaturdayPickerComponent {
         date: new Date(Date.UTC(year, month, 1 - lead + i)),
         day: 0,
         saturday: false,
+        open: false,
         selected: false,
         taken: false,
         first: false,
@@ -308,30 +336,40 @@ export class SaturdayPickerComponent {
     for (let day = 1; day <= days; day++) {
       const date = new Date(Date.UTC(year, month, day));
       const saturday = isGameDay(date);
+      const open = saturday || anyDay;
       const season = seasonOf(date);
       const week = gameWeek(date);
       const text = `${day} ${monthName(month)} ${year}`;
       const busy =
-        saturday && date.getTime() !== chosen && taken.has(date.getTime());
+        open && date.getTime() !== chosen && taken.has(date.getTime());
       const game = `game ${week} of season ${seasonLabel(season)}`;
-      const outside = saturday && !!b && (date < b.first || date > b.last);
+      const outside = open && !!b && (date < b.first || date > b.last);
       out.push({
         blank: false,
         date,
         day,
         saturday,
-        selected: saturday && date.getTime() === chosen,
+        open,
+        selected: open && date.getTime() === chosen,
         taken: busy,
         first: saturday && date.getTime() === seasonStart(season).getTime(),
         outside,
         week,
-        label: !saturday
-          ? `${text}, not a game day`
-          : outside
-            ? `Saturday ${text}, outside season ${seasonLabel(this.season()!)}`
-            : busy
-              ? `Saturday ${text}, ${game} is already saved`
-              : `Saturday ${text}, ${game}`,
+        label: anyDay
+          ? `${text}${saturday ? ', a Saturday of the league' : ''}${
+              outside
+                ? `, outside season ${seasonLabel(this.season()!)}`
+                : busy
+                  ? ', a friendly game is already saved'
+                  : ''
+            }`
+          : !saturday
+            ? `${text}, not a game day`
+            : outside
+              ? `Saturday ${text}, outside season ${seasonLabel(this.season()!)}`
+              : busy
+                ? `Saturday ${text}, ${game} is already saved`
+                : `Saturday ${text}, ${game}`,
       });
     }
     return out;
@@ -345,7 +383,6 @@ export class SaturdayPickerComponent {
   }
 
   protected pick(cell: Cell) {
-    if (cell.saturday && !cell.taken && !cell.outside)
-      this.value.set(cell.date);
+    if (cell.open && !cell.taken && !cell.outside) this.value.set(cell.date);
   }
 }

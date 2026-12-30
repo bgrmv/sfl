@@ -10,7 +10,14 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { openTodos, sendsBack, statusAfterConfirmation } from '@sfl/domain';
+import {
+  friendlyDay,
+  isFriendly,
+  openTodos,
+  placeInSeason,
+  sendsBack,
+  statusAfterConfirmation,
+} from '@sfl/domain';
 import { scoreSides, ScoreLineComponent, type IGameDTO } from '@entities/game';
 import { AuthService } from '@shared/auth/auth.service';
 import { dayText } from '@shared/lib/dates';
@@ -347,12 +354,16 @@ interface MainAction {
                     class="game"
                     [class.opened]="open"
                     [attr.data-row]="r.key"
-                    [attr.data-number]="r.number"
+                    [attr.data-number]="r.no"
                     [attr.aria-busy]="r.id && busy() === r.id ? 'true' : null"
                   >
                     <td role="cell">
-                      <span class="k-visually-hidden">Game</span>
-                      <span class="no">{{ r.number }}</span>
+                      @if (r.friendly) {
+                        <sfl-badge tone="outline">Friendly</sfl-badge>
+                      } @else {
+                        <span class="k-visually-hidden">Game</span>
+                        <span class="no">{{ r.no }}</span>
+                      }
                     </td>
                     <td
                       role="cell"
@@ -382,12 +393,17 @@ interface MainAction {
                               [class.given]="c.count > 0"
                               aria-hidden="true"
                             ></span>
-                            <span
-                              class="bar"
-                              [class.given]="c.count > 1"
-                              aria-hidden="true"
-                            ></span>
-                            <span class="of">{{ c.count }} of 2</span>
+                            <!-- One person publishes a friendly game (S10.227) -->
+                            @if (!r.friendly) {
+                              <span
+                                class="bar"
+                                [class.given]="c.count > 1"
+                                aria-hidden="true"
+                              ></span>
+                            }
+                            <span class="of">
+                              {{ c.count }} of {{ r.friendly ? 1 : 2 }}
+                            </span>
                           </span>
                           @if (c.names && s.key === 'work') {
                             <span>{{ c.names }}</span>
@@ -417,7 +433,7 @@ interface MainAction {
                           >
                             {{ r.toCheck }} to check
                             <span class="k-visually-hidden">
-                              in game {{ r.number }}
+                              in {{ r.name }}
                             </span>
                           </button>
                         }
@@ -442,7 +458,7 @@ interface MainAction {
                               [variant]="m.variant"
                               [routerLink]="m.link | sflPage"
                               [queryParams]="m.query"
-                              [attr.aria-label]="m.label + ' game ' + r.number"
+                              [attr.aria-label]="m.label + ' ' + r.name"
                             >
                               {{ m.label }}
                             </a>
@@ -453,7 +469,7 @@ interface MainAction {
                               data-main
                               type="button"
                               [disabled]="!!busy()"
-                              [attr.aria-label]="m.label + ' game ' + r.number"
+                              [attr.aria-label]="m.label + ' ' + r.name"
                               (click)="act('confirm', r)"
                             >
                               {{ m.label }}
@@ -462,7 +478,7 @@ interface MainAction {
                         }
                         @if (r.more.length) {
                           <sfl-more-menu
-                            [label]="'More actions for game ' + r.number"
+                            [label]="'More actions for ' + r.name"
                             [items]="r.more"
                             (picked)="act($event, r)"
                           />
@@ -655,7 +671,13 @@ export class AdminGamesListComponent {
       key: g?.id ?? `missing-${item.number}`,
       id: g?.id,
       game: g,
-      number: item.number,
+      // To sort by; the row is named by `no`
+      number: placeInSeason(item.number),
+      no: item.number,
+      friendly: !!friendlyDay(item.number),
+      name: friendlyDay(item.number)
+        ? `the friendly game of ${dayText(item.iso)}`
+        : `game ${item.number}`,
       today: !!item.today,
       date: dayText(g?.playedAt ?? item.iso),
       sides: g ? this.sidesOf(g) : null,
@@ -735,6 +757,7 @@ export class AdminGamesListComponent {
   private voteOf(g: IGameDTO) {
     const me = this.me()!;
     if (sendsBack(g, me)) return 'Send back';
+    if (isFriendly(g)) return 'Publish';
     return statusAfterConfirmation(g, me) === 'published'
       ? 'Confirm'
       : 'Send to review';
@@ -755,7 +778,7 @@ export class AdminGamesListComponent {
         // The confirmed part of a published game waits for a revoke (S10.226)
         label: !this.canEdit()
           ? 'Check'
-          : g.status === 'published'
+          : g.status === 'published' && !isFriendly(g)
             ? 'Add photos or text'
             : 'Edit',
         link: wizard,

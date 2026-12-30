@@ -1,3 +1,4 @@
+import { friendlyDay } from '@sfl/domain';
 import { numberText, plural } from '../words';
 import type { LeagueTexts } from './en';
 
@@ -5,7 +6,8 @@ const count = (n: number, zero: string, one: string, other: string) =>
   `${numberText(n)} ${plural('lv', n, { zero, one, other })}`;
 
 export const LV: LeagueTexts = {
-  game: number => `${number}. spēle`,
+  game: number =>
+    friendlyDay(Number(number)) ? 'Draudzības spēle' : `${number}. spēle`,
   teamPrefix: 'Komanda ',
   colors: { yellow: 'Dzeltenie', red: 'Sarkanie' },
   outcomes: {

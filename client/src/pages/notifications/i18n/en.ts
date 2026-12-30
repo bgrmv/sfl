@@ -1,3 +1,4 @@
+import { friendlyDay } from '@sfl/domain';
 import type { NotificationFolder, NotificationKind } from '@sfl/schemas';
 
 type Folder = NotificationFolder | 'all';
@@ -24,6 +25,10 @@ export interface NotificationTexts {
   tryAgain: string;
 }
 
+/** A friendly game has a day instead of a number (S10.228). */
+const named = (game: number) =>
+  friendlyDay(game) ? 'The friendly game' : `Game ${game}`;
+
 export const EN: NotificationTexts = {
   title: 'Notifications',
   lead: 'What other people did with the games you fill and check. One line for a game: something new moves it up.',
@@ -46,15 +51,15 @@ export const EN: NotificationTexts = {
   nothingHere: 'Nothing here',
   nothingYet: 'No notifications yet',
   kinds: {
-    confirm: game => `Game ${game} waits for your confirmation`,
-    returned: game => `Game ${game} came back to you with changes`,
-    question: game => `Game ${game} has a question or a comment for you`,
-    reply: game => `Game ${game}: an answer under your item`,
-    closed: game => `Game ${game}: your item was closed`,
-    changed: game => `Game ${game} changed`,
-    'vote-lost': game => `Game ${game} changed, your vote was taken back`,
-    published: game => `Game ${game} is published`,
-    revoked: game => `Game ${game} is no longer published`,
+    confirm: game => `${named(game)} waits for your confirmation`,
+    returned: game => `${named(game)} came back to you with changes`,
+    question: game => `${named(game)} has a question or a comment for you`,
+    reply: game => `${named(game)}: an answer under your item`,
+    closed: game => `${named(game)}: your item was closed`,
+    changed: game => `${named(game)} changed`,
+    'vote-lost': game => `${named(game)} changed, your vote was taken back`,
+    published: game => `${named(game)} is published`,
+    revoked: game => `${named(game)} is no longer published`,
   },
   times: count => `${count} times`,
   by: name => `by ${name}`,
