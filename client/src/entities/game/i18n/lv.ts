@@ -6,6 +6,7 @@ export const LV: GameTexts = {
   comeback: score => `Uzvara, atspēlējoties no ${score}`,
   draw: 'Neizšķirts',
   cleanSheet: 'Bez ielaistiem vārtiem',
+  looks: { 'new-year': 'Jaungada spēle' },
   noMvp: 'Bez MVP',
   stages: {
     next: {

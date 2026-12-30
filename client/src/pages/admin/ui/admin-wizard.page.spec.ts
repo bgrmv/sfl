@@ -4928,5 +4928,25 @@ describe('AdminWizardPageComponent (S10.67)', () => {
         expect(w.state.players().map(p => p.id)).not.toContain('uzoe');
       });
     });
+
+    it('the look is an addition: a published game of the league takes it without a revoke (S10.230)', () => {
+      const w = setup('held', { season: '2026', number: '3' }, [
+        {
+          ...complete,
+          status: 'published',
+          playedAt: new Date(complete.playedAt),
+        },
+      ]);
+      w.state.go(0);
+      w.fixture.detectChanges();
+      const select = w.el.querySelector<HTMLSelectElement>('#wz-look')!;
+      expect(select.value).toBe('plain');
+      expect(select.disabled).toBe(false);
+      select.value = 'new-year';
+      select.dispatchEvent(new Event('change'));
+      w.fixture.detectChanges();
+      expect(w.store.additions()).toEqual({ look: 'new-year' });
+      expect(w.store.hasConfirmedChanges()).toBe(false);
+    });
   });
 });

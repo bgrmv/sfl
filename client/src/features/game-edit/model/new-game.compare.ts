@@ -50,6 +50,7 @@ const gameView = (game: TGameFinal, teams: { id: string }[]) => ({
   description: game.description?.trim() ?? '',
   storyAuthorId: game.storyAuthorId ?? null,
   staffNote: game.staffNote?.trim() ?? '',
+  look: game.look ?? 'plain',
   halfTimeAfter: game.halfTimeAfter ?? null,
   finalScore: game.finalScore ?? null,
   fanIds: game.fanIds ?? [],
@@ -84,6 +85,7 @@ const additionView = (
   storyAuthorId: game.storyAuthorId ?? null,
   staffNote: game.staffNote?.trim() ?? '',
   fanIds: game.fanIds ?? [],
+  look: game.look ?? 'plain',
 });
 
 /** The additions that differ from what the server sent last (S10.226): only they are sent. */

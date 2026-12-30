@@ -119,6 +119,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Games, the friendly games between the Saturdays; their pages and the line on the page of a player',
     '/games',
   ),
+  FF_PUBLIC_GAMES_LOOK: block(
+    'Games and a game, the frost of a New Year game on the card and the score',
+    '/games',
+  ),
   FF_PUBLIC_GAME_SCOREBOARD: block(
     'A game, the score, the halves and what stands out',
     '/games',
@@ -414,6 +418,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
   ),
   FF_ADMIN_WIZARD_FRIENDLY: element(
     'The wizard, the choice of a friendly game on the step Game',
+    '/admin/wizard',
+  ),
+  FF_ADMIN_WIZARD_LOOK: element(
+    'The wizard, the look of the game on the step Game',
     '/admin/wizard',
   ),
   FF_ADMIN_WIZARD_SCORE_CHECK: element(

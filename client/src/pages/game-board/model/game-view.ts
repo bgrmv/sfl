@@ -405,6 +405,7 @@ export function gameView(
     ),
     date: weekdayText(game.playedAt),
     published: game.status === 'published',
+    look: game.look ?? 'plain',
     timeline,
     // The chart of the score: the same goals as numbers
     steps: course.map(({ a, b }, i) => ({

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { REVIEW_NOTE_MAX } from '@sfl/schemas';
+import { type GameLook, REVIEW_NOTE_MAX } from '@sfl/schemas';
 import { KIT } from '@shared/ui/kit';
 import { WizardState } from '../../model/wizard.state';
 import { WizardStoryComponent } from './wizard-story';
@@ -194,6 +194,9 @@ import { WizardStoryComponent } from './wizard-story';
     .g-skip span {
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);
+    }
+    .g-look select {
+      max-width: 360px;
     }
   `,
   template: `
@@ -389,6 +392,32 @@ import { WizardStoryComponent } from './wizard-story';
         </section>
       </div>
     </div>
+    <div
+      *sflFeature="'FF_ADMIN_WIZARD_LOOK'"
+      class="k-field g-look"
+      [class.k-changeable]="w.published() && !w.additionsLocked()"
+    >
+      <label for="wz-look">Look of the game</label>
+      <select
+        id="wz-look"
+        class="k-input"
+        [disabled]="w.additionsLocked()"
+        (change)="w.setLook($any($event.target).value)"
+      >
+        @for (l of looks; track l.key) {
+          <option
+            [value]="l.key"
+            [selected]="l.key === (w.game().look ?? 'plain')"
+          >
+            {{ l.name }}
+          </option>
+        }
+      </select>
+      <span class="k-hint">
+        How the card in Games and the score on the page are dressed. It changes
+        no number, and a published game takes it without a revoke.
+      </span>
+    </div>
     @if (!w.friendly()) {
       <label
         class="g-skip"
@@ -412,6 +441,10 @@ import { WizardStoryComponent } from './wizard-story';
 })
 export class WizardGameStepComponent {
   protected readonly w = inject(WizardState);
+  protected readonly looks: { key: GameLook; name: string }[] = [
+    { key: 'plain', name: 'Plain' },
+    { key: 'new-year', name: 'New Year: frost' },
+  ];
   protected readonly kinds = [
     {
       key: 'league',

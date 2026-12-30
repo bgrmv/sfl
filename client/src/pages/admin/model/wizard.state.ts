@@ -150,6 +150,7 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type GameLook,
   type TournamentEntrants,
 } from '@sfl/schemas';
 import {
@@ -322,6 +323,9 @@ export class WizardState {
     this.savedTags.set({ gameId, ids });
   }
 
+  setLook(look: GameLook) {
+    this.store.updateGameFields({ look });
+  }
   setStoryAuthor(id: string | null) {
     this.store.updateGameFields({ storyAuthorId: id || null });
   }

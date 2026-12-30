@@ -102,6 +102,29 @@ describe('API: the additions of a game', () => {
     expect(last.changes.map((c: any) => c.field)).toEqual(['description']);
   });
 
+  it('the look of a published game changes and is public; a wrong one is refused (S10.230)', async () => {
+    const id = await published();
+    expect((await add(id, { look: 'new-year' })).status).toBe(200);
+    expect(await stored(id)).toMatchObject({
+      status: 'published',
+      look: 'new-year',
+    });
+    const list = await t.api().get('/rest/games?limit=50');
+    expect(list.body.data.find((g: any) => g.id === id).look).toBe('new-year');
+    const res = await t
+      .api()
+      .get(`/rest/games/${id}/history`)
+      .set('Authorization', admin());
+    expect(
+      res.body.data.versions.flatMap((v: any) =>
+        (v.changes ?? []).map((c: any) => c.field),
+      ),
+    ).toContain('look');
+    expect((await add(id, { look: 'plain' })).status).toBe(200);
+    expect((await stored(id)).look).toBe('plain');
+    expect((await add(id, { look: 'disco' })).status).toBe(400);
+  });
+
   it('nothing else goes this way, not for the admin either', async () => {
     const id = await published();
     const before = await stored(id);

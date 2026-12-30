@@ -6,6 +6,7 @@ export const RU: GameTexts = {
   comeback: score => `Камбэк: победа после ${score}`,
   draw: 'Ничья',
   cleanSheet: 'Сухая победа',
+  looks: { 'new-year': 'Новогодняя игра' },
   noMvp: 'Без MVP',
   stages: {
     next: {
