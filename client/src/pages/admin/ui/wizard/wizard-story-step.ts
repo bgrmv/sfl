@@ -84,13 +84,19 @@ import { WizardTagsComponent } from './wizard-tags';
   `,
   template: `
     <!-- First on the step: under the long text of the story nobody found them -->
-    <sfl-wizard-tags *sflFeature="'FF_ADMIN_WIZARD_TAGS'" />
+    <sfl-wizard-tags
+      *sflFeature="'FF_ADMIN_WIZARD_TAGS'"
+      [class.k-changeable]="w.published() && !w.tagsLocked()"
+    />
     <p class="lead">
       Optional. The story of the match: how it went, the moments, the mood.
       Public with the game, the first thing people read; goals and assists
       already go to the statistics.
     </p>
-    <div class="k-field story">
+    <div
+      class="k-field story"
+      [class.k-changeable]="open()"
+    >
       <label for="wz-description">Story of the game</label>
       <textarea
         id="wz-description"
@@ -99,7 +105,7 @@ import { WizardTagsComponent } from './wizard-tags';
         placeholder="How it went, the moments, the mood"
         [attr.maxlength]="storyMax"
         [value]="w.game().description"
-        [disabled]="w.locked()"
+        [disabled]="w.additionsLocked()"
         (input)="typed.set($any($event.target).value.length)"
         (change)="
           typed.set(null); w.setText('description', $any($event.target).value)
@@ -110,7 +116,10 @@ import { WizardTagsComponent } from './wizard-tags';
         <span data-story-length>{{ length() }} / {{ storyMax }}</span>
       </span>
     </div>
-    <div class="k-field author">
+    <div
+      class="k-field author"
+      [class.k-changeable]="open()"
+    >
       <span
         class="k-label"
         aria-hidden="true"
@@ -122,7 +131,7 @@ import { WizardTagsComponent } from './wizard-tags';
         placeholder="Find a person of the site"
         [options]="w.storyAuthorOptions()"
         [value]="w.game().storyAuthorId ?? null"
-        [disabled]="w.locked()"
+        [disabled]="w.additionsLocked()"
         (valueChange)="w.setStoryAuthor($event)"
       />
       <span class="k-hint">
@@ -133,6 +142,7 @@ import { WizardTagsComponent } from './wizard-tags';
     <div
       *sflFeature="'FF_PUBLIC_GAME_FANS'"
       class="k-field fans"
+      [class.k-changeable]="open()"
       role="group"
       aria-labelledby="wz-fans-h"
     >
@@ -163,7 +173,7 @@ import { WizardTagsComponent } from './wizard-tags';
                 size="sm"
                 type="button"
                 [attr.aria-label]="'Remove ' + w.fanLabel(f)"
-                [disabled]="w.locked()"
+                [disabled]="w.additionsLocked()"
                 (click)="w.removeFan(f)"
               >
                 ×
@@ -179,7 +189,7 @@ import { WizardTagsComponent } from './wizard-tags';
           placeholder="Find a player or a person of the site"
           [options]="w.fanOptions()"
           [value]="null"
-          [disabled]="w.locked()"
+          [disabled]="w.additionsLocked()"
           (valueChange)="add($event)"
         />
       }
@@ -190,7 +200,7 @@ import { WizardTagsComponent } from './wizard-tags';
           size="sm"
           type="button"
           class="new-fan-open"
-          [disabled]="w.locked()"
+          [disabled]="w.additionsLocked()"
           (click)="newOpen.set(true)"
         >
           + New fan
@@ -209,7 +219,7 @@ import { WizardTagsComponent } from './wizard-tags';
               autocomplete="off"
               [attr.maxlength]="nameMax"
               [value]="fanName()"
-              [disabled]="w.locked() || saving()"
+              [disabled]="w.additionsLocked() || saving()"
               (input)="fanName.set($any($event.target).value)"
             />
           </div>
@@ -221,7 +231,7 @@ import { WizardTagsComponent } from './wizard-tags';
               autocomplete="off"
               [attr.maxlength]="nameMax"
               [value]="fanSurname()"
-              [disabled]="w.locked() || saving()"
+              [disabled]="w.additionsLocked() || saving()"
               (input)="fanSurname.set($any($event.target).value)"
             />
           </div>
@@ -229,7 +239,7 @@ import { WizardTagsComponent } from './wizard-tags';
             sflBtn
             variant="secondary"
             type="submit"
-            [disabled]="!fanReady() || w.locked() || saving()"
+            [disabled]="!fanReady() || w.additionsLocked() || saving()"
           >
             Add fan
           </button>
@@ -255,6 +265,10 @@ import { WizardTagsComponent } from './wizard-tags';
 export class WizardStoryStepComponent {
   protected readonly w = inject(WizardState);
   protected readonly storyMax = STORY_MAX;
+  /** A published game: these fields change without a revoke (S10.226). */
+  protected readonly open = computed(
+    () => this.w.published() && !this.w.additionsLocked(),
+  );
   /** The length while typing, before the text reaches the store on change. */
   protected readonly typed = signal<number | null>(null);
   protected readonly length = computed(

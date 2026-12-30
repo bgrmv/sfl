@@ -14,6 +14,7 @@ import {
   type StoryAuthorOption,
   type FanInput,
   type FanOption,
+  type GameAdditions,
   type GameDuel,
   type GameHistoryDTO,
   type GameTodoInput,
@@ -167,6 +168,21 @@ export class GameService {
       game,
       version === undefined ? {} : { 'If-Match': String(version) },
     );
+  }
+
+  /** The story, the fans, the review and the note of a published game (S10.226): no revoke. */
+  public updateAdditions(
+    id: string,
+    additions: GameAdditions,
+    version?: number,
+  ): Observable<IGameDTO> {
+    return this.httpService
+      .patch<GameAdditions, unknown>(
+        `games/${id}/additions`,
+        additions,
+        version === undefined ? {} : { 'If-Match': String(version) },
+      )
+      .pipe(checkedResponse(gameSchema, 'PATCH games/:id/additions'), asGame);
   }
 
   public replace(id: string, game: IGameDTO) {

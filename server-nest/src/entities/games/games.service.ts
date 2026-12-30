@@ -25,6 +25,7 @@ import {
   gameForecast,
   gameWeek,
   latestVotes,
+  onlyAdditionsChanged,
   matchesSeasonCalendar,
   missingGames,
   openTodos,
@@ -53,6 +54,7 @@ import {
   gameRuleViolations,
   GAME_RULE_MESSAGES,
   hasPositions,
+  type GameAdditions,
   type GameDuel,
   type GameHistoryDTO,
   type GameTodoInput,
@@ -108,6 +110,11 @@ export interface Editor {
 /** A game as read from the database, for its history (S10.158). */
 type StoredGame = IGame & { _id: Types.ObjectId; updatedAt?: Date };
 type GameDay = Pick<IGame, 'playedAt' | 'season' | 'number'>;
+
+const omitUndefined = <T extends object>(value: T) =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined),
+  ) as Partial<T>;
 
 /** The reason goes with the status: a week that is not skipped any more has none (S10.32). */
 const skipReasonOf = (game: Pick<IGame, 'status' | 'skipReason'>) =>
@@ -701,6 +708,11 @@ export class GamesService {
         );
 
         const kept = await this.readHistory(stored, session);
+        const onlyAdditions = this.onlyAdditions(stored, {
+          ...stored.toJSON(),
+          ...omitUndefined(input),
+          status,
+        });
         const before = await this.gameModel
           // A change of the content takes the votes of the others back and raises the version
           .findOneAndUpdate(this.checkedGame(_id, stored), {
@@ -708,7 +720,11 @@ export class GamesService {
               ...input,
               skipReason: skipReasonOf({ ...input, status }),
               ...(creator ? { createdBy: creator } : {}),
-              ...afterEdit(this.storedVotes(stored, status), editor.accountId),
+              ...afterEdit(
+                this.storedVotes(stored, status),
+                editor.accountId,
+                onlyAdditions,
+              ),
             },
             $addToSet: { editors: editor.accountId },
             $inc: { version: 1 },
@@ -723,7 +739,12 @@ export class GamesService {
           .session(session)
           .exec();
 
-        const history = this.historyAfterSave(kept, updated, editor.accountId);
+        const history = this.historyAfterSave(
+          kept,
+          updated,
+          editor.accountId,
+          onlyAdditions,
+        );
         await this.tellSaved(stored, updated, editor, history.sitting, session);
 
         return await this.runMetadataFlow(
@@ -742,6 +763,69 @@ export class GamesService {
       }
       throw new InternalServerErrorException('Unexpected error occurred');
     }
+  }
+
+  /** Whether the save leaves everything the votes are for as it is (S10.226). */
+  private onlyAdditions(stored: IGame, next: object) {
+    return onlyAdditionsChanged(contentOf(stored), contentOf(next as IGame));
+  }
+
+  /**
+   * The additions of a published game (S10.226): the story, the fans, the review, the note. They
+   * count for nothing, so the publication, the votes and the statistics stay; the history keeps
+   * who changed them. A published game has no lease, so the version stops two people at once.
+   */
+  async updateAdditions(_id: string, input: GameAdditions, editor: Editor) {
+    return await this.changeGames(async session => {
+      const stored = await this.gameModel
+        .findOne({ _id, deletedAt: null })
+        .session(session)
+        .exec();
+      if (!stored) throw new NotFoundException(refusal('GAME_NOT_FOUND'));
+      await this.seasonLock.assertOpen(stored.season, session);
+      if (stored.status !== EnumGameStatus.Published) {
+        throw new ConflictException(
+          'The game is not published: change it in the wizard',
+        );
+      }
+      this.assertSeen(stored, editor.ifMatch);
+      await assertStoryAuthor(
+        this.connection,
+        input.storyAuthorId,
+        stored.storyAuthorId,
+      );
+      await assertFans(
+        this.connection,
+        input.fanIds,
+        stored.statistics ?? [],
+        stored.fanIds,
+      );
+
+      const kept = await this.readHistory(stored, session);
+      const next = {
+        ...stored.toJSON(),
+        ...omitUndefined(input),
+      } as unknown as IGame;
+      const history = this.historyAfterSave(kept, next, editor.accountId, true);
+      const updated = await this.gameModel
+        .findOneAndUpdate(
+          {
+            ...this.checkedGame(_id, stored),
+            status: EnumGameStatus.Published,
+          },
+          {
+            $set: { ...omitUndefined(input), ...history.set },
+            $inc: { version: 1 },
+          },
+          { returnDocument: 'after' },
+        )
+        .session(session)
+        .exec();
+      if (!updated) throw this.changedMeanwhile();
+
+      await this.tellSaved(stored, updated, editor, history.sitting, session);
+      return updated;
+    });
   }
 
   async replace(_id: string, game: IGame, editor: Editor) {
@@ -773,11 +857,16 @@ export class GamesService {
         );
 
         const kept = await this.readHistory(stored, session);
+        const onlyAdditions = this.onlyAdditions(stored, { ...game, status });
         const updatedGame = await this.gameModel
           .findOneAndReplace(this.checkedGame(_id, stored), {
             ...game,
             skipReason: skipReasonOf({ ...game, status }),
-            ...afterEdit(this.storedVotes(stored, status), editor.accountId),
+            ...afterEdit(
+              this.storedVotes(stored, status),
+              editor.accountId,
+              onlyAdditions,
+            ),
             // What the body does not have and the server keeps (S13.15)
             ...((creator ?? stored.createdBy)
               ? { createdBy: creator ?? stored.createdBy }
@@ -815,7 +904,12 @@ export class GamesService {
           .session(session)
           .exec();
 
-        const history = this.historyAfterSave(kept, replaced, editor.accountId);
+        const history = this.historyAfterSave(
+          kept,
+          replaced,
+          editor.accountId,
+          onlyAdditions,
+        );
         await this.tellSaved(
           stored,
           replaced,
@@ -1300,6 +1394,7 @@ export class GamesService {
     } | null,
     saved: IGame,
     accountId: string,
+    onlyAdditions = false,
   ): { set: Partial<IGame>; sitting: string | null } {
     const versions = kept?.versions ?? [];
     const at = new Date().toISOString();
@@ -1327,7 +1422,7 @@ export class GamesService {
               returnedBy:
                 next === versions
                   ? (kept.game.returnedBy ?? null)
-                  : returnedAfterEdit(kept.game, accountId),
+                  : returnedAfterEdit(kept.game, accountId, onlyAdditions),
             }
           : null),
       },

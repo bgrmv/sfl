@@ -752,7 +752,12 @@ export class AdminGamesListComponent {
       page && { key: 'review', label: 'Review', link: page },
       wizard && {
         key: 'edit',
-        label: this.canEdit() ? 'Edit' : 'Check',
+        // The confirmed part of a published game waits for a revoke (S10.226)
+        label: !this.canEdit()
+          ? 'Check'
+          : g.status === 'published'
+            ? 'Add photos or text'
+            : 'Edit',
         link: wizard,
       },
     ];

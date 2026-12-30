@@ -468,6 +468,12 @@ describe('the cards', () => {
     );
     button('Revoke publication')!.click();
     fixture.detectChanges();
+    // Said before the click: the votes go, and a photo needs no revoke (S10.226)
+    const form = el.querySelector('sfl-revoke-form')!;
+    expect(form.textContent).toContain('Both confirmations are lost');
+    expect(form.querySelector('a')?.getAttribute('href')).toMatch(
+      /^\/admin\/wizard\/\d+\/7$/,
+    );
     const submit = () =>
       el.querySelector(
         'sfl-card form button[type="submit"]',
@@ -740,7 +746,7 @@ describe('the list with what needs work first (S10.197, FF_ADMIN_GAMES_QUEUE)', 
     ]);
     expect(el.querySelector('.k-btn--danger')).toBeNull();
     const items = more(1);
-    expect(labels(items)).toEqual(['Edit', 'Revoke publication']);
+    expect(labels(items)).toEqual(['Add photos or text', 'Revoke publication']);
     items[1].click();
     fixture.detectChanges();
     const form = el.querySelector('sfl-revoke-form form')!;

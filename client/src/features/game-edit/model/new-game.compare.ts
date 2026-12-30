@@ -1,5 +1,9 @@
-import { isEqual, pick } from 'lodash-es';
-import type { GameEvent } from '@sfl/schemas';
+import { isEqual, pick, pickBy } from 'lodash-es';
+import {
+  GAME_ADDITIONS,
+  type GameAdditions,
+  type GameEvent,
+} from '@sfl/schemas';
 import {
   IPlayerStatisticDTO,
   TGameFinal,
@@ -69,6 +73,40 @@ export const sameOrder = (
   a: readonly GameEvent[] | null | undefined,
   b: readonly GameEvent[] | null | undefined,
 ) => isEqual(orderView(a), orderView(b));
+
+const additionView = (
+  game: Partial<GameAdditions>,
+): Required<GameAdditions> => ({
+  kornatovskyLink: game.kornatovskyLink?.trim() ?? '',
+  kornatovskyNote: game.kornatovskyNote?.trim() ?? '',
+  description: game.description?.trim() ?? '',
+  storyAuthorId: game.storyAuthorId ?? null,
+  staffNote: game.staffNote?.trim() ?? '',
+  fanIds: game.fanIds ?? [],
+});
+
+/** The additions that differ from what the server sent last (S10.226): only they are sent. */
+export function changedAdditions(
+  initial: TGameFinal,
+  actual: TGameFinal,
+): GameAdditions {
+  const before = additionView(initial);
+  return pickBy(
+    additionView(actual),
+    (value, key) => !isEqual(value, before[key as keyof GameAdditions]),
+  );
+}
+
+/** The game with the additions the server has: what is left differs in the confirmed part. */
+export const withoutAdditions = (
+  initial: TGameFinal,
+  actual: TGameFinal,
+): TGameFinal => ({
+  ...actual,
+  ...(Object.fromEntries(
+    GAME_ADDITIONS.map(key => [key, initial[key]]),
+  ) as Partial<TGameFinal>),
+});
 
 export function isNewGameChanged({
   initialGame,

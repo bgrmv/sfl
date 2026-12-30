@@ -50,7 +50,7 @@ import { WizardState } from '../../model/wizard.state';
         <button
           sflBtn
           type="button"
-          [disabled]="w.mediaLocked()"
+          [disabled]="w.locked()"
           (click)="w.store.updateGame()"
         >
           Save the game
@@ -58,6 +58,7 @@ import { WizardState } from '../../model/wizard.state';
       </sfl-state>
     } @else {
       <sfl-media-upload
+        [class.k-changeable]="w.published() && !w.mediaLocked()"
         [fields]="fields()"
         [tag]="tag()"
         [disabled]="w.mediaLocked()"

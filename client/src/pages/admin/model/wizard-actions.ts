@@ -202,11 +202,13 @@ export type SaveState =
 export interface SaveStatusInput {
   /** The game exists on the server. */
   created: boolean;
-  /** Read only: somebody else holds the lease, the game is published, or the person only checks. */
+  /** Read only: somebody else holds the lease, the season is closed, or the person only checks. */
   busy: boolean;
   published: boolean;
   /** The person checks games but does not edit them (S10.157). */
   viewer?: boolean;
+  /** The season is closed (S10.140): its games stay as they are. */
+  closed?: boolean;
   saving: boolean;
   /** The game differs from what the server sent last. */
   changed: boolean;
@@ -241,8 +243,8 @@ export function saveStatus(i: SaveStatusInput): SaveStatus {
       state: 'readonly',
       icon: 'eye',
       label: 'Read only',
-      hint: i.published
-        ? 'The game is published. Revoke the publication on the Games page to change it'
+      hint: i.closed
+        ? 'The season is closed: open it again to change the game'
         : i.viewer
           ? 'You check this game: you can look, ask and confirm, not change it'
           : 'Another admin is editing the game: you can look, not change it',
@@ -292,7 +294,9 @@ export function saveStatus(i: SaveStatusInput): SaveStatus {
       state: 'saved',
       icon: 'check',
       label: 'Saved',
-      hint: 'The server has every change',
+      hint: i.published
+        ? 'The game is published; the server has every change of what is open'
+        : 'The server has every change',
       action: null,
     };
   }

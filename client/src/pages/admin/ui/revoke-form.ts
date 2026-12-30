@@ -9,7 +9,9 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { IGameDTO } from '@entities/game';
+import { AuthService } from '@shared/auth/auth.service';
 import { KIT } from '@shared/ui/kit';
 
 /**
@@ -18,7 +20,7 @@ import { KIT } from '@shared/ui/kit';
  */
 @Component({
   selector: 'sfl-revoke-form',
-  imports: [...KIT],
+  imports: [RouterLink, ...KIT],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
@@ -30,6 +32,28 @@ import { KIT } from '@shared/ui/kit';
         The game goes back to a draft and leaves every rating; the statistics of
         its players are recalculated. Photos and comments stay.
       </p>
+      <p
+        class="k-small"
+        data-votes
+      >
+        <b>Both confirmations are lost.</b>
+        To publish it again its creator confirms first, then one more person;
+        the half-time and the whole goal order are required, in an old season
+        too.
+      </p>
+      @if (canEdit()) {
+        <p class="k-small">
+          Only a photo, a tag or a text? No revoke is needed:
+          <a
+            class="k-link"
+            [routerLink]="
+              ['/admin/wizard', game().season, game().number] | sflPage
+            "
+          >
+            open the game and add it
+          </a>
+        </p>
+      }
       <div class="k-field">
         <label [attr.for]="'number-' + game().id">
           Type the number of the game ({{ game().number }}) to confirm
@@ -75,6 +99,8 @@ import { KIT } from '@shared/ui/kit';
   `,
 })
 export class RevokeFormComponent {
+  protected readonly canEdit = computed(() => this.auth.can('games.edit'));
+  private readonly auth = inject(AuthService);
   readonly game = input.required<IGameDTO>();
   readonly busy = input(false);
   /** The reason, trimmed. */

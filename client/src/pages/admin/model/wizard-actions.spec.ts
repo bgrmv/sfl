@@ -218,10 +218,17 @@ describe('saveStatus: the state of the saving on the toolbar (S10.144)', () => {
     expect(s.hint).toContain('ask and confirm');
   });
 
-  it('a published game is read only until its publication is revoked (S10.97)', () => {
-    const s = of({ busy: true, published: true });
+  it('a published game says that its additions are saved (S10.226)', () => {
+    const s = of({ published: true });
+    expect(s.state).toBe('saved');
+    expect(s.hint).toContain('published');
+    expect(of({ published: true, changed: true }).action).toBe('save');
+  });
+
+  it('a game of a closed season is read only and says why (S10.140)', () => {
+    const s = of({ busy: true, published: true, closed: true });
     expect(s.state).toBe('readonly');
-    expect(s.hint).toContain('Revoke the publication');
+    expect(s.hint).toContain('The season is closed');
   });
 
   it('a request on its way: saving, nothing to press', () => {

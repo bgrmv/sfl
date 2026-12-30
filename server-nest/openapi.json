@@ -3515,6 +3515,63 @@
         "tags": ["games"]
       }
     },
+    "/rest/games/{id}/additions": {
+      "patch": {
+        "operationId": "GamesController_updateAdditions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-match",
+            "required": false,
+            "in": "header",
+            "description": "The version of the game the person saw; another one: 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameAdditions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The published game with the additions; its confirmations and statistics stay. 409 for a game that is not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Game"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["games"]
+      }
+    },
     "/rest/games/{id}/lock": {
       "post": {
         "operationId": "GamesController_lock",
@@ -11528,6 +11585,41 @@
           "teams",
           "statistics"
         ]
+      },
+      "GameAdditions": {
+        "type": "object",
+        "properties": {
+          "kornatovskyLink": {
+            "type": "string"
+          },
+          "kornatovskyNote": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "storyAuthorId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "staffNote": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "fanIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "GameRevoke": {
         "type": "object",

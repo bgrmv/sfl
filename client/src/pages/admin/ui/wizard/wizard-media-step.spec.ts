@@ -29,6 +29,7 @@ function setup(
   gameId: string | null,
   locked = false,
   first: Partial<MediaDTO> = {},
+  published = false,
 ) {
   const mediaCount = signal(0);
   const updateGame = vi.fn();
@@ -36,6 +37,8 @@ function setup(
     store: { gameId: signal(gameId), updateGame },
     game: signal({ season: 2026, number: 3 }),
     mediaLocked: signal(locked),
+    locked: signal(locked),
+    published: signal(published),
     mediaCount,
     everybodyToMark: signal([]),
     squadToMark: signal([
@@ -144,7 +147,17 @@ describe('the step Media of the wizard', () => {
     expect(step['items']().map(m => m.id)).toEqual(['b', 'a', 'c']);
   });
 
-  it('while somebody else edits the game nothing can be added', () => {
+  it('in a published game the place for new files has the frame (S10.226)', () => {
+    const framed = (published: boolean) =>
+      setup('g1', false, {}, published).el.querySelector(
+        'sfl-media-upload.k-changeable',
+      );
+    expect(framed(true)).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(framed(false)).toBeNull();
+  });
+
+  it('without the right to photos nothing can be added', () => {
     const w = setup('g1', true);
     expect(w.el.querySelector<HTMLInputElement>('[type=file]')!.disabled).toBe(
       true,

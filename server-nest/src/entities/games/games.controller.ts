@@ -34,12 +34,14 @@ import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
 import {
+  gameAdditionsSchema,
   gameRevokeSchema,
   QUEUE_SHOWS,
   gameTodoInputSchema,
   gameTodoPatchSchema,
   gameTodoReplyInputSchema,
   openApiRef,
+  type GameAdditions,
   type GameTodoInput,
   type GameTodoPatch,
   type GameTodoReplyInput,
@@ -464,6 +466,36 @@ export class GamesController {
   ) {
     return this.shown(
       await this.gamesService.replace(id, game, {
+        accountId: accountOf(req),
+        ifMatch,
+      }),
+      true,
+    );
+  }
+
+  // The story, the fans, the review and the note of a published game (S10.226): no votes, no revoke
+  @Can('games.edit')
+  @Patch(':id/additions')
+  @ApiBody({ schema: openApiRef('GameAdditions') })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'The published game with the additions; its confirmations and statistics stay. 409 for a game that is not published',
+  })
+  @ApiHeader({
+    name: 'if-match',
+    required: false,
+    description: 'The version of the game the person saw; another one: 412',
+  })
+  @Answers('Game')
+  async updateAdditions(
+    @Param('id', ObjectIdPipe) id: string,
+    @Body(new ZodValidationPipe(gameAdditionsSchema)) additions: GameAdditions,
+    @Req() req: Request,
+    @Headers('if-match') ifMatch?: string,
+  ) {
+    return this.shown(
+      await this.gamesService.updateAdditions(id, additions, {
         accountId: accountOf(req),
         ifMatch,
       }),

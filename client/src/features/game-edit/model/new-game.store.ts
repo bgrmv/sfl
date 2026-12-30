@@ -38,7 +38,12 @@ import { GameService } from '@entities/game';
 import { IGameDTO, TGameFinal, TPlayerStatisticFinal } from '@entities/game';
 import { validateGameRules } from './game-rules';
 import { INITIAL_NEW_GAME_STATE } from './new-game.state';
-import { isNewGameChanged, sameOrder } from './new-game.compare';
+import {
+  changedAdditions,
+  isNewGameChanged,
+  sameOrder,
+  withoutAdditions,
+} from './new-game.compare';
 import {
   initGameCreation,
   initGameEdition,
@@ -140,6 +145,25 @@ export const NewGameStore = signalStore(
       });
       return {
         hasChanges,
+        /** The changes the confirmations are for: more than the additions (S10.226). */
+        hasConfirmedChanges: computed(() => {
+          const initial = initialValue();
+          if (!initial || !hasChanges()) return false;
+          return isNewGameChanged({
+            initialGame: initial,
+            actualGame: withoutAdditions(initial, game()),
+            actualTeams: teamsEntities(),
+            actualStatistics: statisticsEntities(),
+            sendableEvents: sendableEvents(),
+          });
+        }),
+        /** The additions not saved yet: what a published game sends (S10.226). */
+        additions: computed(() => {
+          const initial = initialValue();
+          return initial && !initLoading()
+            ? changedAdditions(initial, game())
+            : {};
+        }),
         /** The order was changed and is not complete: it stays in the page, not saved (S10.213). */
         orderWaits: computed(() => {
           const { events } = game();
@@ -264,6 +288,11 @@ export const NewGameStore = signalStore(
         } as IGameDTO;
       };
 
+      const additionsRequest = (): Observable<IGameDTO> => {
+        const { id, version } = store.game() as IGameDTO;
+        return gameService.updateAdditions(id!, store.additions(), version);
+      };
+
       return {
         // Game
         updateStatus: (status: EnumGameStatus): void => {
@@ -360,6 +389,35 @@ export const NewGameStore = signalStore(
             (store.game() as IGameDTO).version,
           );
         },
+
+        /** The additions of the page that leaves, a plain request like `saveRequest`. */
+        additionsRequest,
+
+        /** The additions of a published game: its votes and statistics stay (S10.226). */
+        saveAdditions: rxMethod<void>(
+          pipe(
+            exhaustMap(() => {
+              patchState(store, { saving: true });
+              const before = store.game();
+              return additionsRequest().pipe(
+                toResult(),
+                tapResult({
+                  ok: saved => {
+                    patchState(store, { saveFailed: false });
+                    takeAnswer(before as IGameDTO, saved, before);
+                    notify.success('Saved: the game stays published');
+                    games?.initGamesStore({ season: currentSeason() });
+                  },
+                  err: error => {
+                    patchState(store, { saveFailed: true });
+                    notify.error(error);
+                  },
+                }),
+                finalize(() => patchState(store, { saving: false })),
+              );
+            }),
+          ),
+        ),
 
         /** Update: the answer of the server becomes the state, no reload. */
         updateGame: rxMethod<void>(

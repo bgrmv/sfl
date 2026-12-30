@@ -12,7 +12,7 @@ import type { CanLeave } from '@shared/lib/can-leave';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { WizardOrderEditor } from '../model/wizard-order-editor';
 import { WizardTodos } from '../model/wizard-todos';
-import { WizardState } from '../model/wizard.state';
+import { CONFIRMED_TEXT, WizardState } from '../model/wizard.state';
 import { WizardCaptainsStepComponent } from './wizard/wizard-captains-step';
 import { WizardDraftStepComponent } from './wizard/wizard-draft-step';
 import { WizardGameStepComponent } from './wizard/wizard-game-step';
@@ -268,7 +268,17 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       <!-- The last game of the season is saved: the season can be closed (S10.140) -->
       <sfl-season-close-banner [game]="w.game()" />
 
-      @if (w.lease.state() === 'busy') {
+      @if (w.published() && !w.lease.closed() && w.changeable().size) {
+        <p
+          class="k-callout"
+          role="status"
+          data-published
+        >
+          <b>The game is published.</b>
+          {{ w.additionsText() }} Look for the glowing frame.
+          {{ confirmedText }}
+        </p>
+      } @else if (w.lease.state() === 'busy') {
         <p
           class="k-callout"
           role="alert"
@@ -326,6 +336,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                 [variant]="i === w.step() ? 'primary' : 'ghost'"
                 [attr.aria-current]="i === w.step() ? 'step' : null"
                 [disabled]="!w.open()[i]"
+                [class.k-changeable]="w.isChangeable(i)"
                 [title]="w.open()[i] ? '' : 'Finish the steps before it first'"
                 (click)="w.go(i)"
               >
@@ -353,6 +364,9 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
                     </span>
                   }
                 }
+                @if (w.isChangeable(i)) {
+                  <span class="k-visually-hidden">, can be changed</span>
+                }
                 @if (w.leftOnStep(i); as open) {
                   <span
                     class="wz-mark todo"
@@ -375,11 +389,11 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
         [attr.data-state]="w.marks()[w.step()]"
         [title]="w.steps[w.step()]"
       >
-        <!-- While somebody else holds the lease the steps can be read, not changed; Media and Review
-             lock what they have to themselves: the photos of a published game stay open (S15.21) -->
+        <!-- While somebody else holds the lease the steps can be read, not changed; Game, Story, Media and
+             Review lock what they have themselves: a published game keeps its additions open (S10.226) -->
         <fieldset
           class="wz-lock"
-          [disabled]="w.locked() && w.step() < 6"
+          [disabled]="w.locked() && w.step() > 0 && w.step() < 5"
         >
           @switch (w.step()) {
             @case (0) {
@@ -424,6 +438,7 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
 })
 export class AdminWizardPageComponent implements CanLeave {
   protected readonly w = inject(WizardState);
+  protected readonly confirmedText = CONFIRMED_TEXT;
   canLeave() {
     return this.w.canLeave();
   }

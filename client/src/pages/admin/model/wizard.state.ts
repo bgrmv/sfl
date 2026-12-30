@@ -175,6 +175,15 @@ export const WIZARD_STEPS = [
 ] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number] | 'Story and tags';
 
+/** What a published game takes and what it does not, said the same everywhere (S10.226). */
+const CHANGED_HERE =
+  'can be changed right here: the game stays published and keeps its confirmations.';
+export const CONFIRMED_TEXT =
+  'The line-ups, the goals, the assists, the MVP and the goal order are confirmed by two people: to redo them, revoke the publication on the Games page.';
+
+/** The steps with something that counts for nothing (GLOSSARY: Дополнения матча). */
+export type AdditionStep = 'Game' | 'Story' | 'Media';
+
 const POSITION_CODES = new Set<string>(Object.values(EnumPlayerPosition));
 /** Checks of the halves that mean something is not entered yet, not a broken rule (S10.146). */
 const HALVES_STILL_EMPTY = new Set<HalvesRule>([
@@ -255,7 +264,7 @@ export class WizardState {
   /** The accounts a story may be signed by (S10.132), read once the Story step opens. */
   private readonly storyAuthorList = signal<StoryAuthorOption[] | null>(null);
   loadStoryAuthors() {
-    if (this.storyAuthorList()) return;
+    if (!this.canEdit || this.storyAuthorList()) return;
     this.storyAuthorList.set([]);
     this.gameApi
       .storyAuthors()
@@ -300,7 +309,7 @@ export class WizardState {
   /** Who may be chosen as a fan (S10.141), read once the Story step opens. */
   private readonly fanCandidates = signal<FanOption[] | null>(null);
   loadFanOptions() {
-    if (this.fanCandidates()) return;
+    if (!this.canEdit || this.fanCandidates()) return;
     this.fanCandidates.set([]);
     this.gameApi
       .fanOptions()
@@ -1253,7 +1262,7 @@ export class WizardState {
 
   private saveOnMove(step: number) {
     if (this.game().id) {
-      if (this.mayAutosave()) this.store.updateGame();
+      if (this.mayAutosave()) this.send();
       return;
     }
     if (!this.canSave()) return;
@@ -1418,7 +1427,11 @@ export class WizardState {
     });
     // The page that leaves sends its changes before the lease is released (S10.142)
     this.lease.saveOnLeave = () =>
-      this.game().id && this.mayAutosave() ? this.store.saveRequest() : null;
+      !this.game().id || !this.mayAutosave()
+        ? null
+        : this.published()
+          ? this.store.additionsRequest()
+          : this.store.saveRequest();
     // `?step=3`: the game created by a move between the steps opens on that step (S10.126);
     // `?step=review`: a notification that waits for the vote (S10.159)
     effect(() => {
@@ -1462,16 +1475,42 @@ export class WizardState {
     toObservable(this.store.game)
       .pipe(debounceTime(AUTOSAVE_MS), takeUntilDestroyed())
       .subscribe(() => {
-        if (this.mayAutosave()) this.store.updateGame();
+        if (this.mayAutosave()) this.send();
       });
   }
 
-  /** The server gives no lease of a published game: it is revoked first, then changed (S10.97). */
+  /** A saved game is sent whole, a published one only by its additions (S10.226). */
+  private send() {
+    if (this.published()) this.store.saveAdditions();
+    else this.store.updateGame();
+  }
+
+  /** The server gives no lease of a published game: its confirmed part is revoked first (S10.97). */
   readonly published = computed(
     () => this.game().status === EnumGameStatus.Published,
   );
 
-  private readonly autosaveInput = computed(() => ({
+  private readonly additionsChanged = computed(
+    () => Object.keys(this.store.additions()).length > 0,
+  );
+  /** A link saved long ago is not asked about again: only the additions changed now are sent. */
+  private readonly additionsProblem = computed(() =>
+    'kornatovskyLink' in this.store.additions() ? this.linkProblem() : null,
+  );
+  private readonly autosaveInput = computed(() =>
+    this.published() && !this.additionsLocked()
+      ? {
+          mode: this.store.mode(),
+          // There is no lease of a published game: the version guards its additions (S10.226)
+          lease: 'held' as const,
+          published: true,
+          valid: !this.additionsProblem(),
+          changed: this.additionsChanged(),
+          saving: this.store.saving(),
+        }
+      : this.draftInput(),
+  );
+  private readonly draftInput = computed(() => ({
     mode: this.store.mode(),
     lease: this.lease.state(),
     published: this.published(),
@@ -1495,6 +1534,10 @@ export class WizardState {
 
   /** The first thing that keeps the game from being saved, and the step to fix it. */
   private readonly saveProblem = computed(() => {
+    if (this.published()) {
+      const problem = this.additionsProblem();
+      return { problem, step: problem ? 0 : null };
+    }
     const first = this.blockers()[0] ?? this.linkProblem() ?? null;
     const taken = this.takenGame();
     const problem =
@@ -1522,16 +1565,19 @@ export class WizardState {
     const { problem, step } = this.saveProblem();
     return saveStatusOf({
       created,
-      busy: this.locked(),
+      busy: this.published() ? this.additionsLocked() : this.locked(),
       viewer: !this.canEdit,
       published: this.published(),
       saving: this.store.saving(),
-      changed: this.store.hasChanges(),
+      changed: this.published()
+        ? this.additionsChanged()
+        : this.store.hasChanges(),
+      closed: this.lease.closed(),
       valid: created ? this.autosaveInput().valid : this.canSave(),
       failed: this.store.saveFailed(),
       problem,
       problemStep: step,
-      orderWaits: this.store.orderWaits(),
+      orderWaits: !this.published() && this.store.orderWaits(),
     });
   });
 
@@ -1557,6 +1603,7 @@ export class WizardState {
     const { problem } = this.saveProblem();
     if (
       this.game().id &&
+      !this.published() &&
       status.state !== 'readonly' &&
       this.store.orderWaits()
     )
@@ -1756,7 +1803,7 @@ export class WizardState {
     if (!me) return false;
     return (
       sendsBack(this.game(), me) ||
-      (this.othersOnReview() && this.store.hasChanges())
+      (this.othersOnReview() && this.store.hasConfirmedChanges())
     );
   });
   /** The word on the button of the vote. */
@@ -1782,7 +1829,8 @@ export class WizardState {
     () =>
       this.historyOn() &&
       this.othersOnReview() &&
-      this.store.hasChanges() &&
+      // A story or a note takes no votes back (S10.226)
+      this.store.hasConfirmedChanges() &&
       !this.editAgreed(),
   );
   /** Grows when the person would rather ask than change: the toolbar opens "To check". */
@@ -2243,15 +2291,48 @@ export class WizardState {
   );
 
   /**
-   * The photos and videos are kept apart from the game, so its publication does not close them
-   * (S15.21); somebody else's editing does.
+   * The photos and videos are kept apart from the game, so neither its publication (S15.21) nor
+   * somebody else's editing closes them; who checks games adds them too (S10.226).
    */
-  readonly mediaLocked = computed(() => this.locked() && !this.published());
+  readonly mediaLocked = computed(() => !this.auth.can('media.manage'));
+  /** The tags have their own route too: neither a lease nor a publication closes them. */
+  readonly tagsLocked = computed(() => !this.auth.can('tags.manage'));
+  /**
+   * The story, the author, the fans, the review and the note (GLOSSARY: Дополнения матча, S10.226)
+   * change in a published game without a revoke; a closed season keeps them as they are.
+   */
+  readonly additionsLocked = computed(() =>
+    this.published() ? !this.canEdit || this.lease.closed() : this.locked(),
+  );
+  /** The steps of a published game that hold something to change: they glow (S10.226). */
+  readonly changeable = computed((): ReadonlySet<AdditionStep> => {
+    const steps = new Set<AdditionStep>();
+    if (!this.published()) return steps;
+    if (!this.additionsLocked()) steps.add('Game').add('Story');
+    if (this.tagsOn && !this.tagsLocked()) steps.add('Story');
+    if (this.mediaOn && !this.mediaLocked()) steps.add('Media');
+    return steps;
+  });
+  readonly additionsText = computed(() =>
+    this.additionsLocked()
+      ? `Photos, videos and tags ${CHANGED_HERE}`
+      : `Photos and videos, tags, the story, the fans, the round review and the note ${CHANGED_HERE}`,
+  );
+  /** The step may be called "Story and tags". */
+  private indexOf(step: AdditionStep) {
+    return this.steps.findIndex(name => name.startsWith(step));
+  }
+  isChangeable(index: number) {
+    return [...this.changeable()].some(step => this.indexOf(step) === index);
+  }
+  goTo(step: AdditionStep) {
+    this.go(this.indexOf(step));
+  }
 
   /** Why the wizard is read only, as the page and the question say it. */
   readonly readOnlyReason = computed(() => {
-    if (this.published())
-      return 'This game is published. Revoke the publication on the Games page to change it';
+    if (this.lease.closed())
+      return `Season ${seasonLabel(this.game().season)} is closed: open it again to change the game`;
     const until = this.lease.until();
     return `${this.lease.owner() ?? 'Someone'} is editing this game${
       until ? ` until ${timeText(until)}` : ''
@@ -2259,16 +2340,28 @@ export class WizardState {
   });
 
   private askBusy() {
-    const data: ConfirmDialogData = {
-      title: this.published() ? 'Game is published' : 'Game is locked',
-      text: `${this.readOnlyReason()}. Go back to the games, or stay and look through it: ${
-        this.published() && this.mediaOn
-          ? 'only the photos and videos can be changed here'
-          : `nothing can be changed ${this.published() ? 'here' : 'while it is locked'}`
-      }.`,
-      confirmLabel: 'Back to games',
-      cancelLabel: 'Stay and look',
-    };
+    // A published game is not taken by anybody: it says what is open, and leads there (S10.226)
+    const open = this.published() && !this.lease.closed();
+    if (open && this.address()?.get('step')) {
+      this.looking = true;
+      return;
+    }
+    const add: AdditionStep = this.changeable().has('Media')
+      ? 'Media'
+      : 'Story';
+    const data: ConfirmDialogData = open
+      ? {
+          title: 'Game is published',
+          text: `${this.additionsText()} ${CONFIRMED_TEXT}`,
+          confirmLabel: add === 'Media' ? 'Add photos' : 'Add a story',
+          cancelLabel: 'Look through it',
+        }
+      : {
+          title: this.lease.closed() ? 'Season is closed' : 'Game is locked',
+          text: `${this.readOnlyReason()}. Go back to the games, or stay and look through it: nothing can be changed while it is ${this.lease.closed() ? 'closed' : 'locked'}.`,
+          confirmLabel: 'Back to games',
+          cancelLabel: 'Stay and look',
+        };
     const question = this.dialog.open(ConfirmDialogComponent, {
       data,
       role: 'alertdialog',
@@ -2276,14 +2369,15 @@ export class WizardState {
       restoreFocus: '#main main',
     });
     this.busyQuestion = question;
-    question.afterClosed().subscribe((back?: boolean) => {
+    question.afterClosed().subscribe((yes?: boolean) => {
       // Closed by the page (the game was freed, the page left) it is not a choice
       if (this.busyQuestion !== question) return;
       this.busyQuestion = null;
-      if (back) {
-        this.leaveFreely = true;
-        void this.router.navigate(['/admin/games']);
-      } else this.looking = true;
+      this.looking = !yes || open;
+      if (!yes) return;
+      if (open) return this.goTo(add);
+      this.leaveFreely = true;
+      void this.router.navigate(['/admin/games']);
     });
   }
   /** What keeps the game from being saved (rules of the server and of the form). */
