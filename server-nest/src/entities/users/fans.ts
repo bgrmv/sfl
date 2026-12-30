@@ -11,7 +11,7 @@ import { FORMER_USER, PERSON_NAME_FIELDS, visitorName } from './visitor-name';
 /** A fan of a published game this long ago is in the group Recent (GLOSSARY: Болельщик). */
 const RECENT_MONTHS = 6;
 
-interface PersonDoc {
+export interface PersonDoc {
   _id: unknown;
   name?: string;
   surname?: string;
@@ -31,7 +31,7 @@ export interface FanPerson {
   deceased: boolean;
 }
 
-const uuids = (ids: readonly string[]) =>
+export const uuids = (ids: readonly string[]) =>
   [...new Set(ids.filter(Boolean))].map(id => new Types.UUID(id));
 
 /**
@@ -81,7 +81,7 @@ export function namedFans(
   });
 }
 
-async function userRoleId(connection: Connection) {
+export async function userRoleId(connection: Connection) {
   const role = await connection
     .model('Role')
     .findOne({ name: 'USER' }, '_id')
@@ -94,7 +94,7 @@ async function userRoleId(connection: Connection) {
  * A person written down by name ("Add fan"): no role, no sign-in address, a name and a surname.
  * A deleted account (S8.20) has no name left, so it is not one.
  */
-const writtenDown = (person: PersonDoc) =>
+export const writtenDown = (person: PersonDoc) =>
   !person.roles?.length &&
   !person.email &&
   !!person.name?.trim() &&

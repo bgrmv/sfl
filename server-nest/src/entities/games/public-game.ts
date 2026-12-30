@@ -1,4 +1,4 @@
-import type { GameDTO, GameFan } from '@sfl/schemas';
+import type { GameDTO, GameFan, InvitedPlayer } from '@sfl/schemas';
 
 /**
  * What everybody may read of a game (S13.7): a list of the allowed fields, so a new field stays
@@ -29,6 +29,7 @@ const PUBLIC_FIELDS = [
 
 export function publicGame(game: object) {
   const json = game as Record<string, unknown>;
+  const invited = json.invited as InvitedPlayer[] | undefined;
   const fans = json.fans as GameFan[] | undefined;
   return {
     ...Object.fromEntries(
@@ -37,7 +38,15 @@ export function publicGame(game: object) {
         json[field],
       ]),
     ),
-    // The name without the account
+    // The names without the accounts
+    ...(invited && {
+      invited: invited.map(({ id, name, playerId, deceased }) => ({
+        id,
+        name,
+        playerId,
+        ...(deceased ? { deceased } : {}),
+      })),
+    }),
     ...(fans && {
       fans: fans.map(({ name, playerId, deceased }) => ({
         name,

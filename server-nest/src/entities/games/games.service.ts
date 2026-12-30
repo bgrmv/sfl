@@ -72,6 +72,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SeasonLockService } from '../seasons/season-lock.service';
 import { assertStoryAuthor, storyAuthorNames } from '../users/story-authors';
 import { assertFans, namedFans, peopleOf } from '../users/fans';
+import { assertInvited, namedInvited } from '../users/invited';
 import { IUser, User } from '../users/users.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
@@ -177,12 +178,17 @@ export class GamesService {
       (g as { storyAuthorId?: string | null }).storyAuthorId ?? '';
     const fansOf = (g: object) =>
       (g as { fanIds?: string[] | null }).fanIds ?? null;
-    // The fans are named here too (S10.141)
+    const invitedOf = (g: object) =>
+      (g as Pick<IGame, 'invited'>).invited ?? [];
+    // The fans and the invited players are named here too (S10.141, S10.229)
     const [authors, people] = await Promise.all([
       storyAuthorNames(this.connection, games.map(idOf).filter(Boolean)),
       peopleOf(
         this.connection,
-        games.flatMap(g => fansOf(g) ?? []),
+        games.flatMap(g => [
+          ...(fansOf(g) ?? []),
+          ...invitedOf(g).map(i => i.userId),
+        ]),
       ),
     ]);
     return games.map(g => ({
@@ -197,6 +203,9 @@ export class GamesService {
       // A fan belongs to a game: the author is marked when he is a fan of this one
       storyAuthorFan: !!idOf(g) && !!fansOf(g)?.includes(idOf(g)),
       ...(fansOf(g) ? { fans: namedFans(fansOf(g)!, people) } : null),
+      ...(invitedOf(g).length
+        ? { invited: namedInvited(invitedOf(g), people) }
+        : null),
     }));
   }
 
@@ -564,6 +573,7 @@ export class GamesService {
     this.assertCalendar(game);
     await assertStoryAuthor(this.connection, game.storyAuthorId);
     await assertFans(this.connection, game.fanIds, game.statistics ?? []);
+    await assertInvited(this.connection, game);
     // A new game is not on review: the creator sends it there with his confirmation
     game = {
       ...this.withStatus(game),
@@ -798,6 +808,16 @@ export class GamesService {
           statistics,
           stored.fanIds,
         );
+        await assertInvited(
+          this.connection,
+          {
+            kind: stored.kind,
+            invited: input.invited ?? stored.invited,
+            fanIds: input.fanIds ?? stored.fanIds,
+            statistics,
+          },
+          stored.invited,
+        );
         const status = this.statusAfterSave(input, stored, statistics.length);
 
         const creator = creatorAfterSave(
@@ -943,6 +963,7 @@ export class GamesService {
           game.statistics ?? [],
           stored.fanIds,
         );
+        await assertInvited(this.connection, game, stored.invited);
         const status = this.statusAfterSave(
           game,
           stored,

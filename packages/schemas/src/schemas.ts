@@ -1190,6 +1190,31 @@ export const gameFanSchema = z.object({
 export type GameFan = z.infer<typeof gameFanSchema>;
 
 /**
+ * An invited player of a friendly game (S10.229, GLOSSARY: Приглашённый игрок): a person who is no
+ * player of the league. `id` stands in the rows of the statistics as the id of a player does.
+ */
+export const invitedPlayerSchema = z.object({
+  id: z.string(),
+  /** The account: only for the staff. */
+  userId: z.optional(z.string()),
+  name: z.string(),
+  /** The player he has become since; the game stays outside his numbers. */
+  playerId: z.nullable(z.string()),
+  deceased: z.optional(z.boolean()),
+});
+export type InvitedPlayer = z.infer<typeof invitedPlayerSchema>;
+/** More people than two teams have. */
+const INVITED_MAX = 60;
+const invitedInput = z
+  .array(
+    z.object({
+      id: z.string().check(z.regex(/^[0-9a-f]{24}$/)),
+      userId: z.uuid(),
+    }),
+  )
+  .check(z.maxLength(INVITED_MAX));
+
+/**
  * Who may be chosen as a fan in the wizard (`GET /users/fan-options`): players, signed-in users
  * and fans. `recent`: a fan of a published game in the last six months.
  */
@@ -1377,6 +1402,8 @@ export const gameShape = z.object({
   fanIds: z.optional(z.array(z.string())),
   /** The fans of the game: public, they count for nothing. */
   fans: z.optional(z.array(gameFanSchema)),
+  /** The invited players of a friendly game (S10.229): public by name. */
+  invited: z.optional(z.array(invitedPlayerSchema)),
   /** The tags of the game (S14.2): the ids, the names are in `GET /tags`. */
   tagIds: z.optional(z.array(z.string())),
   metadata: z.optional(gameMetadataSchema),
@@ -1648,6 +1675,8 @@ const gameInputFields = {
   skipReason: z._default(text.check(z.maxLength(SKIP_REASON_MAX)), ''),
   /** The fans (S10.141): accounts of the site; left out, a save keeps the stored ones. */
   fanIds: z.optional(z.array(z.uuid())),
+  /** The invited players of a friendly game (S10.229); left out, a patch keeps the stored ones. */
+  invited: z.optional(invitedInput),
   statistics: z.array(playerStatisticSchema),
   events: z.optional(z.array(gameEventSchema)),
   /** The half-time divider (S10.104): goals before the break; required to publish (S10.225). */

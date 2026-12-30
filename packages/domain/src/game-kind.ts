@@ -22,6 +22,13 @@ export const friendlyNumber = (playedAt: Date): number =>
   (playedAt.getUTCMonth() + 1) * 100 +
   playedAt.getUTCDate();
 
+/**
+ * The id an invited player has in the rows of a game (S10.229): the first 24 digits of his account,
+ * in the form of the id of a player, so the same person has the same id in every game.
+ */
+export const invitedRowId = (userId: string): string =>
+  userId.toLowerCase().replaceAll('-', '').slice(0, 24);
+
 /** `2026-12-31` of the number of a friendly game; `null` for any other number. */
 export function friendlyDay(number: number): string | null {
   const parts = /^(\d{4})(\d{2})(\d{2})$/.exec(String(number));
