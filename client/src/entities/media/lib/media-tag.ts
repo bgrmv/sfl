@@ -1,15 +1,12 @@
-import { gameTag, gameTagSlug } from '@sfl/domain';
+import { gameTags } from '@sfl/domain';
 import type { MediaDTO } from '@sfl/schemas';
 
 /**
- * The tag every photo and video has by itself (S15.26): `S26/27-43`, without a game `S26/27`; empty
- * when the year is unknown.
+ * The tags every photo and video has by itself (S15.34): the season `S26/27`, then the season with
+ * the game `S26/27-43`; none when the year is unknown. The link opens everything with the same tag.
  */
-export const mediaTag = (m: Pick<MediaDTO, 'season' | 'gameNumber'>): string =>
-  gameTag(m.season, m.gameNumber);
-
-/** The page of the same tag: everything of the game, or of the season (S15.29). */
-export const mediaTagLink = (
-  m: Pick<MediaDTO, 'season' | 'gameNumber'>,
-): string[] | null =>
-  m.season ? ['/tags', gameTagSlug(m.season, m.gameNumber)] : null;
+export const mediaTags = (m: Pick<MediaDTO, 'season' | 'gameNumber'>) =>
+  gameTags(m.season, m.gameNumber).map(({ label, slug }) => ({
+    label,
+    link: ['/tags', slug],
+  }));

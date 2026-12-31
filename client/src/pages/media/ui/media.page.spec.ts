@@ -151,18 +151,20 @@ describe('the album', () => {
     expect(w.params()).toMatchObject({ players: 'p1', tags: null });
   });
 
-  it('the season and the game are one chip: the game goes first, then the season (S15.26)', () => {
+  it('the season and the game are two chips: the game goes alone, the season takes it along (S15.34)', () => {
     const w = setup({ season: '2026', game: 'g1' });
-    const chip = () =>
-      w.el.querySelector<HTMLElement>('[aria-label^="Remove "]')!;
-    expect(chip().getAttribute('aria-label')).toBe('Remove #S25/26-3');
-    chip().click();
+    const chips = () => [
+      ...w.el.querySelectorAll<HTMLElement>('[aria-label^="Remove "]'),
+    ];
+    const names = () => chips().map(c => c.getAttribute('aria-label'));
+    expect(names()).toEqual(['Remove #S25/26', 'Remove #S25/26-3']);
+    chips()[1].click();
     expect(w.params()).toMatchObject({ season: '2026', game: null });
+    chips()[0].click();
+    expect(w.params()).toMatchObject({ season: null, game: null });
     w.fixture.componentRef.setInput('game', undefined);
     w.fixture.detectChanges();
-    expect(chip().getAttribute('aria-label')).toBe('Remove #S25/26');
-    chip().click();
-    expect(w.params()).toMatchObject({ season: null });
+    expect(names()).toEqual(['Remove #S25/26']);
   });
 
   it('finds a game by its tag however it is written (S15.26)', () => {

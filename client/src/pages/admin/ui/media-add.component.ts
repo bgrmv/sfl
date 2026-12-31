@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { GamesStore } from '@entities/game';
-import { FIRST_SEASON, gameTag, seasonLabel, seasonOf } from '@sfl/domain';
+import { FIRST_SEASON, gameTags, seasonLabel, seasonOf } from '@sfl/domain';
 import type { MediaDTO, MediaInput } from '@sfl/schemas';
 import { dayText } from '@shared/lib/dates';
 import { gameName } from '@shared/lib/game-name';
@@ -105,7 +105,7 @@ export interface AddTo {
     </div>
     <sfl-media-upload
       [fields]="fields()"
-      [tag]="tag()"
+      [tags]="tags()"
       (added)="added.emit($event)"
     />
   `,
@@ -136,11 +136,11 @@ export class MediaAddComponent {
     gameId: this.gameId() || undefined,
     status: this.hidden() ? 'hidden' : undefined,
   }));
-  protected readonly tag = computed(() =>
-    gameTag(
+  protected readonly tags = computed(() =>
+    gameTags(
       this.season(),
       this.games().find(g => g.id === this.gameId())?.number,
-    ),
+    ).map(t => t.label),
   );
 
   constructor() {

@@ -10,7 +10,7 @@ import { MEDIA_IMAGES, mediaSrc, mediaWidths } from '../lib/media-image';
 import { durationText } from '../lib/media-url';
 import { mediaAlt, type MediaNames, named, NO_NAMES } from '../lib/media-alt';
 import { MarkedPeopleComponent } from './marked-people.component';
-import { mediaTag } from '../lib/media-tag';
+import { mediaTags } from '../lib/media-tag';
 import { MediaViewerComponent } from './media-viewer.component';
 import { MEDIA_TEXTS } from '../i18n';
 
@@ -63,6 +63,9 @@ import { MEDIA_TEXTS } from '../i18n';
       font-size: var(--sfl-fs-sm);
     }
     figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 8px;
       margin-top: 4px;
       color: var(--sfl-muted);
       font-size: var(--sfl-fs-sm);
@@ -98,8 +101,14 @@ import { MEDIA_TEXTS } from '../i18n';
                 <span class="video">{{ t().moving }}</span>
               }
             </button>
-            @if (tag(photo); as text) {
-              <figcaption>#{{ text }}</figcaption>
+            @let own = ownTags(photo);
+            @if (own.length) {
+              <figcaption>
+                @for (x of own; track x.label) {
+                  <span>#{{ x.label }}</span>
+                  {{ ' ' }}
+                }
+              </figcaption>
             }
           </figure>
         }
@@ -134,7 +143,7 @@ export class PhotoGridComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
-  protected readonly tag = mediaTag;
+  protected readonly ownTags = mediaTags;
   protected readonly src = mediaSrc;
   protected readonly widths = mediaWidths;
   protected readonly named = named;

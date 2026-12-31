@@ -136,7 +136,7 @@ describe('PhotoGridComponent and the viewer', () => {
     ).toContain('Close');
   });
 
-  it('every file has the tag of its season and game, a link to all of them (S15.26)', () => {
+  it('every file has two tags of its own, the season and the game, each a link to all of them (S15.34)', () => {
     const { el, click } = setup([
       photo('a', { gameId: 'g1', gameNumber: 43 }),
       photo('b', { season: null, caption: '' }),
@@ -145,12 +145,18 @@ describe('PhotoGridComponent and the viewer', () => {
       f =>
         f.querySelector('figcaption')?.textContent?.replace(/\s+/g, ' ') ?? '',
     );
-    expect(words[0]).toContain('#S25/26-43');
+    expect(words[0].trim()).toBe('#S25/26 #S25/26-43');
     expect(words[1]).toBe('');
     click('Open Photo a');
-    const link = el.querySelector('[data-viewer-tags] a')!;
-    expect(link.textContent?.trim()).toBe('#S25/26-43');
-    expect(link.getAttribute('href')).toBe('/tags/s25-26-43');
+    expect(
+      [...el.querySelectorAll('[data-viewer-tags] a')].map(a => [
+        a.textContent?.trim(),
+        a.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['#S25/26', '/tags/s25-26'],
+      ['#S25/26-43', '/tags/s25-26-43'],
+    ]);
   });
 
   it('a click beside the window closes it, a click inside does not (S15.29)', () => {

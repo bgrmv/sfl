@@ -25,6 +25,7 @@ import {
   isVideoFile,
   type MediaNames,
   MediaService,
+  mediaTags,
   mediaUrl,
   MediaViewerComponent,
   MovingPreviewComponent,
@@ -465,6 +466,19 @@ let strips = 0;
             (valuesChange)="setGuests(m, $event)"
           />
         </div>
+        @let own = ownTags(m);
+        @if (own.length) {
+          <p
+            class="k-hint"
+            data-own-tags
+          >
+            Tags it has by itself:
+            @for (x of own; track x.label) {
+              <b>#{{ x.label }}</b>
+              {{ ' ' }}
+            }
+          </p>
+        }
         @if (canTag()) {
           <sfl-tag-input
             [known]="known()"
@@ -628,6 +642,8 @@ export class GameMediaStripComponent {
   protected readonly tagsLoaded = signal(false);
   /** What is on the screen and not saved yet, by the id of the photo. */
   private readonly drafts = signal<Record<string, string[] | undefined>>({});
+
+  protected readonly ownTags = mediaTags;
 
   protected tagsOf(m: MediaDTO): string[] {
     const byId = new Map(this.known().map(t => [t.id, t.label]));

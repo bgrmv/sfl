@@ -89,8 +89,10 @@ describe('the step Media of the wizard', () => {
     expect(w.updateGame).toHaveBeenCalled();
   });
 
-  it('tells the tag the files get by themselves (S15.26)', () => {
-    expect(setup('g1').el.textContent).toContain('the tag #S25/26-3 by itself');
+  it('tells the two tags the files get by themselves (S15.34)', () => {
+    expect(setup('g1').el.textContent).toContain(
+      'the tags #S25/26 #S25/26-3 by itself',
+    );
   });
 
   it('reads the photos of the game, those of a draft too, and tells their number', () => {
