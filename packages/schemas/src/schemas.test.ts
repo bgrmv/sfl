@@ -719,6 +719,7 @@ describe('openApiSchemas (the document is made from the schemas, S3.19)', () => 
       'InvitationPreview',
       'LinkPlayerInput',
       'Media',
+      'MediaAlbums',
       'MediaBulk',
       'MediaCovers',
       'MediaFolders',

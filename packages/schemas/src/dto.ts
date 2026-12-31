@@ -23,6 +23,8 @@ import type {
   systemComparisonSchema,
   commentShape,
   commentModerationSchema,
+  mediaAlbumSchema,
+  mediaAlbumsSchema,
   mediaBulkSchema,
   mediaCoversSchema,
   mediaFoldersSchema,
@@ -85,6 +87,12 @@ export type GameCover = Omit<
   z.infer<typeof mediaCoversSchema>[number],
   'cover'
 > & { cover: MediaDTO };
+export type MediaAlbum = Omit<z.infer<typeof mediaAlbumSchema>, 'items'> & {
+  items: MediaDTO[];
+};
+export type MediaAlbums = Omit<z.infer<typeof mediaAlbumsSchema>, 'albums'> & {
+  albums: MediaAlbum[];
+};
 export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
 export type MediaOrderInput = z.input<typeof mediaOrderSchema>;
 export type YoutubeInput = z.input<typeof youtubeInputSchema>;

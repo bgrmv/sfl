@@ -13,6 +13,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FIRST_SEASON, seasonOf, youtubeId } from '@sfl/domain';
 import type {
   GameCover,
+  MediaAlbums,
   MediaBulkInput,
   MediaDTO,
   MediaFolders,
@@ -24,6 +25,7 @@ import type {
 } from '@sfl/schemas';
 import {
   GIF_MAX_BYTES,
+  MEDIA_ALBUM_ROW,
   MEDIA_MAX_BYTES,
   MEDIA_PAGE_MAX,
   MOTION_MAX_BYTES,
@@ -64,7 +66,14 @@ import {
 import { EnumGameStatus, Game } from '../games/game.schema';
 import { withGameNumbers } from './game-numbers';
 import { incomingDir } from './incoming';
-import type { MediaQuery } from './media.query';
+import {
+  ALBUM_GAME,
+  type AlbumRow,
+  ALBUMS,
+  albumsOf,
+  sortAlbums,
+} from './media-albums';
+import type { MediaAlbumsQuery, MediaFilters, MediaQuery } from './media.query';
 import { Media } from './media.schema';
 import { youtubePicture } from './youtube';
 import { refusal } from 'src/shared/utils/refusal';
@@ -370,26 +379,11 @@ export class MediaService implements OnModuleInit {
   }
 
   async find(query: MediaQuery, staff: boolean): Promise<MediaDTO[]> {
-    const { limit = MEDIA_PAGE_DEFAULT, offset = 0, match, sort } = query;
-    const marks = [
-      ...(query.playerIds ?? []).map(id => ({ playerIds: oid(id) })),
-      ...(query.tagIds ?? []).map(id => ({ tagIds: oid(id) })),
-    ];
-    const conditions: object[] = [
+    const { limit = MEDIA_PAGE_DEFAULT, offset = 0, sort } = query;
+    const conditions = [
       ...(staff ? [] : [await this.visible()]),
       ...(query.id ? [{ _id: oid(query.id) }] : []),
-      ...(query.gameId ? [{ gameId: oid(query.gameId) }] : []),
-      ...(query.gameNumber
-        ? [{ gameId: { $in: await this.gamesOf(query) } }]
-        : []),
-      ...(query.noGame ? [{ gameId: null }] : []),
-      ...(query.kind ? [{ kind: query.kind }] : []),
-      ...(query.status ? [{ status: query.status }] : []),
-      ...(query.untagged ? [UNTAGGED] : []),
-      ...(query.season
-        ? [{ season: query.season === 'unknown' ? null : query.season }]
-        : []),
-      ...(marks.length ? [{ [match === 'any' ? '$or' : '$and']: marks }] : []),
+      ...(await this.conditions(query)),
     ];
     const dir = sort === 'old' ? 1 : -1;
     const filter = conditions.length ? { $and: conditions } : {};
@@ -415,8 +409,96 @@ export class MediaService implements OnModuleInit {
     return this.told(media, staff);
   }
 
+  /** What the filters mean in the base. */
+  private async conditions(query: MediaFilters): Promise<object[]> {
+    const marks = [
+      ...(query.playerIds ?? []).map(id => ({ playerIds: oid(id) })),
+      ...(query.tagIds ?? []).map(id => ({ tagIds: oid(id) })),
+    ];
+    return [
+      ...(query.gameId ? [{ gameId: oid(query.gameId) }] : []),
+      ...(query.gameNumber
+        ? [{ gameId: { $in: await this.gamesOf(query) } }]
+        : []),
+      ...(query.noGame === undefined
+        ? []
+        : [{ gameId: query.noGame ? null : { $ne: null } }]),
+      ...(query.kind ? [{ kind: query.kind }] : []),
+      ...(query.status ? [{ status: query.status }] : []),
+      ...(query.untagged ? [UNTAGGED] : []),
+      ...(query.undated ? [{ takenAt: null }] : []),
+      ...(query.season
+        ? [{ season: query.season === 'unknown' ? null : query.season }]
+        : []),
+      ...(query.from || query.to ? [await this.within(query)] : []),
+      ...(marks.length
+        ? [{ [query.match === 'any' ? '$or' : '$and']: marks }]
+        : []),
+    ];
+  }
+
+  /** The day of a photo of a game is the day of the game: a messenger takes the day off the photo. */
+  private async within({ from, to }: MediaFilters) {
+    const days = {
+      ...(from ? { $gte: new Date(from) } : {}),
+      ...(to ? { $lt: new Date(Date.parse(to) + 24 * HOUR) } : {}),
+    };
+    const games = await this.games
+      .find({ playedAt: days })
+      .select('_id')
+      .lean()
+      .exec();
+    return {
+      $or: [
+        { gameId: { $in: games.map(g => g._id) } },
+        { gameId: null, takenAt: days },
+      ],
+    };
+  }
+
+  /**
+   * The files by games, else by days, else by seasons (S15.32): a page of albums with the first
+   * files of each. The league has under a thousand of them, so they are put in order here.
+   */
+  async albums(query: MediaAlbumsQuery): Promise<MediaAlbums> {
+    const conditions = await this.conditions(query);
+    const rows = await this.model
+      .aggregate<AlbumRow>([
+        ...(conditions.length ? [{ $match: { $and: conditions } }] : []),
+        IN_PLACE,
+        { $sort: { turn: 1, at: 1, _id: 1 } },
+        ALBUMS,
+      ])
+      .exec();
+    const games = await this.games
+      .find({ _id: { $in: rows.flatMap(r => r._id.gameId ?? []) } })
+      .select(ALBUM_GAME)
+      .lean()
+      .exec();
+    const albums = sortAlbums(albumsOf(rows, games), query.sort);
+    const page = albums.slice(query.offset, query.offset + query.limit);
+    const shown = await this.model
+      .find({
+        _id: { $in: page.flatMap(a => a.album.ids.slice(0, MEDIA_ALBUM_ROW)) },
+      })
+      .exec();
+    const files = new Map(
+      (await this.told(shown, true)).map(m => [m.id, m] as const),
+    );
+    return {
+      total: albums.length,
+      files: albums.reduce((sum, a) => sum + a.album.ids.length, 0),
+      albums: page.map(({ album }) => ({
+        ...album,
+        items: album.ids
+          .slice(0, MEDIA_ALBUM_ROW)
+          .flatMap(id => files.get(id) ?? []),
+      })),
+    };
+  }
+
   /** Every game with this number: one of a season, or one of each. */
-  private async gamesOf({ gameNumber, season }: MediaQuery) {
+  private async gamesOf({ gameNumber, season }: MediaFilters) {
     const games = await this.games
       .find({
         number: gameNumber,
