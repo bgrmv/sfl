@@ -4580,6 +4580,32 @@
             }
           },
           {
+            "name": "undated",
+            "required": false,
+            "in": "query",
+            "description": "Without a known day",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The day of the game, else of the photo: `2026-07-12`",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "untagged",
             "required": false,
             "in": "query",
@@ -4903,6 +4929,173 @@
         },
         "tags": ["media"],
         "security": []
+      }
+    },
+    "/rest/media/albums": {
+      "get": {
+        "operationId": "MediaController_albums",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 50 albums, 20 by default",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["new", "old", "added"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "undated",
+            "required": false,
+            "in": "query",
+            "description": "Without a known day",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The day of the game, else of the photo: `2026-07-12`",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "untagged",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["published", "hidden"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["photo", "video"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "match",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["all", "any"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "tagIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "playerIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "required": false,
+            "in": "query",
+            "description": "The end year, or `unknown`",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "noGame",
+            "required": false,
+            "in": "query",
+            "description": "`true`: without a game, `false`: only of games",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "gameNumber",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "gameId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAlbums"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The error: `ok: false`, a stable `code`, a message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["media"]
       }
     },
     "/rest/media/summary": {
@@ -9114,6 +9307,295 @@
           "required": ["gameId", "photos", "videos", "cover"],
           "additionalProperties": false
         }
+      },
+      "MediaAlbums": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "files": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "gameId": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "game": {
+                  "nullable": true,
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "season": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["new", "draft", "review", "published", "skipped"]
+                    },
+                    "teams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "statistics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "playerId": {
+                            "type": "string"
+                          },
+                          "teamId": {
+                            "type": "string"
+                          },
+                          "isCaptain": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["playerId", "teamId", "isCaptain"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "metadata": {
+                      "type": "object",
+                      "properties": {
+                        "scoreFirstDraft": {
+                          "type": "number"
+                        },
+                        "scoreSecondDraft": {
+                          "type": "number"
+                        },
+                        "captainFirstDraft": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "season",
+                    "status",
+                    "teams",
+                    "statistics",
+                    "metadata"
+                  ],
+                  "additionalProperties": false
+                },
+                "season": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "day": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "photos": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "videos": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "hidden": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "untagged": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": ["photo", "video"]
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": ["upload", "youtube"]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": ["published", "hidden"]
+                      },
+                      "caption": {
+                        "type": "string"
+                      },
+                      "season": {
+                        "nullable": true,
+                        "type": "number"
+                      },
+                      "takenAt": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "gameId": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "gameNumber": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "playerIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "tagIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "size": {
+                              "type": "number"
+                            },
+                            "width": {
+                              "type": "number"
+                            },
+                            "height": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["size", "width", "height"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "videoId": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "duration": {
+                        "type": "number"
+                      },
+                      "motion": {
+                        "type": "boolean"
+                      },
+                      "createdAt": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "cover": {
+                        "type": "boolean"
+                      },
+                      "place": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "duplicate": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "source",
+                      "status",
+                      "caption",
+                      "season",
+                      "takenAt",
+                      "gameId",
+                      "playerIds",
+                      "tagIds",
+                      "variants",
+                      "videoId",
+                      "createdAt"
+                    ],
+                    "additionalProperties": {}
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "gameId",
+                "game",
+                "season",
+                "day",
+                "photos",
+                "videos",
+                "hidden",
+                "untagged",
+                "ids",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["total", "files", "albums"],
+        "additionalProperties": false
       },
       "MediaBulk": {
         "type": "object",

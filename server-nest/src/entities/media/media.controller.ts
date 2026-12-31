@@ -64,6 +64,8 @@ import { PermissionsService } from '../permissions/permissions.service';
 import { TagsService } from '../tags/tags.service';
 import { EraseIncoming, type IncomingFiles } from './incoming';
 import {
+  type MediaAlbumsQuery,
+  mediaAlbumsQuerySchema,
   mediaCoversQuerySchema,
   type MediaCoversQuery,
   mediaQuerySchema,
@@ -225,6 +227,19 @@ export class MediaController {
   @ApiQuery({ name: 'status', required: false, enum: ['published', 'hidden'] })
   @ApiQuery({ name: 'untagged', required: false, type: Boolean })
   @ApiQuery({
+    name: 'from',
+    required: false,
+    type: String,
+    description: 'The day of the game, else of the photo: `2026-07-12`',
+  })
+  @ApiQuery({ name: 'to', required: false, type: String })
+  @ApiQuery({
+    name: 'undated',
+    required: false,
+    type: Boolean,
+    description: 'Without a known day',
+  })
+  @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
@@ -274,6 +289,58 @@ export class MediaController {
     const staff =
       !!drafts && (await this.permissions.allows(rolesOf(req), 'media.manage'));
     return await this.media.covers(gameIds, staff);
+  }
+
+  // The whole archive by games, for who keeps it: a visitor has the album (S15.32)
+  @Can('media.manage')
+  @Get('albums')
+  @ApiQuery({ name: 'gameId', required: false, type: String })
+  @ApiQuery({ name: 'gameNumber', required: false, type: Number })
+  @ApiQuery({
+    name: 'noGame',
+    required: false,
+    type: Boolean,
+    description: '`true`: without a game, `false`: only of games',
+  })
+  @ApiQuery({
+    name: 'season',
+    required: false,
+    type: String,
+    description: 'The end year, or `unknown`',
+  })
+  @ApiQuery({ name: 'playerIds', required: false, type: String })
+  @ApiQuery({ name: 'tagIds', required: false, type: String })
+  @ApiQuery({ name: 'match', required: false, enum: ['all', 'any'] })
+  @ApiQuery({ name: 'kind', required: false, enum: ['photo', 'video'] })
+  @ApiQuery({ name: 'status', required: false, enum: ['published', 'hidden'] })
+  @ApiQuery({ name: 'untagged', required: false, type: Boolean })
+  @ApiQuery({
+    name: 'from',
+    required: false,
+    type: String,
+    description: 'The day of the game, else of the photo: `2026-07-12`',
+  })
+  @ApiQuery({ name: 'to', required: false, type: String })
+  @ApiQuery({
+    name: 'undated',
+    required: false,
+    type: Boolean,
+    description: 'Without a known day',
+  })
+  @ApiQuery({ name: 'sort', required: false, enum: ['new', 'old', 'added'] })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: '1 to 50 albums, 20 by default',
+  })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  @ApiOkResponse({ schema: openApiRef('MediaAlbums') })
+  async albums(
+    @Query(new ZodValidationPipe(mediaAlbumsQuerySchema))
+    query: MediaAlbumsQuery,
+  ) {
+    return await this.media.albums(query);
   }
 
   @Can('media.manage')

@@ -1,5 +1,6 @@
 import { inject, Service } from '@angular/core';
 import {
+  mediaAlbumsSchema,
   mediaCoversSchema,
   mediaFoldersSchema,
   mediasSchema,
@@ -8,6 +9,7 @@ import {
 } from '@sfl/schemas';
 import type {
   GameCover,
+  MediaAlbums,
   MediaBulkInput,
   MediaDTO,
   MediaFolders,
@@ -26,7 +28,7 @@ export type MediaFilter = {
   gameId?: string;
   /** The number of a game: of `season`, or of any season (S15.26). */
   gameNumber?: number;
-  /** Photos without a game. */
+  /** Photos without a game; `false`: only those of games. */
   noGame?: boolean;
   season?: number | 'unknown';
   playerIds?: readonly string[];
@@ -39,28 +41,50 @@ export type MediaFilter = {
   all?: boolean;
   status?: 'published' | 'hidden';
   untagged?: boolean;
+  /** Days, both included: of the game, without a game of the photo (S15.32). */
+  from?: string;
+  to?: string;
+  /** The day it was taken is not known. */
+  undated?: boolean;
   /** A page: 60 by default on the server. */
   limit?: number;
   offset?: number;
 };
+
+/** `limit` and `offset` count albums. */
+export type MediaAlbumsFilter = Omit<MediaFilter, 'id' | 'all' | 'sort'> & {
+  sort?: 'new' | 'old' | 'added';
+};
+
+/** What is empty is not asked for; a list goes by commas. */
+const paramsOf = (filter: object) =>
+  Object.fromEntries(
+    Object.entries(filter)
+      .map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.join(',') : value,
+      ])
+      .filter(([, value]) => value !== undefined && value !== ''),
+  );
 
 @Service()
 export class MediaService {
   private readonly http = inject(HttpService);
 
   find(filter: MediaFilter = {}): Observable<MediaDTO[]> {
-    const params = Object.fromEntries(
-      Object.entries(filter)
-        .map(([key, value]) => [
-          key,
-          Array.isArray(value) ? value.join(',') : value,
-        ])
-        .filter(([, value]) => value !== undefined && value !== ''),
-    );
-    return this.http.get<unknown>('media', params).pipe(
+    return this.http.get<unknown>('media', paramsOf(filter)).pipe(
       checkedResponse(mediasSchema, 'GET media'),
       map(list => list as MediaDTO[]),
     );
+  }
+
+  /** The archive by games and days, for who keeps it (S15.32). */
+  albums(filter: MediaAlbumsFilter = {}): Observable<MediaAlbums> {
+    return this.http
+      .get<unknown>('media/albums', paramsOf(filter))
+      .pipe(
+        checkedResponse(mediaAlbumsSchema, 'GET media/albums'),
+      ) as Observable<MediaAlbums>;
   }
 
   /** The preview of each of the games; a game without photos is not in the answer (S15.21). */

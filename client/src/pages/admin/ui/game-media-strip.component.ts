@@ -14,15 +14,19 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   model,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   coverOf,
   isVideoFile,
+  type MediaNames,
   MediaService,
   mediaUrl,
+  MediaViewerComponent,
   MovingPreviewComponent,
 } from '@entities/media';
 import { PLAYER_FILTERS } from '@entities/player';
@@ -42,6 +46,7 @@ import {
 import { concatMap, lastValueFrom, map, type Observable, Subject } from 'rxjs';
 import { PROBLEMS } from '../lib/video-compress/problems';
 import { VideoCompressor } from '../lib/video-compress/video-compressor';
+import { injectSaveOriginal } from '../model/save-original';
 import { TagInputComponent } from './tag-input.component';
 
 /** A player of the game as a button under a photo. */
@@ -65,6 +70,7 @@ let strips = 0;
     CdkDrag,
     CdkDragHandle,
     CdkDropList,
+    MediaViewerComponent,
     MovingPreviewComponent,
     TagInputComponent,
     ...KIT,
@@ -91,11 +97,17 @@ let strips = 0;
       min-width: 0;
       user-select: none;
     }
+    .under {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
     .grip {
+      flex: 1;
       display: grid;
       place-items: center;
       height: 28px;
-      margin-top: 2px;
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface-2);
       color: var(--sfl-muted);
@@ -163,6 +175,9 @@ let strips = 0;
       left: 4px;
       bottom: 4px;
     }
+    .tile .is-hidden {
+      inset: auto 4px 32px auto;
+    }
     .hidden img {
       opacity: 0.45;
     }
@@ -202,15 +217,18 @@ let strips = 0;
   `,
   template: `
     @if (items().length) {
-      <p class="k-hint">
-        They stand by time until you move them: take a photo by the three lines
-        and drag it. Press it to mark who is on it and to put tags. The one with
-        a star is what Home, Games and the page of the game show first.
-      </p>
+      @if (orderly()) {
+        <p class="k-hint">
+          They stand by time until you move them: take a photo by the three
+          lines and drag it. Press it to mark who is on it and to put tags. The
+          one with a star is what Home, Games and the page of the game show
+          first.
+        </p>
+      }
       <ol
         cdkDropList
         cdkDropListOrientation="mixed"
-        [cdkDropListDisabled]="locked()"
+        [cdkDropListDisabled]="locked() || !orderly()"
         (cdkDropListDropped)="drop($event)"
       >
         @for (m of items(); track m.id; let i = $index) {
@@ -237,8 +255,11 @@ let strips = 0;
                 <sfl-moving-preview [media]="m" />
               }
               <span class="number">{{ i + 1 }}</span>
-              @if (m.id === cover()) {
+              @if (gameId() && m.id === cover()) {
                 <span class="is-cover">★</span>
+              }
+              @if (m.status === 'hidden') {
+                <span class="is-hidden">Hidden</span>
               }
               @if (m.kind === 'video' || m.motion) {
                 <span class="kind">{{ m.kind === 'video' ? '▶' : 'GIF' }}</span>
@@ -247,13 +268,26 @@ let strips = 0;
                 <span class="who">👤 {{ m.playerIds.length }}</span>
               }
             </button>
-            <span
-              cdkDragHandle
-              class="grip"
-              aria-hidden="true"
-            >
-              <sfl-icon name="menu" />
-            </span>
+            <div class="under">
+              @if (archive()) {
+                <input
+                  type="checkbox"
+                  class="k-box"
+                  [attr.aria-label]="'Choose ' + name(m, i)"
+                  [checked]="picked().has(m.id)"
+                  (change)="pick.emit(m.id)"
+                />
+              }
+              @if (orderly()) {
+                <span
+                  cdkDragHandle
+                  class="grip"
+                  aria-hidden="true"
+                >
+                  <sfl-icon name="menu" />
+                </span>
+              }
+            </div>
           </li>
         }
       </ol>
@@ -273,31 +307,43 @@ let strips = 0;
       >
         <h4 [id]="id + '-h'">{{ name(m, at()) }}</h4>
         <div class="k-row">
-          <button
-            sflBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            [disabled]="locked()"
-            [attr.aria-disabled]="at() === 0 || null"
-            (click)="move(at(), at() - 1)"
-          >
-            ← Earlier
-          </button>
-          <button
-            sflBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            [disabled]="locked()"
-            [attr.aria-disabled]="at() === items().length - 1 || null"
-            (click)="move(at(), at() + 1)"
-          >
-            Later →
-          </button>
+          @if (archive()) {
+            <button
+              sflBtn
+              size="sm"
+              type="button"
+              (click)="large.set(at())"
+            >
+              {{ m.kind === 'video' ? 'Play' : 'Open large' }}
+            </button>
+          }
+          @if (orderly()) {
+            <button
+              sflBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="locked()"
+              [attr.aria-disabled]="at() === 0 || null"
+              (click)="move(at(), at() - 1)"
+            >
+              ← Earlier
+            </button>
+            <button
+              sflBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="locked()"
+              [attr.aria-disabled]="at() === items().length - 1 || null"
+              (click)="move(at(), at() + 1)"
+            >
+              Later →
+            </button>
+          }
           @if (m.status === 'hidden') {
             <sfl-badge tone="muted">Hidden</sfl-badge>
-          } @else {
+          } @else if (gameId()) {
             <button
               sflBtn
               size="sm"
@@ -310,16 +356,41 @@ let strips = 0;
               ★ Preview of the game
             </button>
           }
-          <button
-            sflBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            [disabled]="locked()"
-            (click)="takeOut(m)"
-          >
-            Take out of the game
-          </button>
+          @if (gameId()) {
+            <button
+              sflBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="locked()"
+              (click)="takeOut(m)"
+            >
+              Take out of the game
+            </button>
+          }
+          @if (archive()) {
+            <button
+              sflBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="locked()"
+              (click)="show(m, m.status === 'hidden' ? 'published' : 'hidden')"
+            >
+              {{ m.status === 'hidden' ? 'Publish' : 'Hide' }}
+            </button>
+            @if (m.source === 'upload') {
+              <button
+                sflBtn
+                variant="ghost"
+                size="sm"
+                type="button"
+                (click)="original(m)"
+              >
+                Download the original
+              </button>
+            }
+          }
         </div>
         @if (isFile(m)) {
           <div
@@ -422,6 +493,15 @@ let strips = 0;
         </div>
       </section>
     }
+    @if (large() !== null) {
+      <sfl-media-viewer
+        [items]="items()"
+        [start]="large()!"
+        [people]="links()"
+        [tags]="tagLinks()"
+        (closed)="large.set(null)"
+      />
+    }
   `,
 })
 export class GameMediaStripComponent {
@@ -429,6 +509,7 @@ export class GameMediaStripComponent {
   private readonly say = inject(LiveAnnouncer);
   private readonly notify = injectNotifier();
 
+  /** Empty: photos of a day or a season, they have no order and no preview (S15.32). */
   readonly gameId = input.required<string>();
   /** The album of the game as the server gives it. */
   readonly items = model.required<readonly MediaDTO[]>();
@@ -439,6 +520,23 @@ export class GameMediaStripComponent {
   /** The name of a marked person who is not in the lists. */
   readonly nameOf = input<(id: string) => string>(() => 'Player');
   readonly locked = input(false);
+  /** The page of the archive (S15.32): files are chosen, looked at, hidden and downloaded here. */
+  readonly archive = input(false);
+  /** The chosen ones, for the actions with many at once. */
+  readonly picked = input<ReadonlySet<string>>(new Set());
+  readonly pick = output<string>();
+  /** The file to begin with. */
+  readonly start = input<string | null>(null);
+  /** There is more in the album than here: its order cannot be sent. */
+  readonly partial = input(false);
+  /** A change was refused and the list here may be wrong: without a game its owner reads it again. */
+  readonly stale = output();
+
+  protected readonly orderly = computed(
+    () => !!this.gameId() && !this.partial(),
+  );
+  protected readonly large = signal<number | null>(null);
+  private readonly saveFile = injectSaveOriginal();
 
   protected readonly id = `media-strip-${++strips}`;
   protected readonly FILTERS = PLAYER_FILTERS;
@@ -452,7 +550,7 @@ export class GameMediaStripComponent {
   protected readonly url = mediaUrl;
   protected readonly isFile = isVideoFile;
   protected readonly error = signal('');
-  protected readonly chosenId = signal<string | null>(null);
+  protected readonly chosenId = linkedSignal<string | null>(() => this.start());
   protected readonly at = computed(() =>
     Math.max(
       0,
@@ -462,6 +560,34 @@ export class GameMediaStripComponent {
   protected readonly chosen = computed(() => this.items()[this.at()] ?? null);
   protected readonly cover = computed(
     () => coverOf(this.items().filter(m => m.status !== 'hidden'))?.id,
+  );
+
+  /** Who is on the photos, for the large view. */
+  protected readonly links = computed<MediaNames>(
+    () =>
+      new Map(
+        this.items()
+          .flatMap(m => m.playerIds)
+          .map(id => {
+            const label = this.nameOf()(id);
+            const letters = label
+              .split(' ')
+              .map(word => word[0])
+              .slice(0, 2)
+              .join('');
+            return [id, { label, letters, link: ['/players', id] }];
+          }),
+      ),
+  );
+
+  protected readonly tagLinks = computed<MediaNames>(
+    () =>
+      new Map(
+        this.known().map(t => [
+          t.id,
+          { label: t.label, link: ['/tags', t.slug] },
+        ]),
+      ),
   );
 
   /** Two of one name are told apart by the nickname; a mark keeps the person, not the name. */
@@ -592,6 +718,7 @@ export class GameMediaStripComponent {
   private reload(why: string) {
     const gameId = this.gameId();
     this.error.set(why);
+    if (!gameId) return this.stale.emit();
     this.media
       .find({ gameId, all: true, sort: 'old', limit: 200 })
       .pipe(toResult())
@@ -681,6 +808,18 @@ export class GameMediaStripComponent {
     return lastValueFrom(steps.pipe(takeUntilDestroyed(this.destroyed)), {
       defaultValue: null,
     });
+  }
+
+  protected show(m: MediaDTO, status: MediaDTO['status']) {
+    this.items.update(list =>
+      list.map(x => (x.id === m.id ? { ...x, status } : x)),
+    );
+    this.changes.next([m.id, { status }]);
+  }
+
+  /** By a request with the token: the address of the original opens nothing by itself. */
+  protected original(m: MediaDTO) {
+    this.saveFile(m.id, why => this.error.set(why));
   }
 
   protected takeOut(m: MediaDTO) {

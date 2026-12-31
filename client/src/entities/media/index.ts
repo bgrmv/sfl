@@ -1,4 +1,9 @@
-export { MediaService, type MediaFilter } from './api/media.service';
+export {
+  MediaService,
+  type MediaAlbumsFilter,
+  type MediaFilter,
+} from './api/media.service';
+export { MediaViewerComponent } from './ui/media-viewer.component';
 export { mediaUrl, durationText, isVideoFile } from './lib/media-url';
 export { PhotoGridComponent } from './ui/photo-grid.component';
 export type { MediaNames } from './lib/media-alt';

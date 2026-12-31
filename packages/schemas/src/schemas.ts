@@ -673,6 +673,66 @@ export const mediaFoldersSchema = z.array(
   }),
 );
 
+/** `GET /media/albums`: a page of albums, and how many files of each stand in its row (S15.32). */
+export const MEDIA_ALBUMS_MAX = 50;
+export const MEDIA_ALBUM_ROW = 8;
+
+/** What an album says about its game: enough for the score with the names of the captains. */
+const albumGameSchema = z.object({
+  id: z.string(),
+  number: z.int(),
+  season: z.int(),
+  status: z.enum(EnumGameStatus),
+  teams: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      color: z.optional(z.nullable(z.string())),
+    }),
+  ),
+  /** Only the captains. */
+  statistics: z.array(
+    z.object({
+      playerId: z.string(),
+      teamId: z.string(),
+      isCaptain: z.boolean(),
+    }),
+  ),
+  metadata: z.object({
+    scoreFirstDraft: z.optional(z.number()),
+    scoreSecondDraft: z.optional(z.number()),
+    captainFirstDraft: z.optional(z.nullable(z.string())),
+  }),
+});
+
+/**
+ * An album: the files of a game, else of a day, else, when the day is unknown, of a season. The
+ * numbers and `ids` are of the files that fit the filters.
+ */
+export const mediaAlbumSchema = z.object({
+  /** `game:<id>`, `day:2026-07-12`, `season:2026` or `unknown`. */
+  key: z.string(),
+  gameId: z.nullable(z.string()),
+  /** `null`: the game is not in the base any more, or there is none. */
+  game: z.nullable(albumGameSchema),
+  season: z.nullable(z.int()),
+  /** `YYYY-MM-DD`: of the game, else the day of the photos; `null`: unknown. */
+  day: z.nullable(z.string()),
+  photos: z.int(),
+  videos: z.int(),
+  hidden: z.int(),
+  untagged: z.int(),
+  ids: z.array(z.string()),
+  /** The first of them, for the row. */
+  items: z.array(mediaSchema),
+});
+export const mediaAlbumsSchema = z.object({
+  /** How many albums and files fit the filters. */
+  total: z.int(),
+  files: z.int(),
+  albums: z.array(mediaAlbumSchema),
+});
+
 /** `GET /media/summary`: what waits for who keeps the photos, and the space on the disk. */
 export const mediaSummarySchema = z.object({
   total: z.int(),

@@ -597,6 +597,12 @@ export const CLOSED: Case[] = [
     path: () => '/media/summary',
   },
   {
+    name: 'GET /media/albums',
+    min: 'MODERATOR',
+    method: 'get',
+    path: () => '/media/albums',
+  },
+  {
     name: 'POST /media/check',
     method: 'post',
     path: () => '/media/check',
