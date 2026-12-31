@@ -19,7 +19,7 @@ import { KIT } from '@shared/ui/kit';
 import { MEDIA_IMAGES, mediaSrc, mediaWidths } from '../lib/media-image';
 import { isVideoFile, motionUrl, mediaUrl, videoUrl } from '../lib/media-url';
 import { MEDIA_TEXTS } from '../i18n';
-import { mediaTag, mediaTagLink } from '../lib/media-tag';
+import { mediaTags } from '../lib/media-tag';
 import { mediaAlt, type MediaNames, named, NO_NAMES } from '../lib/media-alt';
 
 /** A shorter move of the finger is a press or a scroll, in pixels. */
@@ -432,19 +432,20 @@ const SWIPE = 48;
             }
           </ul>
           @let marks = named(m.tagIds, tags());
-          @if (marks.length || tag(m)) {
+          @let own = ownTags(m);
+          @if (marks.length || own.length) {
             <h3>{{ t().tags }}</h3>
             <ul
               class="tags"
               data-viewer-tags
             >
-              @if (tag(m); as own) {
+              @for (x of own; track x.label) {
                 <li>
                   <a
-                    [routerLink]="tagLink(m) | sflPage"
+                    [routerLink]="x.link | sflPage"
                     (click)="dialog.close()"
                   >
-                    #{{ own }}
+                    #{{ x.label }}
                   </a>
                 </li>
               }
@@ -648,8 +649,7 @@ export class MediaViewerComponent {
   });
 
   protected readonly t = MEDIA_TEXTS;
-  protected readonly tag = mediaTag;
-  protected readonly tagLink = mediaTagLink;
+  protected readonly ownTags = mediaTags;
   protected readonly named = named;
   protected readonly url = mediaUrl;
   protected readonly videoUrl = videoUrl;

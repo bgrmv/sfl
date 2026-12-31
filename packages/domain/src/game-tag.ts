@@ -5,8 +5,8 @@ import { seasonLabel, seasonOf } from './season-calendar.js';
 const LAST_GAME = 53;
 
 /**
- * The tag a photo or a video has by itself (GLOSSARY: Own tag, S15.26): `S26/27-43`, without a
- * game `S26/27`, without a season nothing. A friendly game has its day,
+ * The narrowest tag a photo or a video has by itself (GLOSSARY: Own tag, S15.26): `S26/27-43`,
+ * without a game `S26/27`, without a season nothing. A friendly game has its day,
  * `2026-12-31` (S10.227). It is made of the links of the file and never stored.
  */
 export function gameTag(
@@ -22,6 +22,26 @@ export function gameTag(
 /** The address of the same tag: `/tags/s26-27-43` (S15.29). */
 export const gameTagSlug = (season: number, number?: number | null): string =>
   gameTag(season, number).toLowerCase().replace('/', '-');
+
+export interface OwnTag {
+  label: string;
+  slug: string;
+}
+
+/**
+ * All the own tags of a file, from the wide one to the narrow one (S15.34): the season, then the
+ * season with the game. Without a game only the season, without a season none.
+ */
+export function gameTags(
+  season: number | null | undefined,
+  number?: number | null,
+): OwnTag[] {
+  if (!season) return [];
+  return (number ? [null, number] : [null]).map(n => ({
+    label: gameTag(season, n),
+    slug: gameTagSlug(season, n),
+  }));
+}
 
 /** How people write the same tag: a list that is searched by a part of the text finds it by any. */
 export function gameTagSpellings(season: number, number?: number): string[] {

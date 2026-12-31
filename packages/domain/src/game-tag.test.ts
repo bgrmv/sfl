@@ -3,6 +3,7 @@ import {
   gameTag,
   gameTagSlug,
   gameTagSpellings,
+  gameTags,
   readGameTag,
 } from './game-tag.js';
 
@@ -13,6 +14,20 @@ describe('the tag of the season and the game (S15.26)', () => {
     expect(gameTag(2027, null)).toBe('S26/27');
     expect(gameTag(null)).toBe('');
     expect(gameTag(undefined, 43)).toBe('');
+  });
+
+  it('a file has two: the season, then the season with the game (S15.34)', () => {
+    expect(gameTags(2027, 43)).toEqual([
+      { label: 'S26/27', slug: 's26-27' },
+      { label: 'S26/27-43', slug: 's26-27-43' },
+    ]);
+    expect(gameTags(2027, 20261231)).toEqual([
+      { label: 'S26/27', slug: 's26-27' },
+      { label: '2026-12-31', slug: '2026-12-31' },
+    ]);
+    expect(gameTags(2027, null)).toEqual([{ label: 'S26/27', slug: 's26-27' }]);
+    expect(gameTags(null)).toEqual([]);
+    expect(gameTags(undefined, 43)).toEqual([]);
   });
 
   it.each([

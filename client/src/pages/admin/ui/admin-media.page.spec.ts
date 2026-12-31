@@ -442,14 +442,14 @@ describe('AdminMediaPageComponent', () => {
     const { el, change, click, text } = setup(answer([ofGame([photo('a')])]));
     expect(el.querySelector('sfl-media-upload')).toBeNull();
     click('Add files');
-    expect(text()).not.toContain('gets the tag');
+    expect(text()).not.toContain('by itself');
     change('media-season', '2026');
     expect(text()).toContain('gets the tag #S25/26 by itself');
     change('media-game', 'g1');
-    expect(text()).toContain('gets the tag #S25/26-3 by itself');
+    expect(text()).toContain('gets the tags #S25/26 #S25/26-3 by itself');
     click('Close');
     click('Open Game 3, 13 December 2025');
     click('Add files to this game');
-    expect(text()).toContain('gets the tag #S25/26-3 by itself');
+    expect(text()).toContain('gets the tags #S25/26 #S25/26-3 by itself');
   });
 });

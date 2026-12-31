@@ -17,7 +17,7 @@ import {
 } from '@entities/media';
 import { PlayersService, PlayersStore, playerLinks } from '@entities/player';
 import { TagsService } from '@entities/tag';
-import { gameTag, gameTagSpellings, seasonLabel } from '@sfl/domain';
+import { gameTags, gameTagSpellings, seasonLabel } from '@sfl/domain';
 import type { MediaDTO, MediaFolders, TagDTO } from '@sfl/schemas';
 import { toResult } from '@shared/api/to-result';
 import { FeatureService, KIT, type SelectOption } from '@shared/ui/kit';
@@ -416,7 +416,7 @@ export class MediaPageComponent {
     const label = (slug: string) =>
       this.allTags()?.find(t => t.slug === slug)?.label ?? slug;
     return [
-      ...this.ownTag(),
+      ...this.ownTags(),
       ...players.map(id => ({
         id: `player:${id}`,
         person: id,
@@ -430,18 +430,16 @@ export class MediaPageComponent {
       })),
     ];
   });
-  /** The season and the game are one tag (S15.26): off goes the game first, then the season. */
-  private readonly ownTag = computed<Chip[]>(() => {
+  /** The season and the game are two tags (S15.34): the season takes its game along. */
+  private readonly ownTags = computed<Chip[]>(() => {
     const { season, game } = this.f();
     if (typeof season !== 'number') return [];
     const number = this.folder()?.games.find(g => g.gameId === game)?.number;
-    return [
-      {
-        id: 'own',
-        label: `#${gameTag(season, number)}`,
-        off: () => this.set(game ? { game: null } : { season: null }),
-      },
-    ];
+    return gameTags(season, number).map(({ label }, i) => ({
+      id: `own:${i}`,
+      label: `#${label}`,
+      off: () => this.set(i ? { game: null } : { season: null, game: null }),
+    }));
   });
   protected readonly quickTitle = computed(() =>
     this.marks() ? 'Also often on them:' : 'Tags:',

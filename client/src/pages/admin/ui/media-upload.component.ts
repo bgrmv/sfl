@@ -152,9 +152,11 @@ let uploads = 0;
         [disabled]="disabled() || busy()"
         (change)="pick($any($event.target))"
       />
-      @if (tag()) {
+      @if (tags().length) {
         <span class="k-hint">
-          Every file gets the tag #{{ tag() }} by itself.
+          Every file gets the
+          {{ tags().length > 1 ? 'tags' : 'tag' }} #{{ tags().join(' #') }} by
+          itself.
         </span>
       }
       <span class="k-hint">
@@ -249,8 +251,8 @@ export class MediaUploadComponent {
   private readonly media = inject(MediaService);
   /** What every file gets: the game, the season, the players, hidden or not. */
   readonly fields = input<MediaInput>({});
-  /** The tag of the season and the game the files will have (S15.26), without the `#`. */
-  readonly tag = input('');
+  /** The own tags the files will have, the season and the game (S15.34), without the `#`. */
+  readonly tags = input<readonly string[]>([]);
   readonly disabled = input(false);
   /** A photo or a video is in the album; one that was there already comes with `duplicate`. */
   readonly added = output<MediaDTO>();

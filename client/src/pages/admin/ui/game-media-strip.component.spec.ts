@@ -322,6 +322,24 @@ describe('the strip of the photos of a game (S15.24)', () => {
     expect(words()).toContain('It has a moving preview');
   });
 
+  it('the two tags of its own are written under the photo, they follow the game (S15.34)', () => {
+    const w = setup();
+    const own = () =>
+      w.el
+        .querySelector('[data-own-tags]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
+    const of = (number: number) => {
+      w.fixture.componentInstance.items.update(list =>
+        list.map(m => ({ ...m, gameNumber: number })),
+      );
+      w.fixture.detectChanges();
+      return own();
+    };
+    expect(of(3)).toContain('#S25/26 #S25/26-3');
+    expect(of(4)).toContain('#S25/26 #S25/26-4');
+  });
+
   it('who may not keep tags does not see the field', () => {
     const w = setup(false);
     expect(w.el.querySelector('sfl-tag-input')).toBeNull();

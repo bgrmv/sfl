@@ -10,7 +10,7 @@ import {
 import { byPlace, durationText, MediaService } from '@entities/media';
 import { GameMediaStripComponent } from '../game-media-strip.component';
 import { MediaUploadComponent } from '../media-upload.component';
-import { gameTag } from '@sfl/domain';
+import { gameTags } from '@sfl/domain';
 import { type MediaDTO, VIDEO_GAME_SECONDS } from '@sfl/schemas';
 import { apiErrorMessage } from '@shared/api/api-error-message';
 import { toResult } from '@shared/api/to-result';
@@ -60,7 +60,7 @@ import { WizardState } from '../../model/wizard.state';
       <sfl-media-upload
         [class.k-changeable]="w.published() && !w.mediaLocked()"
         [fields]="fields()"
-        [tag]="tag()"
+        [tags]="tags()"
         [disabled]="w.mediaLocked()"
         (added)="add($event)"
       />
@@ -113,9 +113,9 @@ export class WizardMediaStepComponent {
   protected readonly fields = computed(() => ({
     gameId: this.w.store.gameId() ?? undefined,
   }));
-  protected readonly tag = computed(() => {
+  protected readonly tags = computed(() => {
     const { season, number } = this.w.game();
-    return gameTag(season, number);
+    return gameTags(season, number).map(t => t.label);
   });
   protected readonly nameOf = (id: string) => this.w.nameOf(id);
 
