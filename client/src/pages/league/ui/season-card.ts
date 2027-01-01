@@ -161,7 +161,10 @@ import type { SeasonCard } from '../model/season-cards';
           <span [textContent]="last && !people.more ? ' and ' : ', '"></span>
         }
         <a [routerLink]="['/players', p.id] | sflPage">
-          <sfl-person-name [of]="p.id">
+          <sfl-person-name
+            [of]="p.id"
+            [text]="p.name"
+          >
             <span [textContent]="p.name"></span>
           </sfl-person-name>
         </a>

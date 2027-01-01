@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   displayName,
   displayNames,
+  hintAdds,
   nameHint,
   publicNickname,
   type NamedPerson,
@@ -219,5 +220,36 @@ describe('a hidden nickname (S10.218)', () => {
     expect(displayName({ ...who, name: '', surname: '' }, 'staff')).toBe(
       'Vanya',
     );
+  });
+});
+
+describe('hintAdds: does the hint say more than the page (S10.244)', () => {
+  const ivan = { name: 'Ivan', surname: 'Petrov', nickname: 'Vanya' };
+  const noNickname = { ...ivan, nickname: '' };
+
+  it('a nickname is news', () => {
+    expect(hintAdds(nameHint(ivan, 'site'), 'Ivan Petrov')).toBe(true);
+  });
+
+  it.each(['Ivan Petrov', 'Petrov Ivan', 'Ivan Petrov #7', 'Иван Петров'])(
+    'without a nickname "%s" already says all',
+    shown => {
+      expect(hintAdds(nameHint(noNickname, 'site'), shown)).toBe(false);
+    },
+  );
+
+  it('the hidden surname is a letter on the page and in the hint', () => {
+    const hint = nameHint({ ...noNickname, surnameHidden: true }, 'site');
+    expect(hintAdds(hint, 'Ivan P.')).toBe(false);
+  });
+
+  it('the page shows less than the hint knows: a letter, a nickname', () => {
+    const hint = nameHint({ ...noNickname, surnameHidden: true }, 'staff');
+    expect(hintAdds(hint, 'Ivan P.')).toBe(true);
+    expect(hintAdds(nameHint(ivan, 'staff'), 'Vanya')).toBe(true);
+  });
+
+  it('nothing is known: nothing to add', () => {
+    expect(hintAdds(nameHint({}, 'site'), 'Player 7')).toBe(false);
   });
 });

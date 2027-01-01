@@ -24,7 +24,10 @@ export interface NamedPerson {
   template: `
     @for (p of parts(); track $index) {
       @if (p.id) {
-        <sfl-person-name [of]="p.id">
+        <sfl-person-name
+          [of]="p.id"
+          [text]="p.text"
+        >
           <span [textContent]="p.text"></span>
         </sfl-person-name>
       } @else {

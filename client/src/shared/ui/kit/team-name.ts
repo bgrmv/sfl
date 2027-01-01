@@ -32,7 +32,10 @@ import { PersonNameComponent } from './person-name';
         class="word"
         [textContent]="t().teamPrefix"
       ></span>
-      <sfl-person-name [of]="person()">
+      <sfl-person-name
+        [of]="person()"
+        [text]="name"
+      >
         <span
           class="captain"
           data-captain

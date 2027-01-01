@@ -10,7 +10,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { nameHint } from '@sfl/domain';
+import { hintAdds, nameHint } from '@sfl/domain';
 import { FeatureService } from './feature';
 import { NAME_VIEW, PersonDirectory } from './person-directory';
 import { TopLayerDirective } from './top-layer';
@@ -23,8 +23,9 @@ const OWNERS = `${PRESSED}, [role="img"]`;
 
 /**
  * The one way to show a person (S10.95, S10.154): a dotted line under the name and the hint
- * `Ivan «Vanya» Petrov`, the nickname in gold. The visible text is `text`, by default
- * `Ivan Petrov`. A player is given by the id, `[of]`: who he is comes from
+ * `Ivan «Vanya» Petrov`, the nickname in gold. A hint that would only repeat the visible text
+ * is not there, and the line neither (S10.244). The visible text is `text`, by default
+ * `Ivan Petrov`; what is projected instead goes to `text` too. A player is given by the id, `[of]`: who he is comes from
  * `PersonDirectory`, and `NAME_VIEW` says whether a hidden surname is told. An account without a
  * player gives its parts.
  *
@@ -176,13 +177,11 @@ export class PersonNameComponent {
   protected readonly plain = computed(() =>
     [this.hint().name, this.hint().surname].filter(Boolean).join(' '),
   );
-  protected readonly hasTip = computed(() => {
-    const { name, nickname, surname } = this.hint();
-    return (
+  protected readonly hasTip = computed(
+    () =>
       this.features.isOn('FF_PUBLIC_DESIGN_PERSON_NAME_TIP') &&
-      [name, nickname, surname].filter(Boolean).length > 1
-    );
-  });
+      hintAdds(this.hint(), this.text() || this.plain()),
+  );
   protected readonly open = computed(
     () =>
       this.hasTip() &&

@@ -144,12 +144,20 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
     expect(reached).toBe(1);
   });
 
-  it('no nickname, or one that repeats the name: the hint is the name and the surname', () => {
+  it('no nickname, or one that repeats the name: no tooltip, no dotted line, no tab stop (S10.244)', () => {
     for (const nickname of ['', 'Ivan Petrov']) {
-      const { tip, act } = render(h => h.nickname.set(nickname));
+      const { tip, act, who } = render(h => h.nickname.set(nickname));
       act(hover());
-      expect(words(tip())).toBe('Ivan Petrov');
+      expect(tip()).toBeNull();
+      expect(who.classList).not.toContain('has-tip');
+      expect(who.getAttribute('tabindex')).toBeNull();
     }
+  });
+
+  it('the page shows a letter, the hint knows the surname: the tooltip stays (S10.244)', () => {
+    const { alone } = player({ name: 'Ivan', surname: 'Petrov' });
+    alone.act(hover());
+    expect(words(alone.tip())).toBe('Ivan Petrov');
   });
 
   it('nothing more to say: only the text, no tooltip and no tab stop', () => {
@@ -200,9 +208,13 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
   });
 
   it('a surname the server kept back is known by its letter', () => {
-    const { alone } = player({ name: 'Ivan', initials: 'IP' });
+    const { alone } = player({
+      name: 'Ivan',
+      nickname: 'Vanya',
+      initials: 'IP',
+    });
     alone.act(hover());
-    expect(words(alone.tip())).toBe('Ivan P.');
+    expect(words(alone.tip())).toBe('Ivan «Vanya» P.');
   });
 
   it('the admin area says a hidden surname whole', () => {
@@ -220,7 +232,7 @@ describe('PersonNameComponent (S10.154, S10.95)', () => {
   });
 
   it('inside a link: no tab stop of its own, the focus of the link shows the hint, a tap follows it', () => {
-    const { linked, link } = player({ name: 'Ivan', initials: 'IP' });
+    const { linked, link } = player({ name: 'Ivan', surname: 'Petrov' });
     expect(linked.who.getAttribute('tabindex')).toBeNull();
     vi.spyOn(link, 'matches').mockImplementation(s => s !== ':focus-within');
     linked.act(new Event('focus'), link);
