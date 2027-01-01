@@ -9,9 +9,9 @@ export interface PageText {
 }
 
 export const LEAGUE: PageText = {
-  title: 'SFL · Amateur football league',
+  title: 'SFL · Sand Football League',
   description:
-    'An amateur football league that plays every Saturday, in any weather. Results, players, captains, ratings and the history of the league.',
+    'Sand Football League: an amateur league that plays every Saturday, in any weather. Results, players, captains, ratings and the history of the league.',
 };
 
 /**
@@ -23,13 +23,13 @@ export const PAGE_TEXTS: Record<SitePath, PageText | null> = {
   '/games': {
     title: 'Games and scores',
     description:
-      'All games of the SFL amateur football league by season: scores, teams, scorers and the best players.',
+      'All games of the Sand Football League by season: scores, teams, scorers and the best players.',
   },
   '/games/details/:season/:number': LEAGUE,
   '/players': {
     title: 'Players',
     description:
-      'Everyone who plays in the SFL amateur football league: games, goals, assists and places in the ranking.',
+      'Everyone who plays in the Sand Football League: games, goals, assists and places in the ranking.',
   },
   '/players/:id': LEAGUE,
   '/stats': {
@@ -53,8 +53,7 @@ export const PAGE_TEXTS: Record<SitePath, PageText | null> = {
   },
   '/history': {
     title: 'History',
-    description:
-      'How the SFL amateur football league began and what it became.',
+    description: 'How the Sand Football League began and what it became.',
   },
   '/privacy': {
     title: 'Privacy',
@@ -68,7 +67,7 @@ export const PAGE_TEXTS: Record<SitePath, PageText | null> = {
   '/states': null,
   '/media': {
     title: 'Photo and video',
-    description: 'Albums of the games of the SFL amateur football league.',
+    description: 'Albums of the games of the Sand Football League.',
   },
   '/tags': {
     title: 'Tags',
@@ -82,7 +81,7 @@ export const PAGE_TEXTS: Record<SitePath, PageText | null> = {
   '/rules': {
     title: 'Codex: the rules of the game',
     description:
-      'How the SFL amateur football league plays: teams, captains, halves, goals and fair play.',
+      'How the Sand Football League plays: teams, captains, halves, goals and fair play.',
   },
   '/vote': {
     title: 'Vote',

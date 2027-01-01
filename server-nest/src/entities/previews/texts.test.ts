@@ -52,7 +52,7 @@ describe('the texts of a link (S10.78)', () => {
     );
     expect(title).toBe('Ivan Petrov');
     expect(description).toBe(
-      'Ivan Petrov, a player of the SFL amateur football league.',
+      'Ivan Petrov, a player of the Sand Football League.',
     );
     expect(playerText(player({ position: 'GK' })).title).toContain(
       'goalkeeper',
@@ -93,6 +93,7 @@ describe('the pictures of a link (S10.78)', () => {
     expect(words(svg)).toEqual(
       expect.arrayContaining(['IP', 'IVAN PETROV', '№ 9 · FORWARD', 'GAMES']),
     );
+    expect(words(svg)).toContain('SFL · SAND FOOTBALL LEAGUE');
     const long = 'KONSTANTIN KONSTANTINOPOLSKY';
     expect(sizeOf(playerSvg(player({ name: long })), long)).toBeLessThan(
       sizeOf(svg, 'IVAN PETROV'),

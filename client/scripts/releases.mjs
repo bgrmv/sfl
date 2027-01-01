@@ -158,7 +158,7 @@ export function rssFeed({ releases, siteUrl }) {
   <channel>
     <title>SFL release notes</title>
     <link>${siteUrl}/releases</link>
-    <description>What changed on the site of the Saturday Football League</description>
+    <description>What changed on the site of the Sand Football League</description>
 ${items}
   </channel>
 </rss>

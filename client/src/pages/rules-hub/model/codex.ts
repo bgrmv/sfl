@@ -24,7 +24,7 @@ export interface CodexSection {
 
 export const CODEX_META = {
   league: 'DUBULTI 86',
-  name: 'Субботняя футбольная лига',
+  name: 'Sand Football League',
   edition: 'Официальные правила · Сезон 2026/27',
   motto: 'Два капитана. Одна лига. Общие правила.',
 } as const;

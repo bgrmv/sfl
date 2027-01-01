@@ -106,7 +106,7 @@ export const EN = {
     originText:
       'Read the original articles and game reviews, published since 2010, on the first site of the league.',
     newTab: '(opens in a new tab)',
-    league: 'Amateur football league',
+    league: 'Sand Football League',
     about:
       'A game every Saturday, in any weather. Results, ratings and the history of the league.',
     suggest: 'Suggest or complain anonymously',

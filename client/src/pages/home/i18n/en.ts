@@ -1,7 +1,7 @@
 import { plural } from '@shared/i18n';
 
 export const EN = {
-  title: 'SFL, amateur football league',
+  title: 'SFL, Sand Football League',
   last: {
     title: 'Last game',
     /** The score for a screen reader: "Team Andy 4 to 1 Team Boris" */

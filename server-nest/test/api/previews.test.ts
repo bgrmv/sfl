@@ -198,7 +198,7 @@ describe(
       for (const path of ['/', '/home', '/home/']) {
         const { text } = await get(path).expect(200);
         expect(canonical(text)).toBe(`${SITE}/`);
-        expect(title(text)).toBe('SFL · Amateur football league');
+        expect(title(text)).toBe('SFL · Sand Football League');
         expect(data(text).map(d => d['@type'])).toEqual([
           'WebSite',
           'SportsOrganization',
@@ -248,7 +248,7 @@ describe(
       await flag('FF_PUBLIC_PAGE_GAME', false);
       try {
         const { text } = await get(path).expect(200);
-        expect(title(text)).toBe('SFL · Amateur football league');
+        expect(title(text)).toBe('SFL · Sand Football League');
         expect(tag(text, 'robots')).toMatch(/^noindex/);
         await get(`/rest/previews/games/${SEASON}/3`).expect(404);
         expect((await get('/sitemap.xml')).text).not.toContain(path);
@@ -340,7 +340,7 @@ describe(
       );
       const { text } = await get(`/games/details/${SEASON}/3`).expect(200);
       expect(text).toContain('<sfl-root>');
-      expect(title(text)).toBe('SFL · Amateur football league');
+      expect(title(text)).toBe('SFL · Sand Football League');
     });
   },
 );
