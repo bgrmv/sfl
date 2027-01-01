@@ -7,13 +7,14 @@ export function parseBoardQuery(
   params: Record<string, string | null | undefined>,
   seasons: readonly string[],
   own = seasons[0],
-): { season: string; drafts: boolean; view: GamesView } {
+): { season: string; drafts: boolean; view: GamesView; upsets: boolean } {
   const season = params['season'];
   return {
     season: season && seasons.includes(season) ? season : own,
     // The drafts of the staff (S10.30); the page shows them only to who may see them
     drafts: params['drafts'] === '1',
     view: GAMES_VIEWS.find(v => v === params['view']) ?? GAMES_VIEWS[0],
+    upsets: params['upsets'] === '1',
   };
 }
 
@@ -27,11 +28,13 @@ export function boardQuery(
   drafts = false,
   own = defaultSeason,
   view: GamesView = GAMES_VIEWS[0],
+  upsets = false,
 ): {
   season: string | null;
   status: null;
   drafts: '1' | null;
   view: GamesView | null;
+  upsets: '1' | null;
 } {
   // `status: null` drops a status left in an old link
   return {
@@ -39,5 +42,6 @@ export function boardQuery(
     status: null,
     drafts: drafts ? '1' : null,
     view: view === GAMES_VIEWS[0] ? null : view,
+    upsets: upsets ? '1' : null,
   };
 }

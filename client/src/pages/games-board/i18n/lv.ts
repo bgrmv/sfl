@@ -14,6 +14,12 @@ export const LV: GamesTexts = {
     table: 'Tabula',
   },
   drafts: 'Melnraksti',
+  upsets: 'Tikai negaidītās uzvaras',
+  upset: percent => `Negaidīta uzvara, prognoze ${percent}`,
+  noUpsets: season => `${season} negaidītu uzvaru nav`,
+  noUpsetsText: percent =>
+    `Uzvara ir negaidīta, ja Ancient prognoze uzvarētājam deva ${percent} vai mazāk.`,
+  allGames: 'Rādīt visas spēles',
   saturdays: season => `${season} sestdienas`,
   weeksOff: 'Nedēļas bez spēles',
   noGameOn: date => `${date}: spēles nav`,

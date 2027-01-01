@@ -765,3 +765,65 @@ describe('the friendly games in the list (S10.228)', () => {
     expect(el.textContent).not.toContain('Friendly game');
   });
 });
+
+describe('the unexpected wins (S10.238)', () => {
+  const won = (number: number, winnerExpected: number) => {
+    const g = game(number, 'published');
+    return {
+      ...g,
+      metadata: { ...g.metadata, forecast: { winnerExpected } },
+    };
+  };
+  const games = [won(3, 31), won(2, 38)];
+  const tick = (el: ReturnType<typeof render>) => {
+    const box = el.querySelector<HTMLInputElement>(
+      '[data-testid="upsets"] input',
+    )!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    el.fixture.detectChanges();
+  };
+
+  it.each(['posters', 'table'])('%s: only such a game is marked', view => {
+    const el = render(games, false, undefined, view);
+    const marks = [...el.querySelectorAll('[data-upset]')].map(m =>
+      m.textContent?.trim(),
+    );
+    expect(marks).toEqual(['Unexpected win, forecast 31%']);
+  });
+
+  it('the tick asks the server for them alone', () => {
+    const el = render(games);
+    tick(el);
+    expect(el.findPublished).toHaveBeenLastCalledWith(
+      season,
+      0,
+      10,
+      false,
+      'all',
+      true,
+    );
+  });
+
+  it('a season without them says so and what they are', () => {
+    const find = vi.fn((...args: unknown[]) => of(args[5] ? [] : games));
+    const el = render(games, false, find as never);
+    tick(el);
+    expect(el.textContent).toContain('No unexpected wins in');
+    expect(el.textContent).toContain('37% or less');
+  });
+
+  it('the view Season shows the whole season and has no tick', () => {
+    const el = render(games, false, undefined, 'season');
+    expect(el.querySelector('[data-testid="upsets"]')).toBeNull();
+  });
+
+  it('without the flag there is no mark and no tick', () => {
+    const spy = vi
+      .spyOn(FeatureService.prototype, 'isOn')
+      .mockImplementation(name => name !== 'FF_PUBLIC_GAMES_UPSETS');
+    const el = render(games);
+    spy.mockRestore();
+    expect(el.querySelector('[data-upset], [data-testid="upsets"]')).toBeNull();
+  });
+});

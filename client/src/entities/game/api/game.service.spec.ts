@@ -73,6 +73,13 @@ describe('GameService', () => {
     expect(result).toHaveLength(1);
   });
 
+  it('findPublished can ask for the unexpected wins alone (S10.238)', () => {
+    service.findPublished(2025, 0, 10, false, 'all', true).subscribe();
+    const request = http.expectOne(r => r.url === `${API}/games`);
+    expect(request.request.params.get('upsets')).toBe('1');
+    request.flush(ok([]));
+  });
+
   it('the dates of a game are Date, not the strings of the wire', () => {
     let list: { playedAt: unknown }[] = [];
     let one: { playedAt: unknown } | undefined;

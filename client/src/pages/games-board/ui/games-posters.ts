@@ -9,6 +9,7 @@ import {
   type GameSide,
 } from '@entities/game';
 import { GameCoverComponent, type GameCovers } from '@entities/media';
+import { percentText } from '@shared/i18n';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { GAMES_TEXTS } from '../i18n';
 import { HATCH, hatch } from '../model/hatch';
@@ -234,6 +235,14 @@ import { HATCH, hatch } from '../model/hatch';
               @if (g.note) {
                 <span class="note">{{ g.note }}</span>
               }
+              @if (g.upset; as percent) {
+                <span
+                  class="note"
+                  data-upset
+                >
+                  {{ t().upset(asPercent(percent)) }}
+                </span>
+              }
             </span>
             <span class="score">
               <span [class.lost]="lost(g, 0)">{{ g.score[0] }}</span>
@@ -296,6 +305,8 @@ export class GamesPostersComponent {
   readonly covers = input<GameCovers>(new Map());
   protected readonly heroSizes = '(max-width: 860px) 100vw, 720px';
   protected readonly cardSizes = '(max-width: 660px) 100vw, 400px';
+
+  protected readonly asPercent = (n: number) => percentText(n / 100);
 
   protected lost(g: GameCard, at: number): boolean {
     return g.winner !== null && g.winner !== at;

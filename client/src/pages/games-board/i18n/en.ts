@@ -13,6 +13,12 @@ export const EN = {
     table: 'Table',
   },
   drafts: 'Drafts',
+  upsets: 'Only unexpected wins',
+  upset: (percent: string) => `Unexpected win, forecast ${percent}`,
+  noUpsets: (season: string) => `No unexpected wins in ${season}`,
+  noUpsetsText: (percent: string) =>
+    `A win is unexpected when the forecast by Ancient gave the winner ${percent} or less.`,
+  allGames: 'Show all games',
   saturdays: (season: string) => `Saturdays of ${season}`,
   weeksOff: 'Weeks without a game',
   noGameOn: (date: string) => `${date}: no game`,

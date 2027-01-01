@@ -92,6 +92,30 @@ describe('API: the forecast of a published game', () => {
     });
   });
 
+  it('?upsets=1 gives the games won against the forecast, for everybody (S10.238)', async () => {
+    const numbers = async (query: string) => {
+      const res = await t.api().get(`/rest/games?season=2026${query}`);
+      expect(res.status).toBe(200);
+      return (res.body.data as { number: number }[]).map(g => g.number);
+    };
+    const expected = (value: number) =>
+      t
+        .model('Game')
+        .updateOne(
+          { _id: secondId },
+          { $set: { 'metadata.forecast.winnerExpected': value } },
+        );
+    expect(await numbers('')).toEqual([1, 2]);
+    expect(await numbers('&upsets=1')).toEqual([]);
+    await expected(37);
+    expect(await numbers('&upsets=1')).toEqual([2]);
+    await expected(38);
+    expect(await numbers('&upsets=1')).toEqual([]);
+    await expected(51);
+    const wrong = await t.api().get('/rest/games?upsets=yes');
+    expect(wrong.status).toBe(400);
+  });
+
   it('a recalculation of the metadata does not change the snapshot', async () => {
     const first = await forecastOf(firstId);
     const second = await forecastOf(secondId);

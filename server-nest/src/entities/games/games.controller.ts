@@ -29,7 +29,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { hasAtLeast, type QueueShow } from '@sfl/domain';
+import { hasAtLeast, UPSET_MAX_EXPECTED, type QueueShow } from '@sfl/domain';
 import { Can } from '../../shared/decorators/can.decorator';
 import { PermissionsService } from '../permissions/permissions.service';
 
@@ -170,6 +170,12 @@ export class GamesController {
     description:
       '`league` by default; `friendly`: the games that count for nothing, `all`: both, by the day (S10.227)',
   })
+  @ApiQuery({
+    name: 'upsets',
+    enum: ['1'],
+    required: false,
+    description: `\`1\`: only the unexpected wins, the forecast gave the winner ${UPSET_MAX_EXPECTED}% or less (S10.238)`,
+  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Get all games records',
@@ -189,6 +195,7 @@ export class GamesController {
     @Query('order') order?: string,
     @Query('drafts') drafts?: string,
     @Query('kind') kind: string = 'league',
+    @Query('upsets') upsets?: string,
   ) {
     if (
       (limit !== undefined && (limit < 1 || limit > MAX_GAMES_LIMIT)) ||
@@ -203,6 +210,9 @@ export class GamesController {
     }
     if (order !== undefined && order !== 'asc' && order !== 'desc') {
       throw new BadRequestException('order is asc or desc');
+    }
+    if (upsets !== undefined && upsets !== '1') {
+      throw new BadRequestException('upsets can only be 1');
     }
     if (!isListedKind(kind)) {
       throw new BadRequestException(
@@ -236,6 +246,7 @@ export class GamesController {
         offset,
         order: order as 'asc' | 'desc' | undefined,
         kind,
+        upsets: upsets === '1',
       },
     );
     return this.shownAll(games, privileged);

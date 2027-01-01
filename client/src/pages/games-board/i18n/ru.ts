@@ -14,6 +14,12 @@ export const RU: GamesTexts = {
     table: 'Таблица',
   },
   drafts: 'Черновики',
+  upsets: 'Только неожиданные победы',
+  upset: percent => `Неожиданная победа, прогноз ${percent}`,
+  noUpsets: season => `В ${season} неожиданных побед нет`,
+  noUpsetsText: percent =>
+    `Победа неожиданная, когда прогноз по Ancient давал победителю ${percent} или меньше.`,
+  allGames: 'Показать все матчи',
   saturdays: season => `Субботы ${season}`,
   weeksOff: 'Недели без матча',
   noGameOn: date => `${date}: матча нет`,
