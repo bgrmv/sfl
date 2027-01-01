@@ -7,7 +7,7 @@ import { inject } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
 
 import { AccessTokenStore } from './access-token.store';
-import { AuthService } from './auth.service';
+import { AuthService, isSessionGone } from './auth.service';
 
 const AUTH_ROUTES = /\/auth\/(dev-sign-in|sign-out|refresh)(\?|$)/;
 
@@ -38,9 +38,16 @@ export const authRefreshInterceptor: HttpInterceptorFn = (request, next) => {
           setHeaders: { Authorization: `Bearer ${accessToken.get()}` },
         }),
       ),
-      // Only a failed refresh makes a guest: an error of the repeated request goes on
-      catchError(() =>
-        of(request.clone({ headers: request.headers.delete('Authorization') })),
+      // Only the end of the session makes a guest: an error of the repeated request goes
+      // on, and so does a server that did not answer (S8.37)
+      catchError((error: unknown) =>
+        isSessionGone(error)
+          ? of(
+              request.clone({
+                headers: request.headers.delete('Authorization'),
+              }),
+            )
+          : throwError(() => error),
       ),
     );
 

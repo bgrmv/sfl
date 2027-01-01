@@ -16,11 +16,16 @@ const FILE = fileURLToPath(
 const site = read('deploy/caddy/sfl.caddy');
 
 const policy = Object.fromEntries(
-  (site.match(/Content-Security-Policy(?:-Report-Only)? "([^"]+)"/)?.[1] ?? '')
+  (site.match(/Content-Security-Policy "([^"]+)"/)?.[1] ?? '')
     .split(';')
     .map(d => d.trim().split(/\s+/))
     .map(([name, ...sources]) => [name, sources]),
 );
+
+test('the policy blocks, it does not only report', () => {
+  assert.doesNotMatch(site, /Content-Security-Policy-Report-Only "/);
+  assert.ok(policy['default-src']);
+});
 
 test('scripts come only from the site itself', () => {
   assert.deepEqual(policy['script-src'], ["'self'"]);
@@ -111,9 +116,10 @@ test(
       );
       assert.match(headers.get('permissions-policy'), /camera=\(\)/);
       assert.match(
-        headers.get('content-security-policy-report-only'),
+        headers.get('content-security-policy'),
         /default-src 'self'/,
       );
+      assert.equal(headers.get('content-security-policy-report-only'), null);
     });
     await t.test('caches', async () => {
       const forever = 'public, max-age=31536000, immutable';

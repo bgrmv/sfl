@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { randomUUID } from 'node:crypto';
 import {
   accountStateOf,
+  hasAtLeast,
   leagueDay,
   maySignIn,
   type AccountState,
@@ -27,6 +28,7 @@ import {
   REFRESH_GRACE_SECONDS,
   REFRESH_TTL_SECONDS,
   SESSION_MAX_SECONDS,
+  STAFF_REFRESH_TTL_SECONDS,
 } from './auth.constants';
 import { Session } from './session.schema';
 import { refusal } from 'src/shared/utils/refusal';
@@ -38,14 +40,18 @@ const uuid = (id: string) => new Types.UUID(id) as unknown as string;
 const sessionEnd = (startedAt: Date) =>
   new Date(startedAt.getTime() + SESSION_MAX_SECONDS * 1000);
 
-/** A day from now, but never over the end of the session. */
-const refreshExpiry = (startedAt: Date, now: Date) =>
-  new Date(
-    Math.min(
-      now.getTime() + REFRESH_TTL_SECONDS * 1000,
-      sessionEnd(startedAt).getTime(),
-    ),
+/**
+ * A day from now for the staff, longer for a player, but never over the end of the
+ * session. A change of the roles voids the tokens, so a long one never gets to the staff.
+ */
+const refreshExpiry = (startedAt: Date, now: Date, roles: string[]) => {
+  const ttl = hasAtLeast(roles, 'MODERATOR')
+    ? STAFF_REFRESH_TTL_SECONDS
+    : REFRESH_TTL_SECONDS;
+  return new Date(
+    Math.min(now.getTime() + ttl * 1000, sessionEnd(startedAt).getTime()),
   );
+};
 
 /** All a token holds: who and with which roles. The rest comes from `GET /auth/whoami`. */
 export interface TokenClaims {
@@ -131,7 +137,7 @@ export class AuthService {
     const sid = randomUUID();
     const jti = randomUUID();
     const now = new Date();
-    const expiresAt = refreshExpiry(now, now);
+    const expiresAt = refreshExpiry(now, now, claims.roles);
 
     await this.sessionModel.create({
       _id: sid,
@@ -193,7 +199,7 @@ export class AuthService {
   }
 
   /**
-   * Refresh token: lives one day, sits in an HttpOnly cookie, changes at every
+   * Refresh token: lives a day (staff) or 30 (a player), sits in an HttpOnly cookie, changes at every
    * refresh, is void after sign-out and after a change of the roles.
    */
   private async generateRefreshToken(claims: RefreshClaims, expiresAt: Date) {
@@ -228,8 +234,9 @@ export class AuthService {
    *
    * A token that was already replaced is used again: it is a copy, and the
    * whole session is deleted, for the thief and for the owner alike. Only the
-   * previous token, for a few seconds, is let through without a new token: two
-   * tabs may refresh at once, and the browser already holds the new cookie.
+   * previous token, for a minute, gets the current one again, with the same number:
+   * two tabs may refresh at once, and the answer with the new cookie may have been
+   * lost (a restart of the server, a page reloaded at that moment, S8.37).
    */
   public async refreshSession(refreshToken: string) {
     const claims = await this.verifyRefreshToken(refreshToken);
@@ -261,7 +268,11 @@ export class AuthService {
     }
 
     const newJti = randomUUID();
-    const expiresAt = refreshExpiry(session.startedAt, now);
+    const expiresAt = refreshExpiry(
+      session.startedAt,
+      now,
+      account.claims.roles,
+    );
     const rotated = await this.sessionModel
       .findOneAndUpdate(
         { _id: claims.sid, userId: claims._id, jti: claims.jti },
@@ -277,13 +288,10 @@ export class AuthService {
       .lean()
       .exec();
 
-    let newRefreshToken: string | undefined;
-    if (rotated) {
-      newRefreshToken = await this.generateRefreshToken(
-        { ...account.claims, sid: claims.sid, jti: newJti },
-        expiresAt,
-      );
-    } else if (!(await this.isJustReplaced(claims))) {
+    const current = rotated
+      ? { jti: newJti, expiresAt }
+      : await this.replacementOf(claims);
+    if (!current) {
       await this.sessionModel.deleteOne({ _id: claims.sid }).exec();
       this.logger.warn(
         `Refresh token of session ${claims.sid} used twice: the session is deleted`,
@@ -295,7 +303,10 @@ export class AuthService {
     return {
       user: await this.getUser({ _id: claims._id }),
       accessToken: await this.generateAccessToken(account.claims),
-      refreshToken: newRefreshToken,
+      refreshToken: await this.generateRefreshToken(
+        { ...account.claims, sid: claims.sid, jti: current.jti },
+        current.expiresAt,
+      ),
     };
   }
 
@@ -331,17 +342,17 @@ export class AuthService {
     }
   }
 
-  private async isJustReplaced(claims: RefreshClaims): Promise<boolean> {
+  /** The session, if this token was replaced in it a moment ago: its `jti` is the one to use now. */
+  private async replacementOf(claims: RefreshClaims): Promise<Session | null> {
     const session = await this.sessionModel
       .findOne({ _id: claims.sid, userId: claims._id })
       .lean()
       .exec();
 
-    return (
-      !!session &&
-      session.previousJti === claims.jti &&
+    return session?.previousJti === claims.jti &&
       Date.now() - session.rotatedAt.getTime() <= REFRESH_GRACE_SECONDS * 1000
-    );
+      ? session
+      : null;
   }
 
   /** The own account: the email is the person's own data, shown to nobody else. */
