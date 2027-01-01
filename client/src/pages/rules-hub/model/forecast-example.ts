@@ -10,8 +10,8 @@ import type { RatingSystemName } from '@shared/store/rating-system.store';
 
 interface ExamplePlayer {
   name: string;
-  /** What is known of his career: games, points, games with an injury. */
-  career: CareerForm;
+  /** The previous season and the games of this one: games, points, games with an injury. */
+  known: CareerForm;
   /** His share of this game: 1, a transfer 0.5. */
   share: number;
   strength: number;
@@ -53,11 +53,11 @@ const SQUADS: {
 export function forecastExample(system: RatingSystemName) {
   const key = system === 'Positional' ? 'positional' : 'ancient';
   const teams = SQUADS.map(s => {
-    const players: ExamplePlayer[] = s.players.map(([name, career, share]) => ({
+    const players: ExamplePlayer[] = s.players.map(([name, known, share]) => ({
       name,
-      career,
+      known,
       share,
-      strength: playerStrength(career, MEAN),
+      strength: playerStrength(known, MEAN),
     }));
     return {
       name: s.name,
@@ -67,7 +67,7 @@ export function forecastExample(system: RatingSystemName) {
     };
   });
   const forecast: ForecastPlayer[] = teams.flatMap(t =>
-    t.players.map(p => ({ teamId: t.name, form: p.career, share: p.share })),
+    t.players.map(p => ({ teamId: t.name, form: p.known, share: p.share })),
   );
   return {
     mean: MEAN,

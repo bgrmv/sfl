@@ -235,7 +235,7 @@ export const EN: Record<MetricKey, MetricTexts> = {
     short: 'Career',
     name: 'Strength in the career',
     description:
-      'The strength over the whole career: what the forecast of the next game takes for this player.',
+      'The strength over the whole career. The forecast of a game takes another one: the previous season and the games played in this one.',
     example:
       '60 points in 30 games, a league mean of 1.5: (60 + 7.5) / 35 = 1.93.',
   },

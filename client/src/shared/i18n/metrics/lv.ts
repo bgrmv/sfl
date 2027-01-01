@@ -226,7 +226,8 @@ export const LV: Record<MetricKey, MetricTexts> = {
   strengthCareer: {
     short: 'Karjera',
     name: 'Spēks karjerā',
-    description: 'Spēks visā karjerā: to izmanto nākamās spēles prognoze.',
+    description:
+      'Spēks visā karjerā. Spēles prognoze izmanto citu: iepriekšējo sezonu un šīs sezonas aizvadītās spēles.',
     example: '60 punkti 30 spēlēs, līgas vidējais 1,5: (60 + 7,5) / 35 = 1,93.',
   },
 };

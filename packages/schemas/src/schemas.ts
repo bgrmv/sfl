@@ -1312,19 +1312,35 @@ const percentPair = z.tuple([
   z.int().check(z.gte(1), z.lte(99)),
   z.int().check(z.gte(1), z.lte(99)),
 ]);
+const numberPair = z.tuple([z.number(), z.number()]);
 const systemForecastSchema = z.object({
-  /** The forecast by the careers before the game. */
+  /** The forecast by the games before it: the previous season and this one (S10.236). */
   expected: percentPair,
   /** The points the teams made in the game, on the same curve. */
   real: percentPair,
+  /** The points of the teams: what was expected and what they made. */
+  points: z.optional(z.object({ expected: numberPair, real: numberPair })),
+  /** The squads before the game, per game; absent while nobody has played. */
+  squads: z.optional(
+    z.object({
+      goals: numberPair,
+      conceded: numberPair,
+      plusMinus: numberPair,
+      balance: numberPair,
+    }),
+  ),
 });
+export type SystemForecast = z.infer<typeof systemForecastSchema>;
 /**
  * The forecast of a published game (GLOSSARY: Прогноз, S10.148), in the order of its teams.
- * Stored at the publication and never calculated again; the positional system from S26/27.
+ * Stored in the game and counted again when a game before it changes (S10.236); the positional
+ * system from S26/27.
  */
 export const gameForecastSchema = z.object({
   ancient: systemForecastSchema,
   positional: z.optional(systemForecastSchema),
+  /** The percent ANCIENT gave the winner by the score; absent for a draw. */
+  winnerExpected: z.optional(z.int().check(z.gte(1), z.lte(99))),
 });
 export type GameForecast = z.infer<typeof gameForecastSchema>;
 

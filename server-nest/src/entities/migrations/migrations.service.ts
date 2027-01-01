@@ -1,5 +1,5 @@
 import { countsInLeague, ROLE_RANK } from '@sfl/domain';
-import type { CareerForms, RankedRole } from '@sfl/domain';
+import type { RankedRole } from '@sfl/domain';
 import {
   BadRequestException,
   Injectable,
@@ -10,16 +10,10 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   calculateGameMetadata,
   calculatePlayerGameResultMetadata,
-  formAfterGame,
-  gameForecast,
   GameMetadataError,
 } from '@sfl/domain';
-import {
-  EnumPlayerPositionDetail,
-  hasPositions,
-  type GameForecast,
-} from '@sfl/schemas';
-import { Model, Types } from 'mongoose';
+import { EnumPlayerPositionDetail, hasPositions } from '@sfl/schemas';
+import { Model } from 'mongoose';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
   EnumGameStatus,
@@ -27,11 +21,11 @@ import {
   IGame,
   IGameMetadata,
 } from '../games/game.schema';
-import { LEAGUE_GAMES } from '../games/league-games';
 import { Player } from '../players';
 import { KNOWN_MIGRATIONS, MigrationRecord } from './migration-record.schema';
 import { User } from '../users';
 import {
+  ForecastService,
   GameOverrides,
   PlayerMetadataService,
   TransactionService,
@@ -132,6 +126,8 @@ export class MigrationsService {
     private recordModel: Model<MigrationRecord>,
 
     private readonly playerMetadata: PlayerMetadataService,
+
+    private readonly forecasts: ForecastService,
 
     private readonly transactions: TransactionService,
 
@@ -1071,82 +1067,22 @@ export class MigrationsService {
   }
 
   /**
-   * S10.148: a published game of before gets the forecast its publication would have stored.
-   * One pass over the published games in the order they were played: the careers grow in memory
-   * by the stored metadata of each game, so a forecast knows only the games before it. A stored
-   * forecast is never written again. Run it after `recalculate-games`: a game without
-   * calculated metadata is named in `skipped` and adds nothing to the careers.
+   * S10.148: a published game without a forecast gets it; a stored one is never written again.
+   * Run it after `recalculate-games`: a game without calculated metadata is named in `skipped`.
    */
   async forecastBackfill({ apply }: { apply: boolean }) {
-    const forms = new Map<string, CareerForms>();
-    const skipped: { gameId: string; season: number; number: number }[] = [];
-    const planned: { id: Types.ObjectId; forecast: GameForecast }[] = [];
-    let total = 0;
+    const { games, missing, gamesChanged, skipped } =
+      await this.forecasts.recalculate({ apply, onlyMissing: true });
+    return { applied: apply, games, missing, gamesChanged, skipped };
+  }
 
-    const games = this.gameModel
-      .find(
-        { ...LEAGUE_GAMES, status: EnumGameStatus.Published },
-        {
-          season: 1,
-          number: 1,
-          teams: 1,
-          statistics: 1,
-          events: 1,
-          halfTimeAfter: 1,
-          metadata: 1,
-        },
-      )
-      .sort({ season: 1, number: 1 })
-      .lean()
-      .cursor();
-    for await (const game of games) {
-      total += 1;
-      const { _id, season, number, metadata } = game;
-      if (!metadata?.players || game.teams?.length !== 2) {
-        skipped.push({ gameId: String(_id), season, number });
-        continue;
-      }
-      if (!metadata.forecast) {
-        planned.push({
-          id: _id as unknown as Types.ObjectId,
-          forecast: gameForecast(game, forms),
-        });
-      }
-      for (const [playerId, player] of Object.entries(metadata.players)) {
-        forms.set(
-          playerId,
-          formAfterGame(forms.get(playerId), player, metadata),
-        );
-      }
-    }
-
-    let gamesChanged = 0;
-    if (apply && planned.length) {
-      const written = await this.gameModel.collection.bulkWrite(
-        planned.map(({ id, forecast }) => ({
-          updateOne: {
-            // Published or revoked meanwhile: the publication decides
-            filter: {
-              _id: id,
-              status: EnumGameStatus.Published,
-              'metadata.forecast': { $exists: false },
-            },
-            update: { $set: { 'metadata.forecast': forecast } },
-          },
-        })) as never,
-        { ordered: false },
-      );
-      gamesChanged = written.modifiedCount;
-      this.logger.info('Forecasts filled', { gamesChanged });
-    }
-
-    return {
-      applied: apply,
-      games: total,
-      missing: planned.length,
-      gamesChanged,
-      skipped,
-    };
+  /**
+   * S10.236: every published game gets the forecast of the rule of today: by the previous season
+   * and the games of its own before it, with the points, the squads and the percent of the winner.
+   */
+  async recalculateForecasts({ apply }: { apply: boolean }) {
+    const report = await this.forecasts.recalculate({ apply });
+    return { applied: apply, ...report };
   }
 
   private async writeGames(

@@ -50,8 +50,8 @@ import {
   initials,
   lettersOf,
   pictureOf,
-  careerForm,
-  careerForms,
+  knownForm,
+  knownForms,
   personParts,
   pairReason,
   PLAYER_FILTERS,
@@ -1325,15 +1325,21 @@ export class WizardState {
   });
   /** The league mean of the system: it changes with the players, not with a row of the game. */
   private readonly forecastMean = computed(() =>
-    leagueMean(careerForms(this.stats.playersEntities(), this.system())),
+    leagueMean(
+      knownForms(
+        this.stats.playersEntities(),
+        this.game().season,
+        this.system(),
+      ),
+    ),
   );
-  /** The players by id, so a row finds its career without a scan of everybody. */
+  /** The players by id, so a row finds its numbers without a scan of everybody. */
   private readonly statsById = computed(
     () => new Map(this.stats.playersEntities().map(p => [p.id, p])),
   );
   /**
-   * The forecast of the squads (GLOSSARY: Прогноз, S10.147): the strength of each player by his
-   * career in the chosen system, his share of this game; none until both squads exist. A
+   * The forecast of the squads (GLOSSARY: Прогноз, S10.147): the strength of each player by the
+   * previous season and this one (S10.236), his share of this game; none until both squads exist. A
    * published game shows the forecast stored at its publication.
    */
   readonly chance = computed(() => {
@@ -1343,7 +1349,7 @@ export class WizardState {
       return null;
     const system = this.system();
     const key = system === 'Positional' ? 'positional' : 'ancient';
-    // The careers of today have a published game in them: its snapshot does not (S10.148)
+    // The seasons of today have a published game in them: its snapshot does not (S10.148)
     const stored = this.published()
       ? this.game().metadata?.forecast?.[key]
       : undefined;
@@ -1351,7 +1357,11 @@ export class WizardState {
     const byId = this.statsById();
     const players = this.rows().map(r => ({
       teamId: r.teamId,
-      form: careerForm(byId.get(r.playerId) ?? r.playerData, system),
+      form: knownForm(
+        byId.get(r.playerId) ?? r.playerData,
+        this.game().season,
+        system,
+      ),
       share: gameShare(r, key),
     }));
     const [a, b] = expectedPercent(
