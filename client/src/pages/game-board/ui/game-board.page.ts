@@ -570,6 +570,8 @@ import { GAME_PAGE_TEXTS } from '../i18n';
             <sfl-game-forecast
               [expected]="f.expected"
               [real]="f.real"
+              [numbers]="f.numbers"
+              [upset]="f.upset"
               [aName]="v.a.name"
               [bName]="v.b.name"
               [aPerson]="v.a.captainId"

@@ -486,6 +486,42 @@ describe('the forecast of a game (S10.149)', () => {
     expect(gameView(g, new Map()).forecast?.expected).toEqual([40, 60]);
   });
 
+  it('the points and the squads turn too, an unexpected win is named (S10.237)', () => {
+    const pair = [1, 2];
+    const g = game({
+      metadata: {
+        ...metadata,
+        captainFirstDraft: 'x',
+        captainSecondDraft: 'a',
+        forecast: {
+          ancient: {
+            ...forecast.ancient,
+            points: { expected: pair, real: [3, 4] },
+            squads: {
+              goals: pair,
+              conceded: pair,
+              plusMinus: pair,
+              balance: pair,
+            },
+          },
+          winnerExpected: 37,
+        },
+      },
+    });
+    const view = gameView(g, new Map()).forecast;
+    expect(view?.numbers.points).toEqual({ expected: [2, 1], real: [4, 3] });
+    expect(view?.numbers.squads?.conceded).toEqual([2, 1]);
+    expect(view?.upset).toBe(37);
+  });
+
+  it('a win the forecast gave more than 37% is no surprise', () => {
+    const g = game({
+      metadata: { ...metadata, forecast: { ...forecast, winnerExpected: 38 } },
+    });
+    expect(gameView(g, new Map()).forecast?.upset).toBeNull();
+    expect(gameView(game({ metadata }), new Map()).forecast?.upset).toBeNull();
+  });
+
   it('is absent in a game without a snapshot', () => {
     expect(gameView(game({ metadata: {} }), new Map()).forecast).toBeNull();
   });
