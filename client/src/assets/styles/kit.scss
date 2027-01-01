@@ -36,12 +36,48 @@ html {
   }
 }
 
+// A link (S10.245): a solid gold line under the text says "can be pressed", the dotted one of
+// `sfl-person-name` says "has a hint". Names and titles keep the colour of their text, a link that
+// stands alone is gold too (`.k-link`). Every state weighs as much as the plain `a`, so a card, a
+// menu item or a chip takes the line off with one rule of its own.
 a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline 1px var(--sfl-link-line);
+  text-underline-offset: 0.22em;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.15s ease-out,
+    text-decoration-color 0.15s ease-out,
+    background-color 0.15s ease-out;
 }
-a:hover {
-  text-decoration: underline;
+// Visited is news for a player, a game and another site; a section everybody has visited
+a:where([href^='/players/'], [href^='/games/details/'], [href^='http']):where(
+    :visited
+  ) {
+  text-decoration-color: var(--sfl-link-visited-line);
+}
+// A finger does not hover: the look would stay on the link after the tap
+@media (hover: hover) {
+  a:where(:any-link:hover) {
+    color: var(--sfl-link);
+    text-decoration-color: var(--sfl-link);
+    text-decoration-thickness: 2px;
+  }
+}
+a:where(:any-link:active) {
+  color: var(--sfl-link);
+  text-decoration-color: var(--sfl-link);
+  text-decoration-thickness: 2px;
+  background-color: color-mix(in srgb, var(--sfl-link) 22%, transparent);
+  transition-duration: 0s;
+}
+// Opens in a new tab; a screen reader skips the sign
+a[target='_blank']:not(.k-btn)::after {
+  content: '\2009↗';
+  content: '\2009↗' / '';
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--sfl-muted);
 }
 /* The page behind the name is off: the name is plain text (S10.170) */
 a:not([href]) {
@@ -200,8 +236,34 @@ p {
   font-weight: 600;
   font-size: 14px;
 }
+.k-link:where(
+    [href^='/players/'],
+    [href^='/games/details/'],
+    [href^='http']
+  ):where(:visited) {
+  color: var(--sfl-link-visited);
+}
+@media (hover: hover) {
+  .k-link:where(:any-link:hover) {
+    color: var(--sfl-link);
+  }
+}
+.k-link:where(:any-link:active) {
+  color: var(--sfl-link);
+}
 .k-link:not([href]) {
   color: inherit;
+}
+// The better value of two: on a tile, because a line under a text means a link (S10.245). The
+// shadow is the edge of the tile: the digits stay in line with the others
+.k-best {
+  --tile: color-mix(in srgb, var(--sfl-accent) 18%, transparent);
+  display: inline-block;
+  border-radius: 1px;
+  background: var(--tile);
+  box-shadow: 0 0 0 4px var(--tile);
+  color: var(--sfl-accent);
+  font-weight: 700;
 }
 .k-list {
   list-style: none;
@@ -247,11 +309,11 @@ p {
   background: var(--sfl-fill);
   color: var(--sfl-on-fill);
   font: 700 14px var(--sfl-font-body);
+  text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
 .k-btn:hover {
-  text-decoration: none;
   filter: brightness(1.08);
 }
 .k-btn[disabled],

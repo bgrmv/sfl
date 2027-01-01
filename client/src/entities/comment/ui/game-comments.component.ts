@@ -100,9 +100,9 @@ import { authorText } from '@shared/i18n/league/author-text';
           class="k-link"
           routerLink="/sign-in"
           [queryParams]="{ returnUrl: router.url }"
-        >
-          {{ t().signIn }}
-        </a>
+          [textContent]="t().signIn"
+        ></a>
+        &ngsp;
         {{ t().toComment }}
       </p>
     }

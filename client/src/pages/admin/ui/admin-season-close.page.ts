@@ -104,10 +104,6 @@ const FIRST_GAMES = 8;
       padding: 0;
       list-style: none;
     }
-    .games a {
-      color: var(--sfl-accent);
-      text-decoration: underline;
-    }
     .buttons {
       display: flex;
       flex-wrap: wrap;

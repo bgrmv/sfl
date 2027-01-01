@@ -59,7 +59,7 @@ export const EN = {
     met: (times: number, draws: number) =>
       `Met ${times} ${plural('en', times, { one: 'time', other: 'times' })} as captains, draws ${draws}`,
     firstMeeting: 'First meeting of the two as captains.',
-    hint: 'By the published games before this one. The better value is bold and yellow with a line under it. Captain points are the points a player made in the games where he led a team.',
+    hint: 'By the published games before this one. The better value is bold, on a yellow tile. Captain points are the points a player made in the games where he led a team.',
   },
   forecast: {
     expected: 'Expected before the game',
@@ -81,7 +81,7 @@ export const EN = {
       balance: 'Balance',
     },
     squadsHint:
-      'Per game, by the same games as the forecast: points and goals are of the whole team, the rest is the average of its players. The better value is bold with a line under it; fewer goals conceded is better.',
+      'Per game, by the same games as the forecast: points and goals are of the whole team, the rest is the average of its players. The better value is bold, on a yellow tile; fewer goals conceded is better.',
   },
 };
 

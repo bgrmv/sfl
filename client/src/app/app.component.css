@@ -37,6 +37,7 @@
   color: var(--sfl-on-fill);
   border-radius: var(--sfl-radius);
   font: 700 18px var(--sfl-font-head);
+  text-decoration: none;
 }
 .burger {
   display: none;
@@ -57,6 +58,7 @@
   padding: 4px 0;
   white-space: nowrap;
   border-bottom: 2px solid transparent;
+  text-decoration: none;
 }
 .main-nav a sfl-icon {
   color: var(--sfl-accent);
@@ -85,6 +87,7 @@
   background: var(--sfl-surface);
   color: var(--sfl-text);
   font: 600 var(--sfl-fs-sm) var(--sfl-font-body);
+  text-decoration: none;
   white-space: nowrap;
 }
 .admin-link sfl-icon {
@@ -92,7 +95,6 @@
 }
 .admin-link:hover {
   border-color: var(--sfl-accent);
-  text-decoration: none;
 }
 .admin-link:focus-visible {
   outline: 2px solid var(--sfl-accent);

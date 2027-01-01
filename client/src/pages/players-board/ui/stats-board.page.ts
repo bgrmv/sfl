@@ -209,15 +209,6 @@ const WIDE = {
       margin-top: -8px;
       font-size: var(--sfl-fs-xs);
     }
-    .rules-links a {
-      color: var(--sfl-muted);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-    .rules-links a:hover,
-    .rules-links a:focus-visible {
-      color: var(--sfl-link);
-    }
     .count {
       display: inline-flex;
       flex-wrap: wrap;

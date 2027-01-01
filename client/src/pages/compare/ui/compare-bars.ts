@@ -10,7 +10,7 @@ import { barsOf, type CompareRow } from '../model/people-view';
 
 /**
  * The numbers of two people as bars that meet at the name of the measure (S10.194). A table for a
- * screen reader. The better number has a line under it and a hidden word, not the colour alone.
+ * screen reader. The better number is on a tile and has a hidden word, not the colour alone.
  */
 @Component({
   selector: 'sfl-compare-bars',
@@ -56,10 +56,6 @@ import { barsOf, type CompareRow } from '../model/people-view';
     }
     .b .value {
       text-align: right;
-    }
-    .value.lead > span:first-child {
-      color: var(--sfl-accent);
-      border-bottom: 2px solid var(--sfl-accent);
     }
     .track {
       display: flex;
@@ -165,11 +161,11 @@ import { barsOf, type CompareRow } from '../model/people-view';
               }
               <td [class.b]="s.key === 'b'">
                 <div class="cell">
-                  <span
-                    class="value"
-                    [class.lead]="r.row.better === s.key"
-                  >
-                    <span>{{ s.text }}</span>
+                  <span class="value">
+                    <span
+                      [class.k-best]="r.row.better === s.key"
+                      [textContent]="s.text"
+                    ></span>
                     @if (r.row.better === s.key) {
                       <span class="k-visually-hidden">, {{ t().better }}</span>
                     }

@@ -56,10 +56,10 @@ import { dateTimeText } from '@shared/lib/dates';
       background: var(--sfl-surface);
       color: var(--sfl-text);
       font: 600 var(--sfl-fs-sm) var(--sfl-font-body);
+      text-decoration: none;
     }
     .folders a:hover {
       border-color: var(--sfl-accent);
-      text-decoration: none;
     }
     .folders a[aria-current] {
       border-color: var(--sfl-accent);

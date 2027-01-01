@@ -63,6 +63,13 @@ describe('contrast of the themes (WCAG 2.2 AA)', () => {
     ['on-fill', 'fill', 4.5],
     ['link', 'bg', 4.5],
     ['link', 'surface', 4.5],
+    // The line under a link and a visited link (S10.245)
+    ['link-visited', 'bg', 4.5],
+    ['link-visited', 'surface', 4.5],
+    ['link-line', 'bg', 3],
+    ['link-line', 'surface', 3],
+    ['link-visited-line', 'bg', 3],
+    ['link-visited-line', 'surface', 3],
     ['on-accent', 'accent', 4.5],
     ['neg', 'bg', 4.5],
     ['neg', 'surface', 4.5],

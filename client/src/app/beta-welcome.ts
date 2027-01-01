@@ -76,6 +76,10 @@ export interface WelcomeLink {
       width: 100%;
       min-height: 32px;
       color: var(--sfl-text);
+      text-decoration: none;
+    }
+    a:hover {
+      color: var(--sfl-link);
     }
     a sfl-icon {
       flex: none;

@@ -74,13 +74,6 @@ type Percents = readonly [number, number];
       font-weight: 400;
       color: var(--sfl-muted);
     }
-    /* Not by the colour alone */
-    .lead {
-      font-weight: 700;
-      color: var(--sfl-accent);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
   `,
   template: `
     <div data-expected>
@@ -154,7 +147,7 @@ type Percents = readonly [number, number];
             @for (r of squads(); track r.key) {
               <tr>
                 <td>
-                  <span [class.lead]="r.lead === 'a'">{{ r.a }}</span>
+                  <span [class.k-best]="r.lead === 'a'">{{ r.a }}</span>
                 </td>
                 <th scope="row">
                   {{ r.label }}
@@ -164,7 +157,7 @@ type Percents = readonly [number, number];
                   }
                 </th>
                 <td>
-                  <span [class.lead]="r.lead === 'b'">{{ r.b }}</span>
+                  <span [class.k-best]="r.lead === 'b'">{{ r.b }}</span>
                 </td>
               </tr>
             }

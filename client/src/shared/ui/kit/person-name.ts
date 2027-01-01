@@ -22,7 +22,8 @@ const PRESSED = 'a, button, [role="option"], [data-press]';
 const OWNERS = `${PRESSED}, [role="img"]`;
 
 /**
- * The one way to show a person (S10.95, S10.154): a dotted line under the name and the hint
+ * The one way to show a person (S10.95, S10.154): a dotted line under the name (a link has
+ * its own, solid) and the hint
  * `Ivan «Vanya» Petrov`, the nickname in gold. A hint that would only repeat the visible text
  * is not there, and the line neither (S10.244). The visible text is `text`, by default
  * `Ivan Petrov`; what is projected instead goes to `text` too. A player is given by the id, `[of]`: who he is comes from
@@ -59,6 +60,11 @@ const OWNERS = `${PRESSED}, [role="img"]`;
       text-decoration: underline dotted
         color-mix(in srgb, var(--sfl-text) 45%, transparent);
       text-underline-offset: 3px;
+    }
+    /* The line of a link is the link's own: solid, not dotted (S10.245) */
+    :host-context(a[href]) .who.has-tip {
+      cursor: inherit;
+      text-decoration: none;
     }
     .who:focus-visible {
       outline: 2px solid var(--sfl-accent);

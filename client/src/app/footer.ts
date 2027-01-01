@@ -120,6 +120,10 @@ const RULES: readonly PageHref[] = [
       display: inline-flex;
       align-items: center;
       min-height: 32px;
+      text-decoration-line: none;
+    }
+    li a:hover {
+      text-decoration-line: underline;
     }
     li > span {
       display: block;

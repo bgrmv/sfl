@@ -57,10 +57,11 @@
   border: 1px solid var(--sfl-border);
   border-radius: var(--sfl-radius);
   background: var(--sfl-surface);
+  color: var(--sfl-text);
+  text-decoration: none;
 }
 .tile:hover {
   border-color: var(--sfl-accent);
-  text-decoration: none;
 }
 .photo {
   aspect-ratio: 4 / 3;

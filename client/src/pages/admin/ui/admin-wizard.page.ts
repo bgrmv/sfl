@@ -119,12 +119,6 @@ import { WizardSummaryBarComponent } from './wizard-summary-bar';
       padding: 0 8px;
       color: var(--sfl-chip);
     }
-    .wz-crumbs a {
-      color: inherit;
-    }
-    .wz-crumbs a:hover {
-      color: var(--sfl-text);
-    }
     .wz-crumbs [aria-current='page'] {
       color: var(--sfl-text);
       font-weight: 600;
