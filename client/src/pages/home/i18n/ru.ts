@@ -5,7 +5,7 @@ const years = (n: number) =>
   `${n} ${plural('ru', n, { one: 'год', few: 'года', many: 'лет', other: 'года' })}`;
 
 export const RU: HomeTexts = {
-  title: 'SFL, любительская футбольная лига',
+  title: 'SFL, Sand Football League',
   last: {
     title: 'Последний матч',
     score: (a, scoreA, scoreB, b) => `${a}, счёт ${scoreA}:${scoreB}, ${b}`,
