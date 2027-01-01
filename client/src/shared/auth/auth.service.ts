@@ -5,6 +5,7 @@ import type {
   PermissionKey,
   Preferences,
 } from '@sfl/schemas';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   computed,
   DestroyRef,
@@ -21,10 +22,12 @@ import {
   Observable,
   of,
   ReplaySubject,
+  retry,
   share,
   switchMap,
   tap,
   throwError,
+  timer,
 } from 'rxjs';
 import { AccessTokenStore } from './access-token.store';
 import { HttpService } from '@shared/api/http.service';
@@ -51,6 +54,21 @@ interface User {
     lastSignInAt: string | null;
   }[];
 }
+
+/** The pauses before a refresh that got no answer is asked again: a deploy, a lost network (S8.37). */
+export const REFRESH_RETRY_MS: readonly number[] = [1000, 2000, 4000];
+
+const statusOf = (error: unknown) =>
+  error instanceof HttpErrorResponse ? error.status : null;
+
+/** The one answer that says there is no session; any other failure says nothing about it. */
+export const isSessionGone = (error: unknown) => statusOf(error) === 401;
+
+/** No network, or the server is down: worth asking again. */
+const isUnreachable = (error: unknown) => {
+  const status = statusOf(error);
+  return status === 0 || (status !== null && status >= 500);
+};
 
 interface Session {
   accessToken: string;
@@ -157,21 +175,33 @@ export class AuthService {
     // Back to the tab after a pause: the token is renewed before the first click
     // needs it (S8.30). A tab in the background renews nothing, so an idle
     // session still ends with its refresh cookie.
+    // At the start the server may not have answered at all (S8.37): asked again here.
     const document = inject(DOCUMENT);
+    const window = document.defaultView;
+    const onOnline = () => {
+      if (this.#unanswered) {
+        this.refresh().subscribe({ error: () => undefined });
+      }
+    };
     const onVisible = () => {
       if (
         document.visibilityState === 'visible' &&
-        this.user() &&
-        this.accessToken.isAboutToExpire()
+        (this.#unanswered ||
+          (this.user() && this.accessToken.isAboutToExpire()))
       ) {
         this.refresh().subscribe({ error: () => undefined });
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    inject(DestroyRef).onDestroy(() =>
-      document.removeEventListener('visibilitychange', onVisible),
-    );
+    window?.addEventListener('online', onOnline);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window?.removeEventListener('online', onOnline);
+    });
   }
+
+  /** The site opened without knowing if there is a session: the server did not answer. */
+  #unanswered = false;
 
   /** One refresh at a time: parallel 401s wait for the same request. */
   #refreshing$: Observable<Session> | null = null;
@@ -205,20 +235,39 @@ export class AuthService {
     return this.refresh().pipe(
       tap(() => asking.unsubscribe()),
       map(() => undefined),
-      catchError(() => EMPTY),
+      catchError(error => {
+        if (!isSessionGone(error)) {
+          // Opens as for a guest; the cookie is still there, so the session may come back
+          this.#unanswered = true;
+          this.setUser(null);
+        }
+        return EMPTY;
+      }),
       finalize(() => (this.#guestFeatures$ = null)),
     );
   }
 
-  /** A new access token and the user, from the HttpOnly refresh cookie. */
+  /**
+   * A new access token and the user, from the HttpOnly refresh cookie. Only a 401
+   * ends the session: a server that restarts at a deploy or a phone without a
+   * network says nothing about it, the person stays signed in (S8.37).
+   */
   refresh(): Observable<Session> {
     this.#refreshing$ ??= this.httpService.post<Session>('auth/refresh').pipe(
+      retry({
+        count: REFRESH_RETRY_MS.length,
+        delay: (error, attempt) =>
+          isUnreachable(error)
+            ? timer(REFRESH_RETRY_MS[attempt - 1])
+            : throwError(() => error),
+      }),
       tap(({ accessToken, user }) => {
+        this.#unanswered = false;
         this.accessToken.set(accessToken);
         this.setUser(user);
       }),
       catchError(error => {
-        this.endSession();
+        if (isSessionGone(error)) this.endSession();
         return throwError(() => error);
       }),
       finalize(() => (this.#refreshing$ = null)),
@@ -284,6 +333,7 @@ export class AuthService {
   }
 
   private endSession() {
+    this.#unanswered = false;
     this.accessToken.set(null);
     this.setUser(null);
   }

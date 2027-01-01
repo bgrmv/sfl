@@ -11,18 +11,25 @@ export const REFRESH_AUDIENCE = 'sfl-refresh';
  */
 export const MIN_SECRET_LENGTH = 64;
 
-/** Lifetime of a refresh token, and of a session after its last refresh. */
-export const REFRESH_TTL_SECONDS = 24 * 60 * 60;
+/**
+ * Lifetime of a refresh token, and of a session after its last refresh, for the
+ * staff (a moderator or higher): a lost phone must not open the admin for long.
+ */
+export const STAFF_REFRESH_TTL_SECONDS = 24 * 60 * 60;
 
 /** The longest life of a session from the sign-in, however often it is refreshed (S13.2). */
 export const SESSION_MAX_SECONDS = 30 * 24 * 60 * 60;
 
+/** The same for a player, who comes once a week: the whole life of the session (S8.37). */
+export const REFRESH_TTL_SECONDS = SESSION_MAX_SECONDS;
+
 /**
  * The token before the current one still works this long: two tabs may refresh at
- * once. Not tied to the client: `User-Agent` is copied with the cookie, and the
+ * once, and an answer may be lost when the server restarts, the page is reloaded
+ * or the network is gone (S8.37). Not tied to the client: `User-Agent` is copied with the cookie, and the
  * address of a phone changes between Wi-Fi and the mobile network (S13.2).
  */
-export const REFRESH_GRACE_SECONDS = 5;
+export const REFRESH_GRACE_SECONDS = 60;
 
 // Invitation link and Google sign-in by redirect (S8.13, ADR 0021)
 export const INVITATION_TTL_MS = 24 * 60 * 60 * 1000;

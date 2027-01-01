@@ -11,12 +11,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { addDays } from 'date-fns';
 import type { Request, Response } from 'express';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
-import { refreshCookieOptions } from './auth.cookies';
+import { refreshCookieOptions, setRefreshCookie } from './auth.cookies';
 import { openApiRef, devSignInSchema } from '@sfl/schemas';
 import type { DevSignInInput } from '@sfl/schemas';
 import { AuthService } from './auth.service';
@@ -62,10 +61,7 @@ export class AuthController {
     const { accessToken, refreshToken } = await this.authService.startSession(
       await this.authService.devSignInUser(userId),
     );
-    res.cookie('refreshToken', refreshToken, {
-      ...refreshCookieOptions(this.configService),
-      expires: addDays(new Date(), 1),
-    });
+    setRefreshCookie(res, this.configService, refreshToken);
 
     return { accessToken };
   }
@@ -96,13 +92,7 @@ export class AuthController {
       throw new UnauthorizedException();
     }
 
-    // Not for a token that was replaced a moment ago: the browser already has the new cookie
-    if (session.refreshToken) {
-      res.cookie('refreshToken', session.refreshToken, {
-        ...refreshCookieOptions(this.configService),
-        expires: addDays(new Date(), 1),
-      });
-    }
+    setRefreshCookie(res, this.configService, session.refreshToken);
 
     return { accessToken: session.accessToken, user: session.user };
   }
