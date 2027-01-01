@@ -13,6 +13,7 @@ import {
   leadChanges,
   longestRun,
   scoreTimeline,
+  isUpset,
   worstScore,
   type GoalStep,
 } from '@sfl/domain';
@@ -285,9 +286,8 @@ export function gameView(
   ];
 
   // The snapshot goes in the order of the teams, the page in the order of the drafts
-  const snapshot = (meta.forecast as GameForecast | undefined)?.[
-    positional ? 'positional' : 'ancient'
-  ];
+  const stored = meta.forecast as GameForecast | undefined;
+  const snapshot = stored?.[positional ? 'positional' : 'ancient'];
   const drafted = ([x, y]: readonly [number, number]): [number, number] =>
     game.teams[0]?.id === aTeam ? [x, y] : [y, x];
 
@@ -420,7 +420,26 @@ export function gameView(
     legend,
     /** Absent in a game published before the snapshots (S10.148). */
     forecast: snapshot
-      ? { expected: drafted(snapshot.expected), real: drafted(snapshot.real) }
+      ? {
+          expected: drafted(snapshot.expected),
+          real: drafted(snapshot.real),
+          numbers: {
+            points: snapshot.points && {
+              expected: drafted(snapshot.points.expected),
+              real: drafted(snapshot.points.real),
+            },
+            squads: snapshot.squads && {
+              goals: drafted(snapshot.squads.goals),
+              conceded: drafted(snapshot.squads.conceded),
+              plusMinus: drafted(snapshot.squads.plusMinus),
+              balance: drafted(snapshot.squads.balance),
+            },
+          },
+          // By ANCIENT in both systems (GLOSSARY: Неожиданная победа)
+          upset: isUpset(stored?.winnerExpected)
+            ? stored!.winnerExpected!
+            : null,
+        }
       : null,
     a: {
       name: teamName(aTeam),

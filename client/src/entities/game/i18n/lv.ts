@@ -62,5 +62,21 @@ export const LV: GameTexts = {
     expected: 'Prognoze pirms spēles',
     real: 'Faktiski, pēc komandu punktiem',
     hint: 'Tas ir novērtējums, nevis likme: spēlētāju spēks pēc iepriekšējās sezonas un šīs sezonas spēlēm, kas aizvadītas agrāk. Ja sastāvi ir līdzvērtīgi, prognoze ir 50%.',
+    points: (a, b) => `Sagaidāmie punkti: ${a} un ${b}`,
+    made: (a, b) => `Gūtie punkti: ${a} un ${b}`,
+    upset: 'Negaidīta uzvara',
+    upsetText: percent => `Ancient prognoze uzvarētājam deva ${percent}.`,
+    squadsTitle: 'Sastāvi pirms spēles',
+    measure: 'Rādītājs',
+    gap: n => `starpība ${n}`,
+    squads: {
+      points: 'Sagaidāmie punkti',
+      goals: 'Gūtie vārti',
+      conceded: 'Ielaistie vārti',
+      plusMinus: 'Plus/mīnus',
+      balance: 'Bilance',
+    },
+    squadsHint:
+      'Vienā spēlē, pēc tām pašām spēlēm, no kurām veidota prognoze: punkti un vārti ir visas komandas, pārējais ir spēlētāju vidējais. Labākā vērtība ir treknrakstā un pasvītrota; mazāk ielaistu vārtu ir labāk.',
   },
 };

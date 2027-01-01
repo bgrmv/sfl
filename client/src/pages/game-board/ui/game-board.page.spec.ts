@@ -494,6 +494,46 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
     );
   });
 
+  it('the points, the unexpected win and the squads stand with the percents (S10.237)', () => {
+    const g = game();
+    Object.assign(g.metadata, {
+      forecast: {
+        ancient: {
+          expected: [30, 70],
+          real: [70, 30],
+          points: { expected: [9.5, 16.3], real: [20, 13] },
+          squads: {
+            goals: [5, 7.5],
+            conceded: [4, 5],
+            plusMinus: [-0.5, 0.5],
+            balance: [0, 0],
+          },
+        },
+        winnerExpected: 30,
+      },
+    });
+    const el = render(g, false, '2026', () => of(duel()));
+
+    expect(text(el.querySelector('[data-expected] .points'))).toBe(
+      'Expected points: 9.5 and 16.3',
+    );
+    expect(text(el.querySelector('[data-real] .points'))).toBe(
+      'Points made: 20 and 13',
+    );
+    expect(text(el.querySelector('[data-upset]'))).toBe(
+      'Unexpected win The forecast by Ancient gave the winner 30%.',
+    );
+    const rows = [...el.querySelectorAll('[data-squads] tbody tr')];
+    expect(text(rows[0])).toBe('9.5 Expected points gap 6.8 16.3');
+    expect(rows.map(r => text(r.querySelector('.lead')))).toEqual([
+      '16.3',
+      '7.5',
+      '4.00',
+      '+0.50',
+      '',
+    ]);
+  });
+
   it('a game without a snapshot and without an answer has neither block', () => {
     const el = render(game());
     expect(titles(el)).not.toContain('Forecast and reality');

@@ -65,6 +65,23 @@ export const EN = {
     expected: 'Expected before the game',
     real: 'Real, by the points of the teams',
     hint: 'An estimate, not a bet: the strength of the players by the previous season and the games of this one before it. Equal squads are 50%.',
+    points: (a: string, b: string) => `Expected points: ${a} and ${b}`,
+    made: (a: string, b: string) => `Points made: ${a} and ${b}`,
+    upset: 'Unexpected win',
+    upsetText: (percent: string) =>
+      `The forecast by Ancient gave the winner ${percent}.`,
+    squadsTitle: 'The squads before the game',
+    measure: 'Measure',
+    gap: (n: string) => `gap ${n}`,
+    squads: {
+      points: 'Expected points',
+      goals: 'Goals scored',
+      conceded: 'Goals conceded',
+      plusMinus: 'Plus-minus',
+      balance: 'Balance',
+    },
+    squadsHint:
+      'Per game, by the same games as the forecast: points and goals are of the whole team, the rest is the average of its players. The better value is bold with a line under it; fewer goals conceded is better.',
   },
 };
 
