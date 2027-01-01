@@ -58,6 +58,7 @@ wait_healthy
 [ "$(ask /rest/health)" = 200 ] || fail "/rest/health: $(cat "$BODY")"
 [ "$(cat "$BODY")" = '{"ok":true,"data":{"status":"ok"}}' ] || fail "/rest/health: $(cat "$BODY")"
 [ "$(ask /)" = 200 ] && grep -q '<sfl-root' "$BODY" || fail 'the page of the site is not in the image'
+[ "$(ask /manifest.webmanifest)" = 200 ] && grep -q '"short_name"' "$BODY" || fail 'the manifest is not in the image'
 
 docker stop -t 5 "$RUN-db" >/dev/null
 [ "$(ask /rest/health)" = 503 ] || fail "/rest/health without the database: $(cat "$BODY")"

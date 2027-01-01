@@ -306,6 +306,7 @@ export class PreviewsService {
       '@type': 'SportsOrganization',
       name: 'SFL',
       url: `${this.site}/`,
+      logo: `${this.site}/assets/icons/icon-512.png`,
     };
   }
 

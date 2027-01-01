@@ -119,14 +119,14 @@ flowchart LR
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
 | Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         36         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         4          |
-| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 226 (отменено: 25) |
+| Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 228 (отменено: 25) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
 | Эпик 12 — Производительность и оптимизация      | [E12-performance/](E12-performance/)                 |         4          |
 | Эпик 13 — Безопасность по итогам OWASP-ревью    | [E13-security-review/](E13-security-review/)         |         18         |
 | Эпик 14 — Теги                                  | [E14-tags/](E14-tags/)                               |         7          |
 | Эпик 15 — Фото, видео и аватары                 | [E15-media/](E15-media/)                             |  30 (отменено: 1)  |
 
-Всего историй: 436, из них отменено: 46.
+Всего историй: 438, из них отменено: 46.
 
 ---
 
@@ -573,6 +573,8 @@ flowchart LR
 |   ✅   | [S10.236](E10-product-features/S10.236.md) | Прогноз по прошлому и текущему сезону, неожиданные победы в данных                              |    P1     |   M    | [S10.148](E10-product-features/S10.148.md)                                                                                                                                                                       |
 |   ✅   | [S10.237](E10-product-features/S10.237.md) | Страница матча: очки, сравнение составов, неожиданная победа                                    |    P1     |   M    | [S10.236](E10-product-features/S10.236.md)                                                                                                                                                                       |
 |   ✅   | [S10.238](E10-product-features/S10.238.md) | Games: неожиданные победы в списке и фильтре                                                    |    P1     |   M    | [S10.236](E10-product-features/S10.236.md)                                                                                                                                                                       |
+|   ✅   | [S10.239](E10-product-features/S10.239.md) | Значок SFL всех размеров, favicon и manifest                                                    |    P2     |   S    | [S10.78](E10-product-features/S10.78.md)                                                                                                                                                                         |
+|   ❌   | [S10.240](E10-product-features/S10.240.md) | Сайт ставится на телефон как приложение                                                         |    P2     |   M    | [S10.239](E10-product-features/S10.239.md)                                                                                                                                                                       |
 
 ## Эпик 11 — DX, документация, чистота репозитория
 
