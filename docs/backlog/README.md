@@ -117,7 +117,7 @@ flowchart LR
 | Эпик 5 — Бэкенд на Supabase ⛔                  | [E05-supabase-backend/](E05-supabase-backend/)       |  9 (все отменены)  |
 | Эпик 6 — Миграция данных и переключение         | [E06-data-migration/](E06-data-migration/)           |  12 (отменено: 5)  |
 | Эпик 7 — Хостинг на VPS                         | [E07-vps-hosting/](E07-vps-hosting/)                 |  17 (отменено: 1)  |
-| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         36         |
+| Эпик 8 — Безопасность и персональные данные     | [E08-security-privacy/](E08-security-privacy/)       |         37         |
 | Эпик 9 — Наблюдаемость                          | [E09-observability/](E09-observability/)             |         4          |
 | Эпик 10 — Продуктовые фичи                      | [E10-product-features/](E10-product-features/)       | 226 (отменено: 25) |
 | Эпик 11 — DX, документация, чистота репозитория | [E11-dx-docs/](E11-dx-docs/)                         |         15         |
@@ -321,6 +321,7 @@ flowchart LR
 |   ⏸    | [S8.34](E08-security-privacy/S8.34.md) | Баннер согласия, когда появится необязательное                          |    P3     |   M    | [S8.16](E08-security-privacy/S8.16.md)                                                                                   |
 |   ✅   | [S8.35](E08-security-privacy/S8.35.md) | Обновить пакет webpack                                                  |    P2     |   S    | —                                                                                                                        |
 |   ❌   | [S8.36](E08-security-privacy/S8.36.md) | Обновить пакет minimatch                                                |    P2     |   S    | —                                                                                                                        |
+|   ✅   | [S8.37](E08-security-privacy/S8.37.md) | Вход не пропадает после выката                                          |    P1     |   M    | [S8.12](E08-security-privacy/S8.12.md), [S8.30](E08-security-privacy/S8.30.md), [S13.2](E13-security-review/S13.2.md)    |
 
 ## Эпик 9 — Наблюдаемость
 

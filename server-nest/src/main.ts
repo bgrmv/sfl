@@ -57,6 +57,12 @@ async function bootstrap() {
     credentials: true,
   });
 
+  // A deploy stops the container with SIGTERM: the requests in work get their answers,
+  // then the app ends (S8.37). `useProcessExit`: as process 1 it cannot end itself by a signal
+  if (production) {
+    app.enableShutdownHooks(['SIGTERM'], { useProcessExit: true });
+  }
+
   const PORT = configService.getOrThrow('PORT') || 3001;
 
   if (production) {

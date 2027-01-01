@@ -19,7 +19,7 @@ export class Session {
   @Prop({ type: String, required: true })
   jti: string;
 
-  /** The token before it: accepted for a few seconds (two tabs refresh at once). */
+  /** The token before it: accepted for a minute (two tabs, a lost answer: S8.37). */
   @Prop({ type: String })
   previousJti?: string;
 

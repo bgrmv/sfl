@@ -33,7 +33,12 @@
 
 {$SFL_DOMAIN} {
 	import sfl_common
-	reverse_proxy sfl-prod-app:3001
+	# A deploy restarts the app for some 6 seconds: a request waits for it instead of a 502 (S8.37).
+	# Only a request that has not reached the app is sent again, so nothing is done twice
+	reverse_proxy sfl-prod-app:3001 {
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
 }
 
 # When the real domain is set (S7.12), add here: www.{$SFL_DOMAIN} { redir https://{$SFL_DOMAIN}{uri} permanent }

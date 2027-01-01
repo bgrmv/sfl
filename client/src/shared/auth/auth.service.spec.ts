@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authRefreshInterceptor } from './auth-refresh.interceptor';
 import { jwtInterceptor } from './jwt.interceptor';
 import { AccessTokenStore } from './access-token.store';
-import { AuthService } from './auth.service';
+import { AuthService, REFRESH_RETRY_MS } from './auth.service';
 import { FeatureState } from '@shared/config/feature-state';
 import { HttpService } from '@shared/api/http.service';
 
@@ -351,6 +351,117 @@ describe('session in memory (S8.12)', () => {
 
       expect(error).toHaveBeenCalled();
     });
+  });
+
+  // S8.37: the server restarts at a deploy, a phone loses the network
+  describe('a refresh without an answer', () => {
+    const unauthorized = { status: 401, statusText: 'Unauthorized' };
+    const refreshes = () => http.match(`${API}/auth/refresh`);
+    const fail = (status: number) => {
+      const [request, ...more] = refreshes();
+      expect(more).toEqual([]);
+      if (status) request.flush('', { status, statusText: 'x' });
+      else request.error(new ProgressEvent('error'));
+    };
+    const failToTheEnd = async (status: number) => {
+      fail(status);
+      for (const delay of REFRESH_RETRY_MS) {
+        await vi.advanceTimersByTimeAsync(delay);
+        fail(status);
+      }
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it.each([0, 500, 502, 503])(
+      '%i: is asked again, and the request goes on with the new token',
+      async status => {
+        token.set('expired');
+        auth.setUser(user);
+        const result = vi.fn();
+        api.get('games').subscribe(result);
+        http
+          .expectOne(`${API}/games`)
+          .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+
+        fail(status);
+        expect(auth.user()).toEqual(user);
+        await vi.advanceTimersByTimeAsync(REFRESH_RETRY_MS[0]);
+        refreshes()[0].flush(ok({ accessToken: 'fresh', user }));
+
+        const repeated = http.expectOne(`${API}/games`);
+        expect(repeated.request.headers.get('Authorization')).toBe(
+          'Bearer fresh',
+        );
+        repeated.flush(ok([]));
+        expect(result).toHaveBeenCalledWith([]);
+      },
+    );
+
+    it('keeps the person signed in when the server never answers, and fails the request', async () => {
+      token.set('expired');
+      auth.setUser(user);
+      const error = vi.fn();
+      api.get('games').subscribe({ error });
+      http
+        .expectOne(`${API}/games`)
+        .flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+
+      await failToTheEnd(502);
+
+      // Not as a guest: a guest gets less, and the page would show it as the truth
+      http.expectNone(`${API}/games`);
+      expect(error.mock.calls[0][0].status).toBe(502);
+      expect(auth.user()).toEqual(user);
+      expect(token.get()).toBe('expired');
+    });
+
+    it('429: keeps the person signed in and does not press', async () => {
+      token.set('t');
+      auth.setUser(user);
+      auth.refresh().subscribe({ error: () => undefined });
+
+      fail(429);
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(refreshes()).toEqual([]);
+      expect(auth.user()).toEqual(user);
+    });
+
+    it('401 after a failure still ends the session', async () => {
+      token.set('t');
+      auth.setUser(user);
+      auth.refresh().subscribe({ error: () => undefined });
+
+      fail(502);
+      await vi.advanceTimersByTimeAsync(REFRESH_RETRY_MS[0]);
+      refreshes()[0].flush(failure(401, 'UNAUTHORIZED'), unauthorized);
+
+      expect(auth.user()).toBeNull();
+      expect(token.get()).toBeNull();
+    });
+
+    it.each(['online', 'visibilitychange'])(
+      'at the start: the site opens, and "%s" asks for the session again',
+      async event => {
+        const opened = vi.fn();
+        auth.restoreSession().subscribe({ complete: opened });
+        await failToTheEnd(0);
+        expect(opened).toHaveBeenCalled();
+        expect(auth.user()).toBeNull();
+
+        (event === 'online' ? window : document).dispatchEvent(
+          new Event(event),
+        );
+        refreshes()[0].flush(ok({ accessToken: 'back', user }));
+        expect(auth.user()).toEqual(user);
+
+        // The answer is known now: nothing more to ask
+        window.dispatchEvent(new Event('online'));
+        expect(refreshes()).toEqual([]);
+      },
+    );
   });
 
   it('sign-out clears the token and the user', () => {

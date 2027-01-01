@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ADMIN_EMAIL,
   createTestApp,
+  EDITOR_EMAIL,
+  MODERATOR_EMAIL,
   TEST_ACCESS_SECRET,
   TEST_REFRESH_SECRET,
   TestApp,
@@ -231,27 +233,45 @@ describe('sessions', () => {
       const stolen = await signIn();
       const newest = refreshCookie(await refresh(stolen));
 
-      // The grace time of the previous token is over (5 seconds, S13.2)
+      // The grace time of the previous token is over (a minute, S8.37)
       await t
         .model('Session')
-        .updateMany({}, { rotatedAt: new Date(Date.now() - 6_000) });
+        .updateMany({}, { rotatedAt: new Date(Date.now() - 61_000) });
 
       expect((await refresh(stolen)).status).toBe(401);
       // The owner is out as well: he signs in again, the thief has nothing
       expect((await refresh(newest)).status).toBe(401);
     });
 
-    it('lets the previous token through for a few seconds, without a new cookie (two tabs)', async () => {
+    // S8.37: the browser closed or the server stopped before the answer arrived
+    it('gives the same new token again when its answer was lost', async () => {
       const first = await signIn();
-      const newest = refreshCookie(await refresh(first));
+      const lost = refreshCookie(await refresh(first));
+      await t
+        .model('Session')
+        .updateMany({}, { rotatedAt: new Date(Date.now() - 50_000) });
 
-      const twin = await refresh(first);
+      const again = await refresh(first);
 
-      expect(twin.status).toBe(201);
-      expect(twin.body.data.accessToken).toBeTruthy();
-      expect(twin.headers['set-cookie']).toBeUndefined();
-      // the cookie of the first refresh is still the current one
-      expect((await refresh(newest)).status).toBe(201);
+      expect(again.status).toBe(201);
+      expect(again.body.data.accessToken).toBeTruthy();
+      // One live token, not two: a repeated answer does not prolong the session
+      expect(jti(refreshCookie(again))).toBe(jti(lost));
+      // Long after the grace time the browser goes on with what it got
+      await t
+        .model('Session')
+        .updateMany({}, { rotatedAt: new Date(Date.now() - 600_000) });
+      expect((await refresh(refreshCookie(again))).status).toBe(201);
+    });
+
+    it('two tabs that refresh at once both stay in', async () => {
+      const first = await signIn();
+      const answers = await Promise.all([refresh(first), refresh(first)]);
+
+      expect(answers.map(a => a.status)).toEqual([201, 201]);
+      const [one, two] = answers.map(refreshCookie);
+      expect(jti(one)).toBe(jti(two));
+      expect((await refresh(one)).status).toBe(201);
     });
 
     it('does not touch the sessions of other devices when one is stolen', async () => {
@@ -260,7 +280,7 @@ describe('sessions', () => {
       await refresh(stolen);
       await t
         .model('Session')
-        .updateMany({}, { rotatedAt: new Date(Date.now() - 60_000) });
+        .updateMany({}, { rotatedAt: new Date(Date.now() - 61_000) });
 
       expect((await refresh(stolen)).status).toBe(401);
       expect((await refresh(phone)).status).toBe(201);
@@ -422,6 +442,36 @@ describe('sessions', () => {
 
       expect((await refresh(cookie)).status).toBe(401);
     });
+  });
+
+  // S8.37: a player comes once a week, the staff opens the admin
+  describe('how long a session lives without a visit', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const near = (ms: number, days: number) =>
+      expect(Math.abs(ms - Date.now() - days * DAY)).toBeLessThan(10_000);
+
+    it.each([
+      [USER_EMAIL, 30],
+      [MODERATOR_EMAIL, 1],
+      [EDITOR_EMAIL, 1],
+      [ADMIN_EMAIL, 1],
+    ])(
+      '%s: %i days, in the token, the cookie and the base',
+      async (email, days) => {
+        const res = await refresh(await signIn(email));
+        const { exp, sid } = jwt.decode<{ exp: number; sid: string }>(
+          refreshCookie(res).replace('refreshToken=', ''),
+        );
+        const session = await t.model('Session').findById(sid).lean();
+        const expires = /Expires=([^;]+)/.exec(
+          String(res.headers['set-cookie']),
+        );
+
+        near(exp * 1000, days);
+        near(session!.expiresAt.getTime(), days);
+        near(Date.parse(expires![1]), days);
+      },
+    );
   });
 
   describe('cookie', () => {

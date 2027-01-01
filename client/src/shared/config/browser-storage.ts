@@ -23,7 +23,8 @@ export const BROWSER_STORAGE: readonly StoredItem[] = [
     kind: 'necessary',
     who: 'signing in',
     what: 'Keeps you signed in. Scripts of the page cannot read it.',
-    until: '1 day after your last visit, or until you sign out',
+    until:
+      '30 days after you sign in, for the staff 1 day after the last visit, or until you sign out',
   },
   {
     key: 'oauthState',

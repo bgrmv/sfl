@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiResponse, ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { addDays } from 'date-fns';
 import type { Request, Response } from 'express';
 import {
   openApiRef,
@@ -24,7 +23,7 @@ import type { RegistrationInput } from '@sfl/schemas';
 import { Public } from 'src/shared/decorators/public.decorator';
 import { ZodValidationPipe } from 'src/shared/pipes/custom-pipe/zod-validation.pipe';
 import {
-  refreshCookieOptions,
+  setRefreshCookie,
   registrationCookieOptions,
   stateCookieOptions,
 } from './auth.cookies';
@@ -169,9 +168,6 @@ export class GoogleAuthController {
   }
 
   private setSession(res: Response, refreshToken: string) {
-    res.cookie('refreshToken', refreshToken, {
-      ...refreshCookieOptions(this.config),
-      expires: addDays(new Date(), 1),
-    });
+    setRefreshCookie(res, this.config, refreshToken);
   }
 }
