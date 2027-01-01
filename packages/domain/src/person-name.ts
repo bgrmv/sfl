@@ -150,3 +150,11 @@ export function nameHint(
     surname: surname && !hidden ? surname : letter ? initial(letter) : '',
   };
 }
+
+/** Does the hint say a word that `shown`, the text on the page, does not (S10.244)? */
+export function hintAdds(hint: NameHint, shown: string): boolean {
+  const said = new Set(words(clean(shown)));
+  return [hint.name, hint.nickname, hint.surname]
+    .flatMap(part => words(part))
+    .some(word => !said.has(word));
+}
