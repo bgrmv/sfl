@@ -88,6 +88,18 @@ describe('FooterComponent (S10.174)', () => {
     expect(el.querySelector('a[href^="https://t.me/"]')).not.toBeNull();
   });
 
+  it('offers to install the site, which leaves with its flag (S10.240)', async () => {
+    const { fixture, el } = render();
+    expect(el.querySelector('sfl-install-app')).not.toBeNull();
+
+    TestBed.inject(FeatureState).follow(
+      of({ on: [], off: ['FF_PUBLIC_SHELL_INSTALL'] }),
+      'guest',
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('sfl-install-app')).toBeNull();
+  });
+
   it('has the switch of the theme, which leaves with its flag (S10.50)', async () => {
     const { fixture, el } = render();
     expect(el.querySelector('.bottom sfl-theme-switch')).not.toBeNull();

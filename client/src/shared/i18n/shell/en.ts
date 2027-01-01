@@ -114,6 +114,16 @@ export const EN = {
     follow: 'Follow us',
     news: 'What’s new',
   },
+  install: {
+    title: 'The site as an app',
+    text: 'Put SFL on your phone and open it with one tap.',
+    button: 'Install the app',
+    /** The words of the phone itself; an iPhone has no Latvian */
+    iphone:
+      'On an iPhone: open the site in Safari, tap Share (on a new iPhone it is under “…”), then “Add to Home Screen”.',
+    android:
+      'On Android: open the menu of the browser “⋮” and choose “Install app” or “Add to Home screen”.',
+  },
   welcome: {
     title: 'Welcome to SFL',
     beta: 'Beta',

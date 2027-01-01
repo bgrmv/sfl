@@ -5,6 +5,7 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { InstallAppComponent } from '@features/install-app';
 import { ThemeSwitchComponent } from '@features/theme-switch';
 import { BUILD_INFO } from '@shared/config/build-info';
 import { LEAGUE_CONTACTS } from '@shared/config/league-contacts';
@@ -52,6 +53,7 @@ const RULES: readonly PageHref[] = [
     ButtonDirective,
     FeatureDirective,
     IconComponent,
+    InstallAppComponent,
     PageLinkPipe,
     ThemeSwitchComponent,
   ],
@@ -172,6 +174,8 @@ const RULES: readonly PageHref[] = [
             <span class="k-visually-hidden">{{ t().footer.newTab }}</span>
           </a>
         </section>
+
+        <sfl-install-app *sflFeature="'FF_PUBLIC_SHELL_INSTALL'" />
 
         <div class="grid">
           <div class="about">
