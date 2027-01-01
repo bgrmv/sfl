@@ -45,6 +45,7 @@ import {
   seasonOf,
   statusAfterConfirmation,
   upcomingForecast,
+  UPSET_MAX_EXPECTED,
   type RangeGameInput,
   versionSteps,
   type GameNews,
@@ -229,11 +230,14 @@ export class GamesService {
       offset,
       order,
       kind = 'league',
+      upsets = false,
     }: {
       limit?: number;
       offset?: number;
       order?: 'asc' | 'desc';
       kind?: GameKind | 'all';
+      /** Only the unexpected wins, by the sparse index of the winner's percent (S10.238). */
+      upsets?: boolean;
     } = {},
   ) {
     this.logger.info('Find games with', {
@@ -242,6 +246,7 @@ export class GamesService {
       offset,
       order,
       kind,
+      upsets,
     });
     const cap = limit ?? (game.season ? undefined : DEFAULT_GAMES_LIMIT);
     // A season reads in the order of its Saturdays, the whole list newest first;
@@ -255,6 +260,11 @@ export class GamesService {
           : kind === 'all'
             ? null
             : { kind }),
+        ...(upsets
+          ? {
+              'metadata.forecast.winnerExpected': { $lte: UPSET_MAX_EXPECTED },
+            }
+          : null),
         deletedAt: null,
       })
       .sort(

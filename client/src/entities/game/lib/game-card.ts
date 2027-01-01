@@ -1,4 +1,9 @@
-import { comebackFrom, scoreTimeline, type GoalStep } from '@sfl/domain';
+import {
+  comebackFrom,
+  isUpset,
+  scoreTimeline,
+  type GoalStep,
+} from '@sfl/domain';
 import type { GameEventKind, GameLook } from '@sfl/schemas';
 import type { MvpPlace } from '@sfl/schemas';
 import { teamColorVar } from '@entities/team/@x/game';
@@ -58,6 +63,8 @@ export interface GameCard {
   comeback: number;
   /** What the game is remembered by: a comeback, a clean sheet, a draw; empty for the others. */
   note: string;
+  /** What the forecast gave the winner of an unexpected win; null for the others (S10.238). */
+  upset: number | null;
   look: GameLook;
 }
 
@@ -181,6 +188,9 @@ export function gameCard(
     date: dayText(game.playedAt),
     ts: game.playedAt.getTime(),
     draft: isUnpublished(game.status),
+    upset: isUpset(meta.forecast?.winnerExpected)
+      ? meta.forecast!.winnerExpected!
+      : null,
     look: game.look ?? 'plain',
     sides: [side(aId, 0), side(bId, 1)],
     score,

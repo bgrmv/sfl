@@ -28,6 +28,7 @@ describe('games list in the URL (S10.1)', () => {
       status: null,
       drafts: null,
       view: null,
+      upsets: null,
     });
   });
 
@@ -37,6 +38,7 @@ describe('games list in the URL (S10.1)', () => {
       status: null,
       drafts: '1',
       view: null,
+      upsets: null,
     });
     expect(boardQuery('2026', seasons[0]).drafts).toBeNull();
     expect(parseBoardQuery({ drafts: '1' }, seasons).drafts).toBe(true);
@@ -53,6 +55,15 @@ describe('games list in the URL (S10.1)', () => {
     expect(
       boardQuery('2026', seasons[0], false, seasons[0], 'posters').view,
     ).toBeNull();
+  });
+
+  it('keeps the unexpected wins (S10.238)', () => {
+    expect(parseBoardQuery({ upsets: '1' }, seasons).upsets).toBe(true);
+    expect(parseBoardQuery({}, seasons).upsets).toBe(false);
+    const address = (upsets: boolean) =>
+      boardQuery('2026', seasons[0], false, seasons[0], 'posters', upsets);
+    expect(address(true).upsets).toBe('1');
+    expect(address(false).upsets).toBeNull();
   });
 
   it('my own season opens an empty address and is always written (S10.169)', () => {
