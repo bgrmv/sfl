@@ -51,7 +51,7 @@ jobs:
           [[ "$TAG" =~ ^sha-[0-9a-f]{40}$ ]] || { echo '::error::The tag must be sha-<40 characters of the commit>'; exit 1; }
           [[ "$DIGEST" =~ ^(sha256:[0-9a-f]{64})?$ ]] || { echo '::error::This is not a digest'; exit 1; }
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
 
