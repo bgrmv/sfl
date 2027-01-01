@@ -153,10 +153,19 @@ describe('API: POST /migrations/forecast-backfill', () => {
       gamesChanged: 0,
     });
     expect(dry.outdated).toBeGreaterThan(0);
-    expect(dry.upsets).toBeLessThanOrEqual(dry.won);
-
     const done = await migrate({ apply: true });
     expect(done.gamesChanged).toBe(done.missing + done.outdated);
+    const given = (await games())
+      .map(g => g.metadata?.forecast?.winnerExpected)
+      .filter(w => w !== undefined);
+    const upTo = (max: number) => given.filter(w => w <= max).length;
+    for (const report of [dry, done])
+      expect(report).toMatchObject({
+        won: given.length,
+        upsets: upTo(37),
+        upTo40: upTo(40),
+        upTo45: upTo(45),
+      });
     expect(await migrate({ apply: true })).toMatchObject({
       missing: 0,
       outdated: 0,

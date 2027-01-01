@@ -29,6 +29,9 @@ export interface ForecastReport {
   /** Games with a winner, and the unexpected wins among them (GLOSSARY). */
   won: number;
   upsets: number;
+  /** Wins with 40% and 45% or less: whether another threshold would find more. */
+  upTo40: number;
+  upTo45: number;
   /** Games without calculated metadata: `recalculate-games` first. */
   skipped: { gameId: string; season: number; number: number }[];
 }
@@ -125,6 +128,8 @@ export class ForecastService {
       gamesChanged: 0,
       won: 0,
       upsets: 0,
+      upTo40: 0,
+      upTo45: 0,
       skipped: [],
     };
     const planned: { id: Types.ObjectId; forecast: GameForecast }[] = [];
@@ -139,7 +144,11 @@ export class ForecastService {
         });
         return;
       }
-      if (forecast.winnerExpected !== undefined) report.won += 1;
+      if (forecast.winnerExpected !== undefined) {
+        report.won += 1;
+        report.upTo40 += +(forecast.winnerExpected <= 40);
+        report.upTo45 += +(forecast.winnerExpected <= 45);
+      }
       if (isUpset(forecast.winnerExpected)) report.upsets += 1;
       const stored = game.metadata?.forecast;
       if (!stored) report.missing += 1;

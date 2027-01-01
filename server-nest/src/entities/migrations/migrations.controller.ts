@@ -410,7 +410,7 @@ export class MigrationsController {
   })
   @ApiOkResponse({
     description:
-      'How many published games have no forecast (missing) or another one than the rule of today gives (outdated), how many were written; won: games with a winner, upsets: the unexpected wins among them; skipped: games without calculated metadata',
+      'How many published games have no forecast (missing) or another one than the rule of today gives (outdated), how many were written; won: games with a winner, upsets: the unexpected wins among them, upTo40 and upTo45: wins with that percent or less; skipped: games without calculated metadata',
   })
   @ApiBadRequestResponse({ description: 'Invalid body' })
   async recalculateForecasts(
