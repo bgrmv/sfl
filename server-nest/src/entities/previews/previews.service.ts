@@ -38,7 +38,7 @@ const MAX_QUERY = 500;
 
 const LEAGUE_PICTURE = {
   path: `${PREVIEWS}/default`,
-  alt: 'SFL, amateur football league',
+  alt: 'SFL, Sand Football League',
 };
 
 export interface Page {
@@ -147,7 +147,7 @@ export class PreviewsService {
             title: `#${tag.label}`,
             description:
               tag.description ||
-              `Games, players and photos of the SFL amateur football league with the tag #${tag.label}.`,
+              `Games, players and photos of the Sand Football League with the tag #${tag.label}.`,
           }),
           { trail: [['Tags', '/tags']] },
         );
@@ -231,7 +231,7 @@ export class PreviewsService {
     return a && b
       ? {
           title: `${a.name} vs ${b.name}`,
-          description: `${a.name} and ${b.name} side by side: goals, assists, wins, form and games against each other in the SFL amateur football league.`,
+          description: `${a.name} and ${b.name} side by side: goals, assists, wins, form and games against each other in the Sand Football League.`,
         }
       : null;
   }
@@ -316,7 +316,7 @@ export class PreviewsService {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: 'SFL',
-        alternateName: 'SFL amateur football league',
+        alternateName: 'Sand Football League',
         url: `${this.site}/`,
       },
       {

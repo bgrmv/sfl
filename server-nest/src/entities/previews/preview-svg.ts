@@ -184,7 +184,7 @@ export function playerSvg(player: PublicPlayer) {
         text(x + 24, 496, String(value), { size: 64, fill: C.accent })
       );
     }),
-    text(60, 590, 'SFL · AMATEUR FOOTBALL LEAGUE', {
+    text(60, 590, 'SFL · SAND FOOTBALL LEAGUE', {
       size: 22,
       fill: C.muted,
       font: 'Inter',
