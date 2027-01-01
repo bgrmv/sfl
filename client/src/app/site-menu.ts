@@ -99,12 +99,12 @@ const PHONE_ONLY: PageHref = '/players';
       background: none;
       color: var(--sfl-muted);
       font: 600 var(--sfl-fs-sm) var(--sfl-font-body);
+      text-decoration: none;
       white-space: nowrap;
       cursor: pointer;
     }
     .item:hover {
       color: var(--sfl-text);
-      text-decoration: none;
     }
     .item sfl-icon {
       color: var(--sfl-accent);
@@ -152,12 +152,10 @@ const PHONE_ONLY: PageHref = '/players';
       display: grid;
       padding: 8px 0;
       color: var(--sfl-text);
+      text-decoration: none;
     }
     .page:hover .name {
       text-decoration: underline;
-    }
-    .page:hover {
-      text-decoration: none;
     }
     .name {
       display: inline-flex;

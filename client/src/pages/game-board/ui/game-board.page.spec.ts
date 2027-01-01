@@ -525,7 +525,7 @@ describe('GameBoardPageComponent: the forecast and the duel (S10.149)', () => {
     );
     const rows = [...el.querySelectorAll('[data-squads] tbody tr')];
     expect(text(rows[0])).toBe('9.5 Expected points gap 6.8 16.3');
-    expect(rows.map(r => text(r.querySelector('.lead')))).toEqual([
+    expect(rows.map(r => text(r.querySelector('.k-best')))).toEqual([
       '16.3',
       '7.5',
       '4.00',

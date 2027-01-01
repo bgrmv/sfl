@@ -90,21 +90,6 @@ import { differenceText, duelRows } from '../lib/duel-rows';
         white-space: nowrap;
       }
     }
-    td.lead {
-      font-weight: 700;
-      color: var(--sfl-accent);
-    }
-    td.lead::after {
-      content: '';
-      display: block;
-      width: 40px;
-      height: 2px;
-      margin-top: 2px;
-      background: var(--sfl-accent);
-    }
-    td:first-child.lead::after {
-      margin-left: auto;
-    }
     th {
       width: 34%;
       padding: 8px 6px;
@@ -182,9 +167,13 @@ import { differenceText, duelRows } from '../lib/duel-rows';
       <tbody>
         @for (r of rows(); track r.label) {
           <tr>
-            <td [class.lead]="r.lead === 'a'">{{ r.a }}</td>
+            <td>
+              <span [class.k-best]="r.lead === 'a'">{{ r.a }}</span>
+            </td>
             <th scope="row">{{ r.label }}</th>
-            <td [class.lead]="r.lead === 'b'">{{ r.b }}</td>
+            <td>
+              <span [class.k-best]="r.lead === 'b'">{{ r.b }}</span>
+            </td>
           </tr>
         }
       </tbody>

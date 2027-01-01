@@ -76,13 +76,6 @@ import { CAPTAINS_NEXT_TEXTS } from '../i18n';
       text-transform: uppercase;
       overflow-wrap: anywhere;
     }
-    .name a {
-      color: inherit;
-      text-decoration: none;
-    }
-    .name a[href]:hover {
-      color: var(--sfl-accent);
-    }
     .record {
       font-size: var(--sfl-fs-xs);
       color: var(--sfl-muted);

@@ -57,6 +57,7 @@ import { HOME_TEXTS } from '../i18n';
     }
     .cells a {
       border-radius: 2px;
+      text-decoration: none;
     }
     .cells a:hover,
     .cells a:focus-visible {

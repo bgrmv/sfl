@@ -315,10 +315,6 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
     .flag-more .k-select {
       max-width: 100%;
     }
-    .flag-link[href] {
-      color: var(--sfl-link);
-      text-decoration: underline;
-    }
   `,
   template: `
     <div
@@ -584,7 +580,7 @@ const PLACED = FEATURE_PAGES.flatMap(page =>
             @if (f.link; as link) {
               ·
               <a
-                class="flag-link"
+                class="k-link"
                 target="_blank"
                 [routerLink]="link | sflPage"
               >

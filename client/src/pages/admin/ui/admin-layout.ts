@@ -298,6 +298,7 @@ const GROUP_ICONS: Record<string, string> = {
       font-weight: 600;
     }
     nav a {
+      text-decoration: none;
       display: flex;
       gap: 10px;
       align-items: center;
@@ -430,6 +431,7 @@ const GROUP_ICONS: Record<string, string> = {
       border: 1px solid var(--sfl-border);
       border-radius: var(--sfl-radius);
       color: var(--sfl-text);
+      text-decoration: none;
     }
     .waiting:hover {
       border-color: var(--sfl-accent);

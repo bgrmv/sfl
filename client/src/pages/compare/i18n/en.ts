@@ -76,7 +76,7 @@ export const EN = {
     noGames: 'no games',
     level: 'level',
     less: 'less is better',
-    hint: 'The better number has a line under it.',
+    hint: 'The better number is on a yellow tile.',
     below: 'An empty bar is a number below zero.',
   },
   /** The outcome in words; `points` and `goals` are a number with its word: "2 points" */

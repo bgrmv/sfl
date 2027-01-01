@@ -178,13 +178,6 @@ const NO_TOURNAMENT = { playerIds: [], calendar: [] };
       padding: 6px 8px;
       text-align: left;
     }
-    .cb-matrix th[scope='row'] a {
-      color: inherit;
-      text-decoration: none;
-    }
-    .cb-matrix th[scope='row'] a:hover {
-      color: var(--sfl-link);
-    }
     .cb-corner {
       width: 110px;
     }

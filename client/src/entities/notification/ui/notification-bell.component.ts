@@ -35,11 +35,11 @@ import { NotificationCountsStore } from '../model/notification-counts.store';
       border-radius: var(--sfl-radius);
       background: var(--sfl-surface);
       color: var(--sfl-text);
+      text-decoration: none;
     }
     a:hover {
       border-color: var(--sfl-accent);
       color: var(--sfl-accent);
-      text-decoration: none;
     }
     a:focus-visible {
       outline: 2px solid var(--sfl-accent);

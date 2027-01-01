@@ -66,8 +66,6 @@ import {
       display: flex;
       align-items: center;
       gap: 8px;
-      color: inherit;
-      text-decoration: none;
     }
     .ap-who a:focus-visible {
       outline: 2px solid var(--sfl-accent);

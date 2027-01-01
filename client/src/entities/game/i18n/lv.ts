@@ -56,7 +56,7 @@ export const LV: GameTexts = {
     met: (times, draws) =>
       `Kā kapteiņi tikušies ${times} ${plural('lv', times, { zero: 'reižu', one: 'reizi', other: 'reizes' })}, neizšķirti: ${draws}`,
     firstMeeting: 'Abi kā kapteiņi tiekas pirmo reizi.',
-    hint: 'Pēc publicētajām spēlēm, kas aizvadītas pirms šīs. Labākā vērtība ir treknrakstā, dzeltena un pasvītrota. Kapteiņa punkti ir punkti, ko spēlētājs guvis spēlēs, kurās vadīja komandu.',
+    hint: 'Pēc publicētajām spēlēm, kas aizvadītas pirms šīs. Labākā vērtība ir treknrakstā uz dzeltena fona. Kapteiņa punkti ir punkti, ko spēlētājs guvis spēlēs, kurās vadīja komandu.',
   },
   forecast: {
     expected: 'Prognoze pirms spēles',
@@ -77,6 +77,6 @@ export const LV: GameTexts = {
       balance: 'Bilance',
     },
     squadsHint:
-      'Vienā spēlē, pēc tām pašām spēlēm, no kurām veidota prognoze: punkti un vārti ir visas komandas, pārējais ir spēlētāju vidējais. Labākā vērtība ir treknrakstā un pasvītrota; mazāk ielaistu vārtu ir labāk.',
+      'Vienā spēlē, pēc tām pašām spēlēm, no kurām veidota prognoze: punkti un vārti ir visas komandas, pārējais ir spēlētāju vidējais. Labākā vērtība ir treknrakstā uz dzeltena fona; mazāk ielaistu vārtu ir labāk.',
   },
 };

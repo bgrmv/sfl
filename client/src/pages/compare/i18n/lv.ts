@@ -72,7 +72,7 @@ export const LV: CompareTexts = {
     noGames: 'nav spēļu',
     level: 'vienādi',
     less: 'jo mazāk, jo labāk',
-    hint: 'Labākais skaitlis ir pasvītrots.',
+    hint: 'Labākais skaitlis ir uz dzeltena fona.',
     below: 'Tukša josla nozīmē skaitli zem nulles.',
   },
   summary: {
