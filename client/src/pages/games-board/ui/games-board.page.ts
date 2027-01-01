@@ -82,6 +82,11 @@ import { GamesSeasonComponent } from './games-season';
     .date {
       min-width: 124px;
     }
+    /* Under the name of the game: on a phone the score stays in sight */
+    .upset {
+      display: block;
+      max-width: 18ch;
+    }
     .feed-end {
       justify-content: center;
       min-height: 40px;
@@ -345,12 +350,12 @@ import { GamesSeasonComponent } from './games-season';
                         <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
                       }
                       @if (g.upset; as percent) {
-                        <sfl-badge
-                          tone="outline"
+                        <small
+                          class="upset k-muted"
                           data-upset
                         >
                           {{ t().upset(asPercent(percent)) }}
-                        </sfl-badge>
+                        </small>
                       }
                     </td>
                     <td class="k-muted date">{{ g.date }}</td>
