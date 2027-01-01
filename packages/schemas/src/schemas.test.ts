@@ -390,6 +390,19 @@ describe('gameSchema (what the server sends)', () => {
         .success,
     ).toBe(false);
     expect(withForecast({}).success).toBe(false);
+
+    // The points, the squads and the percent of the winner (S10.236)
+    const pair = [3.5, 1];
+    const whole = {
+      ancient: {
+        ...forecast.ancient,
+        points: { expected: pair, real: pair },
+        squads: { goals: pair, conceded: pair, plusMinus: pair, balance: pair },
+      },
+      winnerExpected: 40,
+    };
+    expect(withForecast(whole).data?.metadata.forecast).toEqual(whole);
+    expect(withForecast({ ...whole, winnerExpected: 0 }).success).toBe(false);
   });
 
   it('a game without a review gets an empty link and text (S10.98)', () => {

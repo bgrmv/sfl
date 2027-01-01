@@ -480,6 +480,12 @@ export const CLOSED: Case[] = [
     body: () => ({ apply: false }),
   },
   {
+    name: 'POST /migrations/recalculate-forecasts',
+    method: 'post',
+    path: () => '/migrations/recalculate-forecasts',
+    body: () => ({ apply: false }),
+  },
+  {
     name: 'POST /migrations/rename-football-terms',
     method: 'post',
     path: () => '/migrations/rename-football-terms',

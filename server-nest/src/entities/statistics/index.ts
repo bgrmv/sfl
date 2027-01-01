@@ -1,3 +1,4 @@
+export { ForecastService } from './forecast.service';
 export { PlayerMetadataService } from './player-metadata.service';
 export { PublishedGamesCache } from './published-games.cache';
 export { StatisticsModule } from './statistics.module';

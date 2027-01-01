@@ -1,6 +1,5 @@
-import type { CareerForm } from '@sfl/domain';
+import { addForms, type CareerForm } from '@sfl/domain';
 import {
-  ALL_TIME,
   seasonMetadata,
   strengthFormOf,
   type PlayerLike,
@@ -24,16 +23,25 @@ export function periodForm(
   return m ? strengthFormOf(m, system) : NONE;
 }
 
-/** The form of the whole career: the forecast of a game stands on it. */
-export const careerForm = (
+/**
+ * What the forecast of a game of `season` knows (GLOSSARY: Прогноз, S10.236): the whole previous
+ * season and the published games of this one, every game with the same weight.
+ */
+export const knownForm = (
   player: PlayerLike,
+  season: number,
   system: RatingSystem,
-): CareerForm => periodForm(player, ALL_TIME, system);
+): CareerForm =>
+  addForms(
+    periodForm(player, String(season - 1), system),
+    periodForm(player, String(season), system),
+  );
 
-/** The careers of everybody in a system: the league mean comes from them. */
-export function careerForms(
+/** The same of everybody: the league mean comes from them. */
+export function knownForms(
   players: readonly PlayerLike[],
+  season: number,
   system: RatingSystem,
 ): CareerForm[] {
-  return players.map(p => careerForm(p, system));
+  return players.map(p => knownForm(p, season, system));
 }

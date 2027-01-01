@@ -999,7 +999,7 @@ export async function seedDev(
     );
   }
   // The games were not published one by one: their forecasts come from the migration (S10.148)
-  await migrations.forecastBackfill({ apply: true });
+  await migrations.recalculateForecasts({ apply: true });
   const check = await migrations.recalculateGames({ apply: false });
   if (check.gamesChanged || check.playersChanged) {
     throw new Error(

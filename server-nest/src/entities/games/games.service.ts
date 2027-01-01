@@ -24,7 +24,6 @@ import {
   creatorAfterSave,
   gameAuthor,
   friendlyNumber,
-  gameForecast,
   gameWeek,
   isFriendly,
   latestVotes,
@@ -76,6 +75,7 @@ import { assertInvited, namedInvited } from '../users/invited';
 import { IUser, User } from '../users/users.schema';
 import { FileLoggerService } from 'src/shared/services/logger.service';
 import {
+  ForecastService,
   GameSnapshot,
   PlayerMetadataService,
   PublishedGamesCache,
@@ -159,6 +159,8 @@ export class GamesService {
 
     private readonly transactions: TransactionService,
     private readonly publishedGames: PublishedGamesCache,
+
+    private readonly forecasts: ForecastService,
 
     private readonly notifications: NotificationsService,
     private readonly seasonLock: SeasonLockService,
@@ -309,7 +311,7 @@ export class GamesService {
     if (squads.length !== 2 || !captains[0] || !captains[1]) return null;
     const ids: [string, string] = [String(captains[0]), String(captains[1])];
 
-    const [before, careers] = await Promise.all([
+    const [before, forms] = await Promise.all([
       this.gameModel
         .find(
           {
@@ -335,7 +337,7 @@ export class GamesService {
         .exec(),
       // A captain alone is not a squad: the forecast waits for the players of both teams
       !published && squads.every(rows => rows.length > 1)
-        ? this.playerMetadata.careerForms()
+        ? this.forecasts.formsBefore(game)
         : null,
     ]);
     const games = before.map(g => ({
@@ -358,7 +360,7 @@ export class GamesService {
       ...(hasPositions(season)
         ? { positional: captainsDuel(games, ids, 'positional') }
         : {}),
-      ...(careers ? { expected: upcomingForecast(game, careers) } : {}),
+      ...(forms ? { expected: upcomingForecast(game, forms) } : {}),
     };
   }
 
@@ -1667,7 +1669,10 @@ export class GamesService {
         ...game,
         metadata,
       });
-      const forecast = await this.forecastOf(game, before, session);
+      // Kept while the game stays published; the publication counts it below
+      const forecast = countsInLeague(game)
+        ? before?.metadata?.forecast
+        : undefined;
       update = {
         $set: {
           ...set,
@@ -1686,24 +1691,16 @@ export class GamesService {
       session,
     );
 
-    return gameWithMetadata.toJSON();
-  }
+    if (countsInLeague(before) === countsInLeague(game))
+      return gameWithMetadata.toJSON();
 
-  /**
-   * The forecast of a published game (GLOSSARY: Прогноз, S10.148): made once, at the
-   * publication, by the careers that do not have the game yet; a game that stays published
-   * keeps it, a game that is not published has none.
-   */
-  private async forecastOf(
-    game: WithId<IGame>,
-    before: GameSnapshot | null,
-    session?: ClientSession,
-  ) {
-    if (!countsInLeague(game)) return undefined;
-    if (before?.status === EnumGameStatus.Published) {
-      return before.metadata?.forecast;
-    }
-    return gameForecast(game, await this.playerMetadata.careerForms(session));
+    // The game came into the league or left it: its forecast and the ones that knew of it (S10.236)
+    await this.forecasts.refreshFrom(game, session);
+    const refreshed = await this.gameModel
+      .findById(game.id)
+      .session(session ?? null)
+      .exec();
+    return refreshed.toJSON();
   }
 
   private calculateGameMetadata(game: IGame): IGameMetadata {

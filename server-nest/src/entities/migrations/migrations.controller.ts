@@ -399,6 +399,30 @@ export class MigrationsController {
     return report;
   }
 
+  // S10.236. Dry run by default, writes only with `apply: true`; ADMIN only by default
+  @Post('recalculate-forecasts')
+  @ApiBody({
+    required: false,
+    schema: {
+      type: 'object',
+      properties: { apply: { type: 'boolean', default: false } },
+    },
+  })
+  @ApiOkResponse({
+    description:
+      'How many published games have no forecast (missing) or another one than the rule of today gives (outdated), how many were written; won: games with a winner, upsets: the unexpected wins among them; skipped: games without calculated metadata',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body' })
+  async recalculateForecasts(
+    @Body(new ZodValidationPipe(RecalculateGamesBody))
+    body: z.output<typeof RecalculateGamesDTO>,
+  ) {
+    const report = await this.migrationsService.recalculateForecasts(body);
+    if (body.apply)
+      await this.migrationsService.record('recalculate-forecasts', report);
+    return report;
+  }
+
   // S10.87. Dry run by default, writes only with `apply: true`; ADMIN only by default
   @Post('rename-football-terms')
   @ApiBody({

@@ -1,7 +1,8 @@
 // The forecast of a game and its reality on one curve (GLOSSARY: Прогноз, Сила игрока,
-// Экспозиция). Pure: the careers and the rows come in, percents go out.
+// Экспозиция). Pure: the forms of the players and the rows come in, percents go out.
 
 import {
+  calculateGameMetadata,
   playerPointsBreakdown,
   rowGamePoints,
   type GameInput,
@@ -16,11 +17,16 @@ import {
   accumulatePlayerSeasonMetadata,
   type SeasonGameInput,
 } from './player-season-metadata.js';
-import { hasPositions, type GameDuel, type GameForecast } from '@sfl/schemas';
+import {
+  hasPositions,
+  type GameDuel,
+  type GameForecast,
+  type SystemForecast,
+} from '@sfl/schemas';
 
 export type ForecastSystem = 'ancient' | 'positional';
 
-/** What the forecast needs of the career of a player in one scoring system. */
+/** What the forecast needs of the games of a player over a period in one scoring system. */
 export interface CareerForm {
   /** Published games counted in the system. */
   games: number;
@@ -28,9 +34,16 @@ export interface CareerForm {
   points: number;
   /** Games with an injury among them; only the positional system knows injuries. */
   injured: number;
+  /** What the squads are compared by (S10.236); only a form made of games has it. */
+  goals?: number;
+  plusMinus?: number;
+  balance?: number;
+  /** Goals the team let in, in the games he played for one team only. */
+  conceded?: number;
+  concededGames?: number;
 }
 
-/** A player of the game: his team, his career before the game, his share of this game. */
+/** A player of the game: his team, his form before the game, his share of this game. */
 export interface ForecastPlayer {
   teamId: string;
   form: CareerForm;
@@ -102,6 +115,19 @@ const pair = (diff: number, system: ForecastSystem): [number, number] => {
   return [a, 100 - a];
 };
 
+/** The expected points of the two teams: the strength of the players by their share. */
+export function expectedPoints(
+  players: readonly ForecastPlayer[],
+  teamIds: readonly [string, string],
+  mean: number,
+): [number, number] {
+  const of = (teamId: string) =>
+    players
+      .filter(p => p.teamId === teamId)
+      .reduce((sum, p) => sum + playerStrength(p.form, mean) * p.share, 0);
+  return [of(teamIds[0]), of(teamIds[1])];
+}
+
 /** The forecast of the two teams: the expected points of their players, on the curve. */
 export function expectedPercent(
   players: readonly ForecastPlayer[],
@@ -109,11 +135,8 @@ export function expectedPercent(
   mean: number,
   system: ForecastSystem,
 ): [number, number] {
-  const expected = (teamId: string) =>
-    players
-      .filter(p => p.teamId === teamId)
-      .reduce((sum, p) => sum + playerStrength(p.form, mean) * p.share, 0);
-  return pair(expected(teamIds[0]) - expected(teamIds[1]), system);
+  const [first, second] = expectedPoints(players, teamIds, mean);
+  return pair(first - second, system);
 }
 
 /** The reality of the two teams: the points they made in the game, on the same curve. */
@@ -194,7 +217,32 @@ export function careerFormOf(
   };
 }
 
-/** The form after one more game: what the game adds to the career. */
+const FORM_KEYS = [
+  'games',
+  'points',
+  'injured',
+  'goals',
+  'plusMinus',
+  'balance',
+  'conceded',
+  'concededGames',
+] as const;
+
+/** Two periods of a player together: every game weighs the same. */
+export function addForms(
+  a: CareerForm | undefined,
+  b: CareerForm | undefined,
+): CareerForm {
+  if (!a || !b) return a ?? b ?? NO_FORM;
+  const sum: CareerForm = { ...NO_FORM };
+  for (const key of FORM_KEYS) {
+    if (a[key] !== undefined || b[key] !== undefined)
+      sum[key] = (a[key] ?? 0) + (b[key] ?? 0);
+  }
+  return sum;
+}
+
+/** The form after one more game: what the game adds to the games before it. */
 export function formAfterGame(
   forms: CareerForms | undefined,
   player: IPlayerGameResultMetadata,
@@ -204,41 +252,107 @@ export function formAfterGame(
     id: '',
     metadata,
   });
+  // Which of the goals of the game a transfer let in is unknown without the halves
+  const transfer = player.asFirstDraft && player.asSecondDraft;
+  const conceded = player.asFirstDraft
+    ? metadata.scoreSecondDraft
+    : metadata.scoreFirstDraft;
   const add = (system: ForecastSystem): CareerForm => {
-    const before = forms?.[system] ?? NO_FORM;
-    const one = careerFormOf(game, system);
-    return {
-      games: before.games + one.games,
-      points: before.points + one.points,
-      injured: before.injured + one.injured,
-    };
+    const rating = game[`${system}RatingSystem`];
+    if (!rating) return forms?.[system] ?? NO_FORM;
+    return addForms(forms?.[system], {
+      ...careerFormOf(game, system),
+      goals:
+        player.totalGoalsByFoot +
+        player.totalGoalsByHead +
+        player.totalGoalsByPenalty,
+      plusMinus: rating.plusMinus,
+      balance: rating.lastResult,
+      conceded: transfer ? 0 : conceded,
+      concededGames: transfer ? 0 : 1,
+    });
   };
   return { ancient: add('ancient'), positional: add('positional') };
 }
 
-/** The expected percents of a game by the careers of the league before it. */
-function expectedOf(
-  game: Pick<GameInput, 'teams' | 'statistics'>,
-  forms: ReadonlyMap<string, CareerForms>,
-  system: ForecastSystem,
-): [number, number] {
+const rounded = (value: number, digits: number) => {
+  const k = 10 ** digits;
+  // `+ 0`: no minus zero in the base
+  return Math.round(value * k) / k + 0;
+};
+
+type Forms = ReadonlyMap<string, CareerForms>;
+type Squads = Pick<GameInput, 'teams' | 'statistics'>;
+
+function sidesOf(game: Squads, forms: Forms, system: ForecastSystem) {
   const [first, second] = game.teams.map(t => String(t.id));
-  return expectedPercent(
-    game.statistics.map(row => ({
+  return {
+    ids: [first, second] as [string, string],
+    players: game.statistics.map(row => ({
       teamId: String(row.teamId),
       form: forms.get(String(row.playerId))?.[system] ?? NO_FORM,
       share: gameShare(row, system),
     })),
-    [first, second],
-    leagueMean([...forms.values()].map(f => f[system])),
-    system,
-  );
+    league: [...forms.values()].map(f => f[system]),
+  };
+}
+
+/** The expected percents of a game by the forms of the league before it. */
+function expectedOf(
+  game: Squads,
+  forms: Forms,
+  system: ForecastSystem,
+): [number, number] {
+  const { players, ids, league } = sidesOf(game, forms, system);
+  return expectedPercent(players, ids, leagueMean(league), system);
+}
+
+/**
+ * The two squads before the game side by side (GLOSSARY: Сравнение составов, S10.236): each
+ * number of a player is pulled to the league mean like his strength. Goals are the sum of the
+ * team, the rest is the average of its players by their share of the game.
+ */
+function squadsOf(
+  game: Squads,
+  forms: Forms,
+  system: ForecastSystem,
+): SystemForecast['squads'] {
+  const { players, ids, league } = sidesOf(game, forms, system);
+  if (!league.some(f => f.concededGames)) return undefined;
+  const as = (
+    value: 'goals' | 'plusMinus' | 'balance' | 'conceded',
+  ): [number, number] => {
+    // The same formula as the strength, with another number in the place of the points
+    const formOf = (f: CareerForm): CareerForm =>
+      value === 'conceded'
+        ? { games: f.concededGames ?? 0, points: f.conceded ?? 0, injured: 0 }
+        : { ...f, points: f[value] ?? 0 };
+    const sums = expectedPoints(
+      players.map(p => ({ ...p, form: formOf(p.form) })),
+      ids,
+      leagueMean(league.map(formOf)),
+    );
+    const team = (i: 0 | 1) => {
+      if (value === 'goals') return rounded(sums[i], 1);
+      const share = players
+        .filter(p => p.teamId === ids[i])
+        .reduce((sum, p) => sum + p.share, 0);
+      return share ? rounded(sums[i] / share, 2) : 0;
+    };
+    return [team(0), team(1)];
+  };
+  return {
+    goals: as('goals'),
+    conceded: as('conceded'),
+    plusMinus: as('plusMinus'),
+    balance: as('balance'),
+  };
 }
 
 /** The forecast of a game still ahead (S10.149): only what is expected. */
 export function upcomingForecast(
   game: Pick<GameInput, 'teams' | 'statistics' | 'season'>,
-  forms: ReadonlyMap<string, CareerForms>,
+  forms: Forms,
 ): NonNullable<GameDuel['expected']> {
   return {
     ancient: expectedOf(game, forms, 'ancient'),
@@ -249,22 +363,135 @@ export function upcomingForecast(
 }
 
 /**
- * The snapshot of the forecast of a game (GLOSSARY: Прогноз, S10.148). `forms`: the careers of
- * the whole league before the game by the id of the player, for the league mean; a player
+ * How far ahead in percent the other team was for a win to be unexpected (owner, 2027-01-01):
+ * 25 points, so the winner had 37% or less (GLOSSARY: Неожиданная победа).
+ */
+export const UPSET_GAP = 25;
+/** The biggest percent of a winner that still makes the win unexpected. */
+export const UPSET_MAX_EXPECTED = Math.floor((100 - UPSET_GAP) / 2);
+
+export const isUpset = (winnerExpected: number | undefined): boolean =>
+  winnerExpected !== undefined && winnerExpected <= UPSET_MAX_EXPECTED;
+
+/**
+ * The snapshot of the forecast of a game (GLOSSARY: Прогноз, S10.148, S10.236). `forms`: the
+ * games of the whole league before it by the id of the player, for the league mean; a player
  * without one has no history. The positional system is there from S26/27.
  */
-export function gameForecast(
-  game: GameInput,
-  forms: ReadonlyMap<string, CareerForms>,
-): GameForecast {
-  const inSystem = (system: ForecastSystem) => ({
-    expected: expectedOf(game, forms, system),
-    real: realPercent(teamGamePoints(game, system), system),
-  });
+export function gameForecast(game: GameInput, forms: Forms): GameForecast {
+  const inSystem = (system: ForecastSystem): SystemForecast => {
+    const { players, ids, league } = sidesOf(game, forms, system);
+    const points = expectedPoints(players, ids, leagueMean(league));
+    const made = teamGamePoints(game, system);
+    const squads = squadsOf(game, forms, system);
+    return {
+      expected: pair(points[0] - points[1], system),
+      real: realPercent(made, system),
+      points: {
+        expected: [rounded(points[0], 1), rounded(points[1], 1)],
+        real: [rounded(made[0], 1), rounded(made[1], 1)],
+      },
+      ...(squads ? { squads } : {}),
+    };
+  };
+  const ancient = inSystem('ancient');
+  const { scoreIsDraw, teamWon } = calculateGameMetadata(game);
+  const winner = game.teams.findIndex(t => String(t.id) === String(teamWon));
   return {
-    ancient: inSystem('ancient'),
+    ancient,
     ...(hasPositions(game.season)
       ? { positional: inSystem('positional') }
       : {}),
+    // By ANCIENT: every season has it, so the games of all of them compare (S10.236)
+    ...(scoreIsDraw || winner < 0
+      ? {}
+      : { winnerExpected: ancient.expected[winner as 0 | 1] }),
   };
+}
+
+/** A published game as the forecasts need it. */
+export type PlayedGame = GameInput & {
+  season: number;
+  number: number;
+  metadata?:
+    | (SeasonGameInput['metadata'] & {
+        players?: Record<string, IPlayerGameResultMetadata>;
+      })
+    | null;
+};
+
+/**
+ * The games of the league one by one, in the order of seasons and numbers: what was known before
+ * each one is the whole previous season and the games of this one before it, every game with the
+ * same weight (owner, 2027-01-01).
+ */
+class KnownGames {
+  private season: number | null = null;
+  private previous = new Map<string, CareerForms>();
+  private current = new Map<string, CareerForms>();
+
+  before(season: number): Map<string, CareerForms> {
+    if (this.season !== season) {
+      this.previous =
+        this.season === season - 1
+          ? this.current
+          : new Map<string, CareerForms>();
+      this.current = new Map();
+      this.season = season;
+    }
+    const forms = new Map(this.previous);
+    for (const [id, now] of this.current) {
+      const then = this.previous.get(id);
+      forms.set(id, {
+        ancient: addForms(then?.ancient, now.ancient),
+        positional: addForms(then?.positional, now.positional),
+      });
+    }
+    return forms;
+  }
+
+  add({ metadata }: Pick<PlayedGame, 'metadata'>) {
+    for (const [id, player] of Object.entries(metadata?.players ?? {})) {
+      this.current.set(
+        id,
+        formAfterGame(this.current.get(id), player, metadata!),
+      );
+    }
+  }
+}
+
+type Place = Pick<PlayedGame, 'season' | 'number'>;
+const inOrder = (a: Place, b: Place) =>
+  a.season - b.season || a.number - b.number;
+
+/** What is known before a game of `games`, all of them published and played before it. */
+export function formsBefore(
+  place: Place,
+  games: readonly (Place & Pick<PlayedGame, 'metadata'>)[],
+): Map<string, CareerForms> {
+  const known = new KnownGames();
+  for (const game of [...games].sort(inOrder)) {
+    if (inOrder(game, place) >= 0) break;
+    known.before(game.season);
+    known.add(game);
+  }
+  return known.before(place.season);
+}
+
+/**
+ * The forecast of every published game by the games before it, in the order of the list; `null`
+ * for a game without calculated metadata, which adds nothing to the next ones either.
+ */
+export function forecastsOf(
+  games: readonly PlayedGame[],
+): (GameForecast | null)[] {
+  const known = new KnownGames();
+  const forecasts = new Map<PlayedGame, GameForecast>();
+  for (const game of [...games].sort(inOrder)) {
+    const forms = known.before(game.season);
+    if (!game.metadata?.players || game.teams?.length !== 2) continue;
+    forecasts.set(game, gameForecast(game, forms));
+    known.add(game);
+  }
+  return games.map(game => forecasts.get(game) ?? null);
 }

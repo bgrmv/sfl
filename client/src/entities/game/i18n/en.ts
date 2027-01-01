@@ -64,7 +64,7 @@ export const EN = {
   forecast: {
     expected: 'Expected before the game',
     real: 'Real, by the points of the teams',
-    hint: 'An estimate, not a bet: the strength of the players by their careers before the game. Equal squads are 50%.',
+    hint: 'An estimate, not a bet: the strength of the players by the previous season and the games of this one before it. Equal squads are 50%.',
   },
 };
 

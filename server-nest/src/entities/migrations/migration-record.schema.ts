@@ -135,6 +135,13 @@ export const KNOWN_MIGRATIONS: readonly {
       'published games without metadata.forecast get it by the careers before each game; a stored one stays',
   },
   {
+    name: 'recalculate-forecasts',
+    kind: 'repeatable',
+    story: 'S10.236',
+    description:
+      'metadata.forecast of every published game by the previous season and the games of its own before it, with the points, the squads and the percent of the winner',
+  },
+  {
     name: 'rename-football-terms',
     kind: 'once',
     story: 'S10.87',

@@ -193,6 +193,10 @@ describe('ScoringFullComponent (docs/specs/halves.md)', () => {
       ...card.querySelectorAll('[data-testid="forecast-expected"]'),
     ].map(e => parseInt(e.textContent!, 10));
     expect(expected[0] + expected[1]).toBe(100);
+    // The rule of the owner, 2027-01-01 (S10.236)
+    expect(card.querySelector('[data-testid="upset"]')!.textContent).toMatch(
+      /37% или меньше[^]*25 процентных/,
+    );
   });
 
   it('says where the strength is seen: STATS, the season and the career (S10.152)', () => {

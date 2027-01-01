@@ -156,7 +156,7 @@ export const STAT_SYMBOLS: readonly (IconSymbol & { key: MetricKey })[] = (
     [
       'strengthCareer',
       'Сила за карьеру',
-      'То же за всю карьеру: её берёт прогноз матча. Колонка в STATS.',
+      'То же за всю карьеру. Прогноз матча берёт прошлый сезон и сыгранные матчи этого. Колонка в STATS.',
     ],
   ] as const
 ).map(([key, name, meaning]) => ({

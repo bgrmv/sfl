@@ -499,6 +499,8 @@ GameSchema.index({ fanIds: 1, status: 1, deletedAt: 1 });
 GameSchema.index({ status: 1, deletedAt: 1, playedAt: 1 });
 // Everything with a tag (S14.2)
 GameSchema.index({ tagIds: 1 }, { sparse: true });
+// Unexpected wins (S10.236): the games by what the forecast gave the winner
+GameSchema.index({ 'metadata.forecast.winnerExpected': 1 }, { sparse: true });
 // The positions of every half (ADR 0031): «played LB» is one query on the list of halves
 GameSchema.index({ 'statistics.halves.position': 1 });
 GameSchema.index({ 'statistics.halves.positionDetail': 1 });

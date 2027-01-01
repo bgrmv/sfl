@@ -127,7 +127,20 @@ describe('API: the duel of the captains', () => {
         stat(others[1], TEAM_RED.id, { position: 'DEF' }),
       ],
     });
+    // The games of 2024 are too old for the forecast (S10.236), not for the captains
+    expect((await duel(nextSeason, next.number)).expected.ancient).toEqual([
+      50, 50,
+    ]);
+    const move = (from: number, to: number) =>
+      t
+        .model('Game')
+        .collection.updateMany(
+          { season: from, status: 'published' },
+          { $set: { season: to } },
+        );
+    await move(2024, nextSeason - 1);
     const full = await duel(nextSeason, next.number);
+    await move(nextSeason - 1, 2024);
     expect(full.expected.ancient[0]).toBeGreaterThan(50);
     expect(full.expected.ancient[0] + full.expected.ancient[1]).toBe(100);
     // Nothing else of the draft is told: neither the squads nor the note

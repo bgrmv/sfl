@@ -61,6 +61,6 @@ export const LV: GameTexts = {
   forecast: {
     expected: 'Prognoze pirms spēles',
     real: 'Faktiski, pēc komandu punktiem',
-    hint: 'Tas ir novērtējums, nevis likme: spēlētāju spēks pēc viņu karjeras līdz šai spēlei. Ja sastāvi ir līdzvērtīgi, prognoze ir 50%.',
+    hint: 'Tas ir novērtējums, nevis likme: spēlētāju spēks pēc iepriekšējās sezonas un šīs sezonas spēlēm, kas aizvadītas agrāk. Ja sastāvi ir līdzvērtīgi, prognoze ir 50%.',
   },
 };

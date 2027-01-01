@@ -122,6 +122,48 @@ describe('API: POST /migrations/forecast-backfill', () => {
     ]);
   });
 
+  it('recalculate-forecasts (S10.236): a dry run names the other ones, apply writes the rule of today', async () => {
+    const migrate = async (body: Record<string, unknown> = {}) => {
+      const res = await t
+        .api()
+        .post('/rest/migrations/recalculate-forecasts')
+        .set('Authorization', bearer(t))
+        .send(body);
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      return res.body.data;
+    };
+    await t
+      .model('Game')
+      .collection.updateOne(
+        { season: 2024, number: 2 },
+        { $set: { 'metadata.forecast': { ancient: {} } } },
+      );
+    await t
+      .model('Game')
+      .collection.updateOne(
+        { season: 2025, number: 1 },
+        { $unset: { 'metadata.forecast': '' } },
+      );
+
+    const dry = await migrate();
+    expect(dry).toMatchObject({
+      applied: false,
+      games: 5,
+      missing: 1,
+      gamesChanged: 0,
+    });
+    expect(dry.outdated).toBeGreaterThan(0);
+    expect(dry.upsets).toBeLessThanOrEqual(dry.won);
+
+    const done = await migrate({ apply: true });
+    expect(done.gamesChanged).toBe(done.missing + done.outdated);
+    expect(await migrate({ apply: true })).toMatchObject({
+      missing: 0,
+      outdated: 0,
+      gamesChanged: 0,
+    });
+  });
+
   it('is in the ledger', async () => {
     const res = await t
       .api()

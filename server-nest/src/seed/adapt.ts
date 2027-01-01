@@ -67,8 +67,8 @@ export async function adaptToCurrentModel(
   }
 
   const recalculate = await migrations.recalculateGames({ apply: true });
-  // After the recalculation: the careers grow by the metadata of the games (S10.148)
-  await migrations.forecastBackfill({ apply: true });
+  // After the recalculation: the forecasts grow by the metadata of the games (S10.236)
+  await migrations.recalculateForecasts({ apply: true });
   const check = await migrations.recalculateGames({ apply: false });
 
   const invalid: AdaptReport['invalid'] = {};

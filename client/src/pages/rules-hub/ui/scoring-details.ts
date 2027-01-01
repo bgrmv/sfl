@@ -1,3 +1,4 @@
+import { UPSET_GAP, UPSET_MAX_EXPECTED } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -426,8 +427,9 @@ import { points } from '../model/scoring-short';
         <p>
           Before a game the squads give each team an expected percent; after it
           the points they made give the real one. Both lie on one curve, so they
-          can be compared: 50% is equal. It counts by careers, in each system on
-          its own.
+          can be compared: 50% is equal. It counts by the previous season and
+          the games played in this one, each game with the same weight, in each
+          system on its own.
         </p>
         <ol class="steps">
           <li>
@@ -438,8 +440,8 @@ import { points } from '../model/scoring-short';
           </li>
           <li>
             <b>Strength of a player</b>
-            = (career points + 5·μ) / (exposure + 5), where μ is the points of
-            the league for one unit of exposure. A newcomer equals the average.
+            = (points + 5·μ) / (exposure + 5), where μ is the points of the
+            league for one unit of exposure. A newcomer equals the average.
           </li>
           <li>
             <b>Expected points of a team</b>
@@ -457,7 +459,7 @@ import { points } from '../model/scoring-short';
         >
           The strength of every player is in the group “Strength” of
           <a [routerLink]="'/stats' | sflPage">Statistics</a>
-          (the forecast takes the one of the career).
+          (the forecast takes the previous season and this one together).
         </p>
         <div class="teams">
           @for (t of f.teams; track t.name; let i = $index) {
@@ -477,7 +479,7 @@ import { points } from '../model/scoring-short';
                   @for (p of t.players; track p.name) {
                     <tr>
                       <th scope="row">{{ p.name }}</th>
-                      <td>{{ p.career.games }} · {{ p.career.points }}</td>
+                      <td>{{ p.known.games }} · {{ p.known.points }}</td>
                       <td>{{ p.strength.toFixed(2) }} × {{ p.share }}</td>
                     </tr>
                   }
@@ -494,8 +496,17 @@ import { points } from '../model/scoring-short';
         </div>
         <p class="k-small k-muted">
           The example is made up, μ = {{ f.mean }}. The forecast is saved with
-          the game when it is published, by the careers before it, and does not
-          change later.
+          the game when it is published and knows only the games before it. When
+          an earlier game is published or taken back, it is counted again.
+        </p>
+        <p
+          class="k-small"
+          data-testid="upset"
+        >
+          <b>An unexpected win</b>
+          is a win of a team the forecast (by Ancient) gave {{ upsetMax }}% or
+          less: the other team was {{ upsetGap }} points of percent ahead or
+          more.
         </p>
       </sfl-card>
     </section>
@@ -509,6 +520,8 @@ export class ScoringDetailsComponent {
   protected readonly issues = DETAIL_ISSUES;
   protected readonly decisions = DETAIL_DECISIONS;
   protected readonly examples = detailExamples();
+  protected readonly upsetGap = UPSET_GAP;
+  protected readonly upsetMax = UPSET_MAX_EXPECTED;
   protected readonly forecast = computed(() => forecastExample(this.system()));
   protected readonly points = points;
 }

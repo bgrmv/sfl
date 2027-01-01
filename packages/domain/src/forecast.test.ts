@@ -7,7 +7,11 @@ import {
   exposureOf,
   expectedPercent,
   formAfterGame,
+  formsBefore,
+  forecastsOf,
   gameForecast,
+  isUpset,
+  UPSET_GAP,
   gameShare,
   leagueMean,
   matchPercent,
@@ -243,7 +247,12 @@ describe('the snapshot of a game (S10.148)', () => {
 
   it('nobody has a career: the forecast is 50/50, the reality is what they made', () => {
     expect(gameForecast(game(2026), new Map())).toEqual({
-      ancient: { expected: [50, 50], real: realPercent([2, 1], 'ancient') },
+      ancient: {
+        expected: [50, 50],
+        real: realPercent([2, 1], 'ancient'),
+        points: { expected: [0, 0], real: [2, 1] },
+      },
+      winnerExpected: 50,
     });
   });
 
@@ -281,8 +290,160 @@ describe('the snapshot of a game (S10.148)', () => {
 
     const after = formAfterGame(both(form(4, 10)), player, metadata);
 
-    expect(after.ancient).toEqual(form(5, 12));
+    expect(after.ancient).toMatchObject({ ...form(5, 12), goals: 2 });
     // No positional system before S26/27
     expect(after.positional).toEqual(form(4, 10));
+  });
+
+  it('the points of the teams stand next to the percents (S10.236)', () => {
+    const forms = new Map([
+      ['a', both(form(10, 40))],
+      ['b', both(form(10, 10))],
+    ]);
+    const { ancient } = gameForecast(game(2026, [0, 3]), forms);
+    // (40 + 5 · 2.5) / 15 and (10 + 5 · 2.5) / 15
+    expect(ancient.points).toEqual({ expected: [3.5, 1.5], real: [0, 3] });
+  });
+});
+
+describe('the forecast by seasons (S10.236, GLOSSARY: Прогноз)', () => {
+  const row = (
+    playerId: string,
+    teamId: string,
+    goalsByFoot: number,
+    isDual = false,
+  ) => ({
+    playerId,
+    teamId,
+    goalsByFoot,
+    goalsByHead: 0,
+    goalsByPenalty: 0,
+    goalsByOwn: 0,
+    assists: 0,
+    isMVP: false,
+    isDual,
+    isCaptain: !isDual,
+    position: null,
+    positionDetail: null,
+  });
+  /** A played game of a against b with its metadata, as the base keeps it. */
+  const played = (
+    season: number,
+    number: number,
+    goals: [number, number],
+    extra: ReturnType<typeof row>[] = [],
+  ) => {
+    const input = {
+      season,
+      teams: [{ id: 'A' }, { id: 'B' }],
+      statistics: [row('a', 'A', goals[0]), row('b', 'B', goals[1]), ...extra],
+    } as unknown as GameInput;
+    const metadata = calculateGameMetadata(input);
+    const players = Object.fromEntries(
+      [...new Set(input.statistics.map(s => String(s.playerId)))].map(id => [
+        id,
+        calculatePlayerGameResultMetadata(id, { ...input, metadata }),
+      ]),
+    );
+    return { ...input, season, number, metadata: { ...metadata, players } };
+  };
+  const expectedOf = (games: ReturnType<typeof played>[]) =>
+    forecastsOf(games).map(f => f!.ancient.points!.expected);
+
+  it('a game stands on the games before it only', () => {
+    const first = played(2025, 1, [6, 0]);
+    const [one, two] = expectedOf([first, played(2025, 2, [0, 6])]);
+    expect(one).toEqual([0, 0]);
+    // The mean is 3: (6 + 15) / 6 and (0 + 15) / 6
+    expect(two).toEqual([3.5, 2.5]);
+  });
+
+  it('the previous season counts as whole, with every game of this one', () => {
+    const games = [
+      played(2025, 1, [6, 0]),
+      played(2026, 1, [0, 6]),
+      played(2026, 2, [1, 1]),
+    ];
+    const [, firstOfSeason, second] = expectedOf(games);
+    expect(firstOfSeason).toEqual([3.5, 2.5]);
+    // Both have 6 points in 2 games: last season weighs the same as this one
+    expect(second).toEqual([3, 3]);
+  });
+
+  it('two seasons ago is forgotten', () => {
+    const games = [
+      played(2024, 1, [6, 0]),
+      played(2025, 1, [2, 2]),
+      played(2026, 1, [0, 0]),
+    ];
+    expect(expectedOf(games)[2]).toEqual([2, 2]);
+    // A season without games between them is not skipped over
+    expect(expectedOf([games[0], games[2]])[1]).toEqual([0, 0]);
+  });
+
+  it('the order of the list does not matter, a game without metadata gives nothing', () => {
+    const games = [played(2025, 1, [6, 0]), played(2025, 2, [0, 6])];
+    const empty = { ...played(2025, 3, [1, 1]), metadata: undefined };
+    const [two, none, one] = forecastsOf([games[1], empty, games[0]]);
+    expect([one, two]).toEqual(forecastsOf(games));
+    expect(none).toBeNull();
+  });
+
+  it('a game ahead knows the same: last season and this one, nothing after it', () => {
+    const games = [
+      played(2026, 2, [0, 9]),
+      played(2026, 1, [1, 0]),
+      played(2025, 1, [6, 0]),
+      played(2024, 1, [9, 9]),
+    ];
+    const a = (season: number, number: number) =>
+      formsBefore({ season, number }, games).get('a')?.ancient;
+    expect(a(2026, 2)).toMatchObject(form(2, 7));
+    expect(a(2027, 1)).toMatchObject(form(2, 1));
+    expect(a(2028, 1)).toBeUndefined();
+  });
+
+  it('the squads are compared by goals, conceded, plus-minus and balance', () => {
+    const [none, second] = forecastsOf([
+      played(2025, 1, [6, 0]),
+      played(2025, 2, [0, 6]),
+    ]);
+    // Nobody has played yet: there is nothing to compare
+    expect(none!.ancient.squads).toBeUndefined();
+    expect(second!.ancient.squads).toEqual({
+      goals: [3.5, 2.5],
+      // a has conceded 0, b 6, the mean is 3
+      conceded: [2.5, 3.5],
+      plusMinus: [1, -1],
+      balance: [0.17, -0.17],
+    });
+  });
+
+  it('a player who changed teams has no conceded goals of his own', () => {
+    const transfer = [row('t', 'A', 0, true), row('t', 'B', 0, true)];
+    const [, second] = forecastsOf([
+      played(2025, 1, [6, 0], transfer),
+      played(2025, 2, [0, 0], transfer),
+    ]);
+    // He is the mean of the league (3) for half a game in each team
+    expect(second!.ancient.squads!.conceded).toEqual([2.67, 3.33]);
+  });
+
+  it('remembers what the forecast gave the winner; a draw has no winner', () => {
+    const [first, second, third] = forecastsOf([
+      played(2025, 1, [60, 0]),
+      played(2025, 2, [0, 1]),
+      played(2025, 3, [1, 1]),
+    ]);
+    expect(first!.winnerExpected).toBe(50);
+    expect(second!.winnerExpected).toBe(second!.ancient.expected[1]);
+    expect(second!.winnerExpected).toBeLessThan(37);
+    expect(third!.winnerExpected).toBeUndefined();
+  });
+
+  it('an unexpected win: the other team was 25 points of percent ahead or more', () => {
+    expect(UPSET_GAP).toBe(25);
+    expect([37, 38, 50, 90].map(isUpset)).toEqual([true, false, false, false]);
+    expect(isUpset(undefined)).toBe(false);
   });
 });

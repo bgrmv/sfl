@@ -1,3 +1,4 @@
+import { UPSET_GAP, UPSET_MAX_EXPECTED } from '@sfl/domain';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -1268,7 +1269,8 @@ export const ISSUE_GROUPS = (
           До матча по составам считается ожидаемый процент каждой команды, после
           матча — реальный, по очкам, которые команды набрали. Обе цифры лежат
           на одной кривой, поэтому их можно сравнивать: 50% — равенство.
-          Считается по карьере игроков, отдельно в каждой системе.
+          Считается по прошлому сезону и всем сыгранным матчам этого, каждый
+          матч весит одинаково, отдельно в каждой системе.
         </p>
         <ol class="k-small forecast-steps">
           <li>
@@ -1279,7 +1281,7 @@ export const ISSUE_GROUPS = (
           </li>
           <li>
             <b>Сила игрока</b>
-            = (очки карьеры + 5·μ) / (экспозиция + 5); μ — очки лиги на единицу
+            = (очки + 5·μ) / (экспозиция + 5); μ — очки лиги на единицу
             экспозиции. Новичок равен среднему лиги.
           </li>
           <li>
@@ -1312,8 +1314,8 @@ export const ISSUE_GROUPS = (
             name="career"
             [size]="16"
           />
-          — за всю карьеру; прогноз матча берёт силу карьеры. Сила уже «за
-          игру», режим Per game её не делит.
+          — за всю карьеру; прогноз матча берёт прошлый сезон и этот вместе.
+          Сила уже «за игру», режим Per game её не делит.
         </p>
         <div class="forecast-example">
           @for (t of f.teams; track t.name; let i = $index) {
@@ -1335,7 +1337,7 @@ export const ISSUE_GROUPS = (
                     <tr>
                       <th scope="row">{{ p.name }}</th>
                       <td class="k-num">
-                        {{ p.career.games }} · {{ p.career.points }}
+                        {{ p.known.games }} · {{ p.known.points }}
                       </td>
                       <td class="k-num">
                         {{ p.strength.toFixed(2) }} × {{ p.share }}
@@ -1357,7 +1359,17 @@ export const ISSUE_GROUPS = (
         </div>
         <p class="k-small k-muted">
           Пример выдуман, μ = {{ f.mean }}. Прогноз сохраняется в игре при
-          публикации, по карьерам до неё, и задним числом не меняется.
+          публикации и знает только матчи до неё. Если раньше сыгранный матч
+          опубликуют или снимут, он пересчитается.
+        </p>
+        <p
+          class="k-small"
+          data-testid="upset"
+        >
+          <b>Неожиданная победа</b>
+          — выиграла команда, которой прогноз (в системе Ancient) давал
+          {{ upsetMax }}% или меньше: соперник был впереди на
+          {{ upsetGap }} процентных пунктов и больше.
         </p>
       </sfl-card>
     </div>
@@ -1372,6 +1384,8 @@ export class ScoringFullComponent {
   );
   protected readonly table = computed(() => scoringTable(this.system()));
   protected readonly examples = computed(() => scoringExamples(this.system()));
+  protected readonly upsetGap = UPSET_GAP;
+  protected readonly upsetMax = UPSET_MAX_EXPECTED;
   protected readonly forecast = computed(() => forecastExample(this.system()));
   protected readonly issueGroups = ISSUE_GROUPS;
   protected readonly decisions = SYSTEM_DECISIONS;
