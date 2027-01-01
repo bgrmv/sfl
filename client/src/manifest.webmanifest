@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "SFL · Amateur football league",
+  "name": "SFL · Sand Football League",
   "short_name": "SFL",
-  "description": "An amateur football league that plays every Saturday, in any weather. Results, players, captains, ratings and the history of the league.",
+  "description": "Sand Football League: an amateur league that plays every Saturday, in any weather. Results, players, captains, ratings and the history of the league.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

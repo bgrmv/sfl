@@ -111,7 +111,7 @@ export const LV: ShellTexts = {
     originText:
       'Līgas pirmajā vietnē lasiet rakstus un spēļu apskatus, kas publicēti kopš 2010. gada.',
     newTab: '(atvērsies jaunā cilnē)',
-    league: 'Amatieru futbola līga',
+    league: 'Sand Football League',
     about:
       'Spēle katru sestdienu, jebkuros laikapstākļos. Rezultāti, reitingi un līgas vēsture.',
     suggest: 'Ierosināt vai sūdzēties anonīmi',

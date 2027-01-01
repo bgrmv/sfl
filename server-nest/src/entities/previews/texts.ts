@@ -38,7 +38,7 @@ export function gameText(game: PublicGame): PageText {
     description: [
       `${weekday(game.day)}, ${dayText(game.day)}.`,
       ...(mvp.length ? [`MVP: ${mvp.join(', ')}.`] : []),
-      'Teams, goals, assists and the story of the game of the SFL amateur football league.',
+      'Teams, goals, assists and the story of the game of the Sand Football League.',
     ].join(' '),
   };
 }
@@ -51,7 +51,7 @@ export function playerText(player: PublicPlayer): PageText {
   return {
     title: about ? `${player.name} · ${about}` : player.name,
     description: player.games
-      ? `${player.name} in the SFL amateur football league: ${count(player.games, 'game')}, ${count(player.goals, 'goal')}, ${count(player.assists, 'assist')}, ${count(player.mvp, 'MVP award')}. Form, positions and results by season.`
-      : `${player.name}, a player of the SFL amateur football league.`,
+      ? `${player.name} in the Sand Football League: ${count(player.games, 'game')}, ${count(player.goals, 'goal')}, ${count(player.assists, 'assist')}, ${count(player.mvp, 'MVP award')}. Form, positions and results by season.`
+      : `${player.name}, a player of the Sand Football League.`,
   };
 }

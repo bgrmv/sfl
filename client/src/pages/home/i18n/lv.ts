@@ -5,7 +5,7 @@ const years = (n: number) =>
   `${n} ${plural('lv', n, { zero: 'gadu', one: 'gads', other: 'gadi' })}`;
 
 export const LV: HomeTexts = {
-  title: 'SFL, amatieru futbola līga',
+  title: 'SFL, Sand Football League',
   last: {
     title: 'Pēdējā spēle',
     score: (a, scoreA, scoreB, b) =>
