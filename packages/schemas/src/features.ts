@@ -28,6 +28,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_SHELL_FOOTER: live(
     'Menu, contacts, socials, original articles (S10.174)',
   ),
+  FF_PUBLIC_SHELL_INSTALL: live(
+    'The site as an application: a button, or how to do it on the phone (S10.240)',
+  ),
   FF_PUBLIC_SHELL_MENU_MORE: live(
     'The menu: main pages, the rest under More, a bar at the bottom of a phone (S10.191); off: the long list',
   ),
@@ -414,6 +417,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_SHELL_THEME_SWITCH: true,
   FF_PUBLIC_SHELL_LANGUAGE: false,
   FF_PUBLIC_SHELL_FOOTER: true,
+  FF_PUBLIC_SHELL_INSTALL: true,
   FF_PUBLIC_SHELL_MENU_MORE: true,
   FF_PUBLIC_SHELL_VISITS: false,
   FF_PUBLIC_SHELL_RELEASE_LINK: false,
@@ -583,6 +587,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_SHELL_THEME_SWITCH: true,
   FF_PUBLIC_SHELL_LANGUAGE: false,
   FF_PUBLIC_SHELL_FOOTER: true,
+  FF_PUBLIC_SHELL_INSTALL: true,
   FF_PUBLIC_SHELL_MENU_MORE: true,
   FF_PUBLIC_SHELL_VISITS: true,
   FF_PUBLIC_SHELL_RELEASE_LINK: false,

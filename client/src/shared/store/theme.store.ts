@@ -25,7 +25,8 @@ function stored(): ThemeChoice {
  */
 @Service()
 export class ThemeStore {
-  private readonly root = inject(DOCUMENT).documentElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly root = this.document.documentElement;
   private readonly preferences = inject(PreferencesStore);
   private readonly flags = inject(FeatureState).flags;
   private readonly device = matchMedia('(prefers-color-scheme: light)');
@@ -50,6 +51,12 @@ export class ThemeStore {
     );
     effect(() => {
       this.root.dataset['theme'] = this.shown();
+      // The bar of the phone above the page wears the colour of our header (S10.240)
+      const colour = getComputedStyle(this.root).getPropertyValue('--sfl-bg');
+      if (colour)
+        this.document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', colour.trim());
     });
     // The choice of the account is left here for the next first paint
     effect(() => {

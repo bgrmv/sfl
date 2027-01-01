@@ -32,6 +32,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     '/home',
   ),
   FF_PUBLIC_SHELL_FOOTER: block('The footer of every page', '/home'),
+  FF_PUBLIC_SHELL_INSTALL: element(
+    'Footer, the site as an app; needs FF_PUBLIC_SHELL_FOOTER; not seen on a computer without the offer of the browser',
+    '/home',
+  ),
   FF_PUBLIC_SHELL_MENU_MORE: block(
     'The menu of every page: the header, on a phone the bar at the bottom',
     '/home',

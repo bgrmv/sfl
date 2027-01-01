@@ -80,6 +80,12 @@ const STEPS = [
     cwd: 'client',
     cmd: 'node --test scripts/fonts.test.mjs',
   },
+  // The icons are drawn by one script, and the manifest names real files (S10.239)
+  {
+    id: 'client:icons',
+    cwd: 'client',
+    cmd: 'node --test scripts/icons.test.mjs',
+  },
   // Every key and cookie is on the list the visitor reads (S8.16); the build is checked below
   {
     id: 'client:storage',

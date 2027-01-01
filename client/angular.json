@@ -66,7 +66,11 @@
             "tsConfig": "tsconfig.app.json",
             "webWorkerTsConfig": "tsconfig.worker.json",
             "allowedCommonJsDependencies": ["highcharts"],
-            "assets": ["src/favicon.ico", "src/assets"],
+            "assets": [
+              "src/favicon.ico",
+              "src/manifest.webmanifest",
+              "src/assets"
+            ],
             "styles": [
               "src/assets/styles/fonts.scss",
               "@fontsource/material-icons/latin-400.css",

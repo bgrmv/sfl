@@ -119,6 +119,15 @@ export const LV: ShellTexts = {
     follow: 'Sekojiet mums',
     news: 'Kas jauns',
   },
+  install: {
+    title: 'Vietne kā lietotne',
+    text: 'Pievienojiet SFL tālrunim un atveriet to ar vienu pieskārienu.',
+    button: 'Instalēt lietotni',
+    iphone:
+      'iPhone tālrunī: atveriet vietni pārlūkā Safari, pieskarieties “Share” (jaunākos iPhone šī poga ir zem “…”), pēc tam “Add to Home Screen”.',
+    android:
+      'Android tālrunī: atveriet pārlūka izvēlni “⋮” un izvēlieties “Instalēt lietotni” vai “Pievienot sākuma ekrānam”.',
+  },
   welcome: {
     title: 'Laipni lūdzam SFL',
     beta: 'Beta',
