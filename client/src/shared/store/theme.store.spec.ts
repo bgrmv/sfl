@@ -67,6 +67,20 @@ describe('The theme of the site (S10.50)', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
+  it('the bar of the phone follows the theme (S10.240)', () => {
+    // eslint-disable-next-line no-restricted-syntax -- a constant of this test
+    document.head.insertAdjacentHTML(
+      'beforeend',
+      `<meta name="theme-color" content="#0d0c0a" /><style id="t">[data-theme='light'] { --sfl-bg: #f2ebdc; }</style>`,
+    );
+    const bar = document.querySelector('meta[name="theme-color"]')!;
+    setup().store.choose('light');
+    TestBed.tick();
+    expect(bar.getAttribute('content')).toBe('#f2ebdc');
+    bar.remove();
+    document.getElementById('t')!.remove();
+  });
+
   it('auto is the theme of the device and follows it without a reload', () => {
     const turn = device(true);
     localStorage.setItem(THEME_KEY, 'auto');

@@ -19,6 +19,7 @@ import {
   withInterceptors,
   withXhr,
 } from '@angular/common/http';
+import { InstallStore } from '@features/install-app';
 import { GlobalErrorHandler } from '@shared/api/global-error-handler';
 import { httpErrorInterceptor } from '@shared/api/http-error.interceptor';
 import { authRefreshInterceptor } from '@shared/auth/auth-refresh.interceptor';
@@ -45,6 +46,8 @@ export const appConfig: ApplicationConfig = {
     // The session comes back from the refresh cookie before the first screen
     // and with it the features open to the role (S8.29)
     provideAppInitializer(async () => {
+      // First: the browser offers to install the site only once (S10.240)
+      inject(InstallStore);
       preloadFirstPage(routes, inject(DOCUMENT).location.pathname);
       const auth = inject(AuthService);
       const features = inject(FeatureState);
