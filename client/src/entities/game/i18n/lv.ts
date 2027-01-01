@@ -77,6 +77,6 @@ export const LV: GameTexts = {
       balance: 'Bilance',
     },
     squadsHint:
-      'Vienā spēlē, pēc tām pašām spēlēm, no kurām veidota prognoze: punkti un vārti ir visas komandas, pārējais ir spēlētāju vidējais. Labākā vērtība ir treknrakstā, dzeltena un pasvītrota; mazāk ielaistu vārtu ir labāk.',
+      'Vienā spēlē, pēc tām pašām spēlēm, no kurām veidota prognoze: punkti un vārti ir visas komandas, pārējais ir spēlētāju vidējais. Labākā vērtība ir treknrakstā un pasvītrota; mazāk ielaistu vārtu ir labāk.',
   },
 };

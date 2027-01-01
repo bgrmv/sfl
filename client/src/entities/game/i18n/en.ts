@@ -81,7 +81,7 @@ export const EN = {
       balance: 'Balance',
     },
     squadsHint:
-      'Per game, by the same games as the forecast: points and goals are of the whole team, the rest is the average of its players. The better value is bold and yellow with a line under it; fewer goals conceded is better.',
+      'Per game, by the same games as the forecast: points and goals are of the whole team, the rest is the average of its players. The better value is bold with a line under it; fewer goals conceded is better.',
   },
 };
 
