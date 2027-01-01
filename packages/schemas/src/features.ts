@@ -104,6 +104,9 @@ export const FEATURE_CATALOG = {
   FF_PUBLIC_GAMES_LOOK: live(
     'The look of a game on its card and page: frost of a New Year game (S10.230)',
   ),
+  FF_PUBLIC_GAMES_UPSETS: live(
+    'GET /games?upsets=1: the mark of an unexpected win and the tick for them alone (S10.238)',
+  ),
   FF_PUBLIC_GAME_SCOREBOARD: live(
     'GamesStore: score, captains and the score of each half (S10.104)',
   ),
@@ -443,6 +446,7 @@ export const PROD_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAMES_FRIENDLY: true,
   FF_PUBLIC_GAMES_LOOK: true,
+  FF_PUBLIC_GAMES_UPSETS: false,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,
@@ -611,6 +615,7 @@ export const DEV_FEATURES: Readonly<Record<FeatureKey, boolean>> = {
   FF_PUBLIC_GAMES_COVERS: true,
   FF_PUBLIC_GAMES_FRIENDLY: true,
   FF_PUBLIC_GAMES_LOOK: true,
+  FF_PUBLIC_GAMES_UPSETS: true,
   FF_PUBLIC_GAME_SCOREBOARD: true,
   FF_PUBLIC_GAME_MVP: true,
   FF_PUBLIC_GAME_EVENTS: true,

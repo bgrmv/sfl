@@ -2914,6 +2914,16 @@
             }
           },
           {
+            "name": "upsets",
+            "required": false,
+            "in": "query",
+            "description": "`1`: only the unexpected wins, the forecast gave the winner 37% or less (S10.238)",
+            "schema": {
+              "enum": ["1"],
+              "type": "string"
+            }
+          },
+          {
             "name": "offset",
             "required": false,
             "in": "query",

@@ -80,6 +80,7 @@ export class GameService {
     limit = GAMES_PORTION,
     drafts = false,
     kind?: 'all',
+    upsets = false,
   ): Observable<IGameDTO[]> {
     return this.httpService
       .get<unknown>('games', {
@@ -91,6 +92,7 @@ export class GameService {
         // The drafts too, for the staff: the server ignores it for anyone else (S10.30)
         ...(drafts ? { drafts: '1' } : {}),
         ...(kind ? { kind } : {}),
+        ...(upsets ? { upsets: '1' } : {}),
       })
       .pipe(checkedResponse(gamesSchema, 'GET games'), asGames);
   }

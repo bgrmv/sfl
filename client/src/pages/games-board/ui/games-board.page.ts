@@ -5,6 +5,7 @@ import {
 import { steadyLoading } from '@shared/ui/kit';
 import {
   friendlyDay,
+  UPSET_MAX_EXPECTED,
   placeInSeason,
   saturdaysOfSeason,
   seasonLabel,
@@ -50,7 +51,7 @@ import {
 import { injectCovers, MediaService } from '@entities/media';
 import { PlayersService, PlayersStore } from '@entities/player';
 import { AuthService } from '@shared/auth/auth.service';
-import { byName } from '@shared/i18n';
+import { byName, percentText } from '@shared/i18n';
 import { LEAGUE_TEXTS } from '@shared/i18n/league';
 import { FeatureService, KIT } from '@shared/ui/kit';
 import { GAMES_TEXTS } from '../i18n';
@@ -80,6 +81,11 @@ import { GamesSeasonComponent } from './games-season';
     /* The day and the month stay on one line on a phone (S10.175) */
     .date {
       min-width: 124px;
+    }
+    /* Under the name of the game: on a phone the score stays in sight */
+    .upset {
+      display: block;
+      max-width: 18ch;
     }
     .feed-end {
       justify-content: center;
@@ -189,6 +195,19 @@ import { GamesSeasonComponent } from './games-season';
               {{ t().drafts }}
             </label>
           }
+          @if (canUpsets()) {
+            <label
+              class="k-check"
+              data-testid="upsets"
+            >
+              <input
+                type="checkbox"
+                [checked]="upsets()"
+                (change)="upsets.set($any($event.target).checked)"
+              />
+              {{ t().upsets }}
+            </label>
+          }
         </div>
         <sfl-season-ribbon
           *sflFeature="'FF_PUBLIC_DESIGN_SEASON_RIBBON'"
@@ -219,6 +238,22 @@ import { GamesSeasonComponent } from './games-season';
           />
         } @else if (feed.error() && !published().length) {
           <!-- A failed answer is not an empty season: the line with «Try again» is below -->
+        } @else if (!published().length && onlyUpsets()) {
+          <sfl-state
+            icon="search"
+            [title]="t().noUpsets(seasonName())"
+            [text]="t().noUpsetsText(asPercent(upsetMax))"
+          >
+            <button
+              sflBtn
+              size="sm"
+              variant="ghost"
+              type="button"
+              (click)="upsets.set(false)"
+            >
+              {{ t().allGames }}
+            </button>
+          </sfl-state>
         } @else if (!published().length) {
           <sfl-state
             icon="games"
@@ -313,6 +348,14 @@ import { GamesSeasonComponent } from './games-season';
                       </a>
                       @if (g.draft) {
                         <sfl-badge tone="outline">{{ t().draft }}</sfl-badge>
+                      }
+                      @if (g.upset; as percent) {
+                        <small
+                          class="upset k-muted"
+                          data-upset
+                        >
+                          {{ t().upset(asPercent(percent)) }}
+                        </small>
                       }
                     </td>
                     <td class="k-muted date">{{ g.date }}</td>
@@ -417,6 +460,7 @@ export class GamesBoardPageComponent {
       season: this.route.snapshot.queryParamMap.get('season'),
       drafts: this.route.snapshot.queryParamMap.get('drafts'),
       view: this.route.snapshot.queryParamMap.get('view'),
+      upsets: this.route.snapshot.queryParamMap.get('upsets'),
     },
     this.seasons,
     this.own,
@@ -450,6 +494,19 @@ export class GamesBoardPageComponent {
   protected readonly showDrafts = computed(
     () => this.canDrafts() && this.drafts(),
   );
+  /** The unexpected wins (S10.238); the view Season is about the whole season. */
+  private readonly withUpsets = computed(() =>
+    this.features.isOn('FF_PUBLIC_GAMES_UPSETS'),
+  );
+  protected readonly canUpsets = computed(
+    () => this.withUpsets() && this.shown() !== 'season',
+  );
+  protected readonly upsets = signal(this.initial.upsets);
+  protected readonly onlyUpsets = computed(
+    () => this.canUpsets() && this.upsets(),
+  );
+  protected readonly upsetMax = UPSET_MAX_EXPECTED;
+  protected readonly asPercent = (n: number) => percentText(n / 100);
   /** The friendly games stand between the Saturdays by their day (S10.228). */
   private readonly withFriendly = computed(() =>
     this.features.isOn('FF_PUBLIC_GAMES_FRIENDLY'),
@@ -457,17 +514,26 @@ export class GamesBoardPageComponent {
   protected readonly portion = GAMES_PORTION;
   protected readonly feed = new GamesFeed<IGameDTO>(
     (season, offset) =>
-      this.withFriendly()
+      this.onlyUpsets()
         ? this.service.findPublished(
             season,
             offset,
             GAMES_PORTION,
             this.showDrafts(),
-            'all',
+            this.withFriendly() ? 'all' : undefined,
+            true,
           )
-        : this.showDrafts()
-          ? this.service.findPublished(season, offset, GAMES_PORTION, true)
-          : this.service.findPublished(season, offset),
+        : this.withFriendly()
+          ? this.service.findPublished(
+              season,
+              offset,
+              GAMES_PORTION,
+              this.showDrafts(),
+              'all',
+            )
+          : this.showDrafts()
+            ? this.service.findPublished(season, offset, GAMES_PORTION, true)
+            : this.service.findPublished(season, offset),
     GAMES_PORTION,
   );
   protected readonly loading = steadyLoading(this.feed.first);
@@ -485,7 +551,7 @@ export class GamesBoardPageComponent {
       this.store.initGamesStore({ season });
       this.feed.open(
         season,
-        `${this.showDrafts() ? 'drafts' : ''}${this.withFriendly() ? ' friendly' : ''}`,
+        `${this.showDrafts() ? 'drafts' : ''}${this.withFriendly() ? ' friendly' : ''}${this.onlyUpsets() ? ' upsets' : ''}`,
       );
     });
     // Scrolling to the end asks the next portion (a browser without the observer has the button)
@@ -523,6 +589,7 @@ export class GamesBoardPageComponent {
           this.showDrafts(),
           this.own,
           this.view(),
+          this.onlyUpsets(),
         ),
         queryParamsHandling: 'merge',
         replaceUrl: true,
@@ -671,7 +738,8 @@ export class GamesBoardPageComponent {
           g.status === EnumGameStatus.Published ||
           (this.showDrafts() && isUnpublished(g.status)),
       )
-      .map(g => gameCard(g, names));
+      .map(g => gameCard(g, names))
+      .map(g => (this.withUpsets() ? g : { ...g, upset: null }));
   }
 
   private readonly mvpOptions = computed(() =>
@@ -698,6 +766,7 @@ export class GamesBoardPageComponent {
       mvp: g.mvps.map(m => m.name),
       medals: g.mvps.flatMap(m => (m.place ? String(m.place) : [])),
       draft: g.draft,
+      upset: g.upset,
     })),
   );
   protected readonly rows = computed(() => this.tq().apply(this.list()));

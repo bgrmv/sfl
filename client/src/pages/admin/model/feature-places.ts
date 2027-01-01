@@ -119,6 +119,10 @@ export const FEATURE_PLACES: Readonly<Record<FeatureKey, FeaturePlace>> = {
     'Games, the friendly games between the Saturdays; their pages and the line on the page of a player',
     '/games',
   ),
+  FF_PUBLIC_GAMES_UPSETS: block(
+    'Games, the mark of an unexpected win and the tick that leaves only them',
+    '/games',
+  ),
   FF_PUBLIC_GAMES_LOOK: block(
     'Games and a game, the frost of a New Year game on the card and the score',
     '/games',
